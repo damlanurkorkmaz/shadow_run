@@ -75,7 +75,10 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # false: build TestFlight'a yüklenir ve iç test kullanıcılarına hemen açılır.
+        # Dış test (Apple beta incelemesi) için önce App Store Connect → TestFlight →
+        # Test Information'ı doldur, sonra bunu true yap.
+        submit_to_testflight: false
       # email:
       #   recipients:
       #     - sen@ornek.com
