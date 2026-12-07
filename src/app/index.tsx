@@ -6,7 +6,7 @@ import { Animated, Easing, Image, ImageBackground, Pressable, StyleSheet, Text, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HelpModal } from '../components/HelpModal';
 import { Btn } from '../components/ui';
-import { charById } from '../characters';
+import { charById, charsOf } from '../characters';
 import { drawMatch, setStore, useStore } from '../store';
 import { C, F } from '../theme';
 
@@ -32,6 +32,8 @@ export default function Menu() {
   const [help, setHelp] = useState(false);
   const kacak = charById(kacakChar);
   const golge = charById(golgeChar);
+  // a second runner on the Characters button, so it reads as "a cast to choose from"
+  const extra = charsOf('kacak').find((c) => c.id !== kacakChar) ?? kacak;
   const golgeY = useFloat(14, 2200);
   const kacakY = useFloat(5, 900, 300);
   const glow = useFloat(1, 1600);
@@ -47,16 +49,14 @@ export default function Menu() {
 
   return (
     <ImageBackground source={require('../../assets/menu_arka.jpg')} resizeMode="cover" style={styles.root} imageStyle={styles.roomImage}>
-      {/* warm lamplight spilling into the room */}
-      <Image source={require('../../assets/efekt/hale.png')} style={styles.roomGlow} resizeMode="stretch" />
       <LinearGradient
-        colors={['rgba(5,7,13,0)', 'rgba(5,7,13,0.12)', 'rgba(5,7,13,0.86)']}
-        locations={[0, 0.52, 0.8]}
+        colors={['rgba(5,7,13,0.08)', 'rgba(5,7,13,0.35)', 'rgba(5,7,13,0.92)']}
+        locations={[0, 0.48, 0.74]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={StyleSheet.absoluteFill}
       />
-      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.6)']} style={styles.floorShade} />
+      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.85)']} style={styles.floorShade} />
 
       {/* the scene: a runner with a lantern, the shadow behind */}
       <View style={[styles.scene, { left: insets.left + 24 }]} pointerEvents="none">
@@ -107,9 +107,10 @@ export default function Menu() {
             onPress={() => router.push('/karakterler')}
             style={styles.glass}
             leading={
-              <View style={styles.duo}>
-                <Image source={kacak.sprites.idle} style={styles.duoImg} resizeMode="contain" />
-                <Image source={golge.sprites.idle} style={[styles.duoImg, styles.duoBack]} resizeMode="contain" />
+              <View style={styles.trio}>
+                <Image source={extra.sprites.idle} style={[styles.trioImg, styles.trioLeft]} resizeMode="contain" />
+                <Image source={golge.sprites.idle} style={[styles.trioImg, styles.trioRight]} resizeMode="contain" />
+                <Image source={kacak.sprites.idle} style={[styles.trioImg, styles.trioFront]} resizeMode="contain" />
               </View>
             }
           />
@@ -131,10 +132,11 @@ export default function Menu() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night },
   roomImage: { opacity: 1 },
-  roomGlow: { position: 'absolute', left: '-12%', bottom: '-55%', width: '80%', height: '130%', opacity: 0.32 },
-  duo: { width: 44, height: 34 },
-  duoImg: { position: 'absolute', left: 0, bottom: 0, width: 28, height: 30, zIndex: 2 },
-  duoBack: { left: 18, bottom: 4, zIndex: 1, opacity: 0.9 },
+  trio: { width: 58, height: 36 },
+  trioImg: { position: 'absolute', bottom: 0, width: 28, height: 30 },
+  trioLeft: { left: 0, bottom: 4, opacity: 0.9 },
+  trioRight: { left: 30, bottom: 4, opacity: 0.9 },
+  trioFront: { left: 14, bottom: -2, width: 30, height: 32 },
   floorShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '35%' },
   logoWrap: { position: 'absolute' },
   logo: {
