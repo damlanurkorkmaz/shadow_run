@@ -14,8 +14,8 @@ services:
       PORT: "2567"
       DB_FILE: /data/shadowrun.db
       NODE_NO_WARNINGS: "1"
-      SERVER_COMMIT: "bd5d55ee7be918dab17d77ba63dd3d1d1c2ff3f3"
-      SERVER_SHA256: "6a95d54b2638cd40222d57de0a69fb1f6d165fc65a81784c7e75b6acb7f1108a"
+      SERVER_COMMIT: "2922ab7263fba2489aade5381e9b6fa7f0844a08"
+      SERVER_SHA256: "edc94dd4efc41856c85752fdf3209fe0ba8e8dbec2c34c1ea6aa2b5f919078e1"
     command:
       - sh
       - -c
