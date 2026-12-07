@@ -47,16 +47,21 @@ export default function Menu() {
 
   return (
     <ImageBackground source={require('../../assets/menu_arka.jpg')} resizeMode="cover" style={styles.root} imageStyle={styles.roomImage}>
-      {/* warm lamplight spilling into the room */}
-      <Image source={require('../../assets/efekt/hale.png')} style={styles.roomGlow} resizeMode="stretch" />
       <LinearGradient
-        colors={['rgba(5,7,13,0)', 'rgba(5,7,13,0.12)', 'rgba(5,7,13,0.86)']}
-        locations={[0, 0.52, 0.8]}
+        colors={['rgba(5,7,13,0)', 'rgba(5,7,13,0)', 'rgba(5,7,13,0.78)']}
+        locations={[0, 0.55, 0.85]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={StyleSheet.absoluteFill}
       />
-      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.6)']} style={styles.floorShade} />
+      {/* a soft dark corner behind the logo keeps it readable over the busy wall */}
+      <LinearGradient
+        colors={['rgba(5,7,13,0.75)', 'rgba(5,7,13,0)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.55, y: 0.6 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.45)']} style={styles.floorShade} />
 
       {/* the scene: a runner with a lantern, the shadow behind */}
       <View style={[styles.scene, { left: insets.left + 24 }]} pointerEvents="none">
@@ -86,7 +91,7 @@ export default function Menu() {
             </View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Nasıl oynanır" onPress={() => setHelp(true)} style={styles.iconBtn}>
-            <Ionicons name="help" size={22} color={C.soft} />
+            <Text style={styles.helpMark}>?</Text>
           </Pressable>
           <Pressable
             accessibilityRole="switch"
@@ -95,7 +100,7 @@ export default function Menu() {
             onPress={() => setStore({ sound: !sound })}
             style={styles.iconBtn}
           >
-            <Ionicons name={sound ? 'volume-high' : 'volume-mute'} size={22} color={sound ? C.soft : C.muted} />
+            <Ionicons name={sound ? 'volume-high' : 'volume-mute'} size={24} color={sound ? C.gold : C.muted} />
           </Pressable>
         </View>
 
@@ -131,7 +136,6 @@ export default function Menu() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night },
   roomImage: { opacity: 1 },
-  roomGlow: { position: 'absolute', left: '-12%', bottom: '-55%', width: '80%', height: '130%', opacity: 0.32 },
   duo: { width: 44, height: 34 },
   duoImg: { position: 'absolute', left: 0, bottom: 0, width: 28, height: 30, zIndex: 2 },
   duoBack: { left: 18, bottom: 4, zIndex: 1, opacity: 0.9 },
@@ -182,5 +186,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttons: { gap: 12 },
+  helpMark: { color: C.gold, fontFamily: F.display, fontSize: 28, lineHeight: 32, marginTop: 2 },
   glass: { backgroundColor: 'rgba(24,33,54,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
 });
