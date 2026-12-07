@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Gölge Kovalamaca",
+    "name": "Shadow Run",
     "slug": "shadow-run",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,7 +9,10 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.damlanurkorkmaz.shadowrun",
-      "requireFullScreen": true
+      "requireFullScreen": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -26,12 +29,18 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0b0f1a",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain"
+        }
+      ]
     ],
     "scheme": "shadowrun",
-    "backgroundColor": "#0b0f1a",
-    "splash": {
-      "backgroundColor": "#0b0f1a"
-    }
+    "backgroundColor": "#0b0f1a"
   }
 }
