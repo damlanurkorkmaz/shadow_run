@@ -1,0 +1,91 @@
+import type { GameMap } from './map';
+
+export type Side = 'kacak' | 'golge';
+/** `kucuk` is a caught runner that now helps the shadow. */
+export type ActorRole = Side | 'kucuk';
+
+export type Rect = { x: number; y: number; w: number; h: number };
+
+export type BotMemory = {
+  tx: number;
+  ty: number;
+  /** Seconds left before the bot picks a new wander point. */
+  retarget: number;
+  stuck: number;
+  lastX: number;
+  lastY: number;
+};
+
+export type Actor = {
+  id: string;
+  name: string;
+  role: ActorRole;
+  charId: string;
+  isPlayer: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  /** Facing angle in radians; the lantern points this way. */
+  dir: number;
+  lanternOn: boolean;
+  battery: number;
+  stillTime: number;
+  slowUntil: number;
+  /** Shadow only: lit by a lantern this frame. */
+  revealed: boolean;
+  dashUntil: number;
+  dashReadyAt: number;
+  touchReadyAt: number;
+  stepAcc: number;
+  stepSide: 1 | -1;
+  orbs: number;
+  caught: number;
+  survived: boolean;
+  bot: BotMemory;
+};
+
+export type Orb = { id: number; x: number; y: number; born: number };
+
+export type Footprint = { x: number; y: number; angle: number; born: number };
+
+export type GameEvent =
+  | { type: 'orb'; actorId: string }
+  | { type: 'caught'; actorId: string; byId: string }
+  | { type: 'blackout' }
+  | { type: 'dash'; actorId: string }
+  | { type: 'end' };
+
+export type Phase = 'play' | 'end';
+
+export type GameState = {
+  t: number;
+  duration: number;
+  goal: number;
+  collected: number;
+  actors: Actor[];
+  orbs: Orb[];
+  nextOrbId: number;
+  footprints: Footprint[];
+  blackoutUntil: number;
+  blackoutUsed: boolean;
+  phase: Phase;
+  winner: Side | null;
+  events: GameEvent[];
+  map: GameMap;
+  rand: () => number;
+};
+
+export type Input = {
+  /** Joystick vector, length 0..1. */
+  mx: number;
+  my: number;
+  toggleLantern: boolean;
+  dash: boolean;
+  blackout: boolean;
+  /** Bots only: point the lantern this way instead of the walking direction. */
+  aim?: number;
+};
+
+export const EMPTY_INPUT: Input = { mx: 0, my: 0, toggleLantern: false, dash: false, blackout: false };

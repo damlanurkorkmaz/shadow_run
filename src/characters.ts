@@ -1,0 +1,107 @@
+import type { Side } from './game/types';
+
+export type CharacterDef = {
+  id: string;
+  name: string;
+  side: Side;
+  blurb: string;
+  sprites: { idle: number; move: number; scared?: number };
+};
+
+/* Sprites face right; the renderer mirrors them when walking left. */
+export const CHARACTERS: CharacterDef[] = [
+  {
+    id: 'fener',
+    name: 'Fener Tüyü',
+    side: 'kacak',
+    blurb: 'Pirinç fenerini hiç bırakmayan tüy yumağı.',
+    sprites: {
+      idle: require('../assets/karakter/fener/idle.png'),
+      move: require('../assets/karakter/fener/kos.png'),
+      scared: require('../assets/karakter/fener/korku.png'),
+    },
+  },
+  {
+    id: 'mumkedi',
+    name: 'Mum Kedi',
+    side: 'kacak',
+    blurb: 'Başındaki mum söndü mü, bir daha yanmaz sanır.',
+    sprites: {
+      idle: require('../assets/karakter/mumkedi/idle.png'),
+      move: require('../assets/karakter/mumkedi/kos.png'),
+      scared: require('../assets/karakter/mumkedi/korku.png'),
+    },
+  },
+  {
+    id: 'bocu',
+    name: 'Böcü',
+    side: 'kacak',
+    blurb: 'Kuyruğu parlar, kanatları vızıldar, durmayı bilmez.',
+    sprites: {
+      idle: require('../assets/karakter/bocu/idle.png'),
+      move: require('../assets/karakter/bocu/kos.png'),
+      scared: require('../assets/karakter/bocu/korku.png'),
+    },
+  },
+  {
+    id: 'kurbaga',
+    name: 'Kavanoz Kurbağa',
+    side: 'kacak',
+    blurb: 'Kavanozundaki ateşböcekleri onun en iyi arkadaşı.',
+    sprites: {
+      idle: require('../assets/karakter/kurbaga/idle.png'),
+      move: require('../assets/karakter/kurbaga/kos.png'),
+      scared: require('../assets/karakter/kurbaga/korku.png'),
+    },
+  },
+  {
+    id: 'murekkep',
+    name: 'Mürekkep',
+    side: 'golge',
+    blurb: 'Dumandan bir gölge. Işıktan kaçar, kahkahası kalır.',
+    sprites: {
+      idle: require('../assets/karakter/murekkep/idle.png'),
+      move: require('../assets/karakter/murekkep/atil.png'),
+    },
+  },
+  {
+    id: 'perde',
+    name: 'Perde Hayaleti',
+    side: 'golge',
+    blurb: 'Pencere perdesinden süzülür, kıvrımlarında saklanır.',
+    sprites: {
+      idle: require('../assets/karakter/perde/idle.png'),
+      move: require('../assets/karakter/perde/atil.png'),
+    },
+  },
+  {
+    id: 'dolap',
+    name: 'Dolap Canavarı',
+    side: 'golge',
+    blurb: 'Kocaman, tüylü ve kahkahası dolabın dibinden gelir.',
+    sprites: {
+      idle: require('../assets/karakter/dolap/idle.png'),
+      move: require('../assets/karakter/dolap/atil.png'),
+    },
+  },
+];
+
+export const charById = (id: string) => CHARACTERS.find((c) => c.id === id) ?? CHARACTERS[0];
+export const charsOf = (side: Side) => CHARACTERS.filter((c) => c.side === side);
+
+export const PROP_SPRITES = {
+  koltuk: require('../assets/harita/koltuk.png'),
+  kitaplik: require('../assets/harita/kitaplik.png'),
+  masa: require('../assets/harita/masa.png'),
+  kutu: require('../assets/harita/kutu.png'),
+  lamba: require('../assets/harita/lamba.png'),
+  bitki: require('../assets/harita/bitki.png'),
+} as const;
+
+export const FX_SPRITES = {
+  zemin: require('../assets/harita/zemin.png'),
+  hali: require('../assets/harita/hali.png'),
+  isik: require('../assets/efekt/isik.png'),
+  iz: require('../assets/efekt/iz.png'),
+  kucuk: require('../assets/efekt/kucuk_golge.png'),
+} as const;

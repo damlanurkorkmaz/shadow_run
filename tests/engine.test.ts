@@ -1,0 +1,77 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createGame, step, type Seat } from '../src/game/engine';
+import { EMPTY_INPUT } from '../src/game/types';
+
+const insideWall = (x: number, y: number, r: number, rects: { x: number; y: number; w: number; h: number }[]) =>
+  rects.some((s) => Math.hypot(x - Math.max(s.x, Math.min(x, s.x + s.w)), y - Math.max(s.y, Math.min(y, s.y + s.h))) < r);
+
+const seeded = (seed: number) => () => {
+  seed = (seed * 1664525 + 1013904223) % 4294967296;
+  return seed / 4294967296;
+};
+
+const seats = (playerSide: 'kacak' | 'golge'): Seat[] => [
+  { id: 'p', name: 'Sen', side: playerSide, charId: playerSide === 'golge' ? 'murekkep' : 'fener', isPlayer: false },
+  { id: 'a', name: 'Ali', side: 'kacak', charId: 'bocu', isPlayer: false },
+  { id: 'b', name: 'Deniz', side: 'kacak', charId: 'kurbaga', isPlayer: false },
+  { id: 'c', name: 'Selin', side: playerSide === 'golge' ? 'kacak' : 'golge', charId: 'perde', isPlayer: false },
+];
+
+const run = (seed: number) => {
+  const s = createGame(seats('kacak'), undefined, seeded(seed));
+  const dt = 1 / 60;
+  let maxSteps = 60 * 200;
+  while (s.phase === 'play' && maxSteps-- > 0) {
+    step(s, EMPTY_INPUT, dt);
+    for (const a of s.actors) {
+      assert.ok(!insideWall(a.x, a.y, a.r - 3, s.map.colliders), `${a.name} wall içinde: ${a.x},${a.y}`);
+    }
+  }
+  return s;
+};
+
+test('bot-only rounds always end with a winner and never clip into walls', () => {
+  const tally = { kacak: 0, golge: 0 };
+  let orbs = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = run(seed);
+    assert.equal(s.phase, 'end');
+    assert.ok(s.winner);
+    tally[s.winner!] += 1;
+    orbs += s.collected;
+  }
+  console.log('kazananlar', tally, 'ortalama ışık', (orbs / 12).toFixed(1));
+  assert.ok(orbs > 0, 'kaçak botlar hiç ışık toplamadı');
+});
+
+test('a caught runner becomes a little shadow', () => {
+  const s = createGame(seats('kacak'), undefined, seeded(3));
+  const g = s.actors.find((a) => a.role === 'golge')!;
+  const k = s.actors.find((a) => a.role === 'kacak')!;
+  g.x = k.x + 5;
+  g.y = k.y;
+  step(s, EMPTY_INPUT, 1 / 60);
+  assert.equal(k.role, 'kucuk');
+  assert.equal(g.caught, 1);
+  assert.ok(s.events.some((e) => e.type === 'caught'));
+});
+
+test('lantern reveals and slows the shadow, blackout turns lanterns off', () => {
+  const s = createGame(seats('kacak'), undefined, seeded(5));
+  const g = s.actors.find((a) => a.role === 'golge')!;
+  const k = s.actors.find((a) => a.role === 'kacak')!;
+  k.isPlayer = true;
+  g.x = k.x + 120;
+  g.y = k.y;
+  step(s, { ...EMPTY_INPUT, toggleLantern: true, aim: 0 }, 1 / 60);
+  assert.equal(k.lanternOn, true);
+  assert.equal(g.revealed, true);
+  s.blackoutUsed = false;
+  g.isPlayer = true;
+  k.isPlayer = false;
+  step(s, { ...EMPTY_INPUT, blackout: true }, 1 / 60);
+  assert.ok(s.t < s.blackoutUntil);
+  assert.ok(s.actors.every((a) => !a.lanternOn));
+});

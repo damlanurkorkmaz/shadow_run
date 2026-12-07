@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "Gölge Kovalamaca",
+    "slug": "shadow-run",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.damlanurkorkmaz.shadowrun",
+      "requireFullScreen": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0b0f1a",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.damlanurkorkmaz.shadowrun"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "scheme": "shadowrun",
+    "backgroundColor": "#0b0f1a",
+    "splash": {
+      "backgroundColor": "#0b0f1a"
+    }
+  }
+}

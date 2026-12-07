@@ -1,0 +1,270 @@
+import { botInput } from './ai';
+import { collide, dist, inCone, isBreathing, randFree } from './geom';
+import { ESKI_KOSK, type GameMap } from './map';
+import { TUNING } from './tuning';
+import type { Actor, GameState, Input, Side } from './types';
+
+export type Seat = { id: string; name: string; side: Side; charId: string; isPlayer: boolean };
+
+const makeActor = (seat: Seat, x: number, y: number): Actor => ({
+  id: seat.id,
+  name: seat.name,
+  role: seat.side,
+  charId: seat.charId,
+  isPlayer: seat.isPlayer,
+  x,
+  y,
+  vx: 0,
+  vy: 0,
+  r: seat.side === 'golge' ? TUNING.golgeRadius : TUNING.kacakRadius,
+  dir: seat.side === 'golge' ? Math.PI / 2 : -Math.PI / 2,
+  lanternOn: false,
+  battery: 100,
+  stillTime: 0,
+  slowUntil: 0,
+  revealed: false,
+  dashUntil: 0,
+  dashReadyAt: 0,
+  touchReadyAt: 0,
+  stepAcc: 0,
+  stepSide: 1,
+  orbs: 0,
+  caught: 0,
+  survived: false,
+  bot: { tx: x, ty: y, retarget: 0, stuck: 0, lastX: x, lastY: y },
+});
+
+export const createGame = (
+  seats: Seat[],
+  map: GameMap = ESKI_KOSK,
+  rand: () => number = Math.random,
+): GameState => {
+  let k = 0;
+  const actors = seats.map((seat) => {
+    const p = seat.side === 'golge' ? map.golgeSpawn : map.kacakSpawns[k++ % map.kacakSpawns.length];
+    return makeActor(seat, p.x, p.y);
+  });
+  const s: GameState = {
+    t: 0,
+    duration: TUNING.duration,
+    goal: TUNING.goal,
+    collected: 0,
+    actors,
+    orbs: [],
+    nextOrbId: 1,
+    footprints: [],
+    blackoutUntil: 0,
+    blackoutUsed: false,
+    phase: 'play',
+    winner: null,
+    events: [],
+    map,
+    rand,
+  };
+  fillOrbs(s);
+  return s;
+};
+
+const fillOrbs = (s: GameState) => {
+  const runners = s.actors.filter((a) => a.role === 'kacak');
+  while (s.orbs.length < TUNING.activeOrbs) {
+    const p = randFree(s.map, s.rand, 22, [...runners, ...s.orbs], 160);
+    s.orbs.push({ id: s.nextOrbId++, x: p.x, y: p.y, born: s.t });
+  }
+};
+
+export const isBlackout = (s: GameState) => s.t < s.blackoutUntil;
+export const timeLeft = (s: GameState) => Math.max(0, s.duration - s.t);
+
+const speedOf = (s: GameState, a: Actor) => {
+  if (a.role === 'kucuk') return TUNING.kucukSpeed;
+  if (a.role === 'golge') {
+    if (s.t < a.dashUntil) return TUNING.dashSpeed;
+    return TUNING.golgeSpeed * (a.revealed ? TUNING.revealedSlow : 1);
+  }
+  return TUNING.kacakSpeed * (s.t < a.slowUntil ? TUNING.slowFactor : 1);
+};
+
+const applyActions = (s: GameState, a: Actor, input: Input) => {
+  if (a.role === 'kacak' && input.toggleLantern) {
+    if (a.lanternOn) a.lanternOn = false;
+    else if (!isBlackout(s) && a.battery > TUNING.batteryMinToLight) a.lanternOn = true;
+  }
+  if (a.role === 'golge') {
+    if (input.dash && s.t >= a.dashReadyAt) {
+      a.dashUntil = s.t + TUNING.dashTime;
+      a.dashReadyAt = s.t + TUNING.dashCooldown;
+      s.events.push({ type: 'dash', actorId: a.id });
+    }
+    if (input.blackout && !s.blackoutUsed) {
+      s.blackoutUsed = true;
+      s.blackoutUntil = s.t + TUNING.blackoutTime;
+      for (const o of s.actors) o.lanternOn = false;
+      s.events.push({ type: 'blackout' });
+    }
+  }
+};
+
+const move = (s: GameState, a: Actor, input: Input, dt: number) => {
+  const len = Math.hypot(input.mx, input.my);
+  const mx = len > 1 ? input.mx / len : input.mx;
+  const my = len > 1 ? input.my / len : input.my;
+  const sp = speedOf(s, a);
+  // a dash keeps going the way the shadow faces even if the stick is released
+  const dashing = a.role === 'golge' && s.t < a.dashUntil;
+  const tx = dashing ? Math.cos(a.dir) * sp : mx * sp;
+  const ty = dashing ? Math.sin(a.dir) * sp : my * sp;
+  const k = Math.min(1, dt * 12);
+  a.vx += (tx - a.vx) * k;
+  a.vy += (ty - a.vy) * k;
+  a.x += a.vx * dt;
+  a.y += a.vy * dt;
+  collide(a, s.map.colliders);
+
+  if (input.aim !== undefined) a.dir = input.aim;
+  else if (len > 0.15) a.dir = Math.atan2(my, mx);
+
+  const moving = Math.hypot(a.vx, a.vy) > 15;
+  a.stillTime = moving ? 0 : a.stillTime + dt;
+
+  if (a.role === 'golge' && moving) {
+    a.stepAcc += dt;
+    if (a.stepAcc >= TUNING.stepEvery) {
+      a.stepAcc = 0;
+      a.stepSide = a.stepSide === 1 ? -1 : 1;
+      const side = a.dir + (Math.PI / 2) * a.stepSide;
+      s.footprints.push({
+        x: a.x + Math.cos(side) * 7,
+        y: a.y + Math.sin(side) * 7 + a.r * 0.6,
+        angle: a.dir,
+        born: s.t,
+      });
+    }
+  }
+};
+
+const updateLanterns = (s: GameState, dt: number) => {
+  const blackout = isBlackout(s);
+  for (const a of s.actors) {
+    if (a.role !== 'kacak') {
+      a.lanternOn = false;
+      continue;
+    }
+    if (blackout) a.lanternOn = false;
+    if (a.lanternOn) {
+      a.battery = Math.max(0, a.battery - TUNING.batteryDrain * dt);
+      if (a.battery <= 0) a.lanternOn = false;
+    } else {
+      a.battery = Math.min(100, a.battery + TUNING.batteryRecharge * dt);
+    }
+  }
+  for (const g of s.actors) {
+    if (g.role !== 'golge') continue;
+    g.revealed = s.actors.some((k) => k.role === 'kacak' && inCone(k, g.x, g.y));
+  }
+};
+
+const resolveContacts = (s: GameState) => {
+  for (const g of s.actors) {
+    for (const k of s.actors) {
+      if (k.role !== 'kacak') continue;
+      const d = dist(g.x, g.y, k.x, k.y);
+      if (g.role === 'golge' && d < g.r + k.r - 4) {
+        k.role = 'kucuk';
+        k.lanternOn = false;
+        k.survived = false;
+        k.touchReadyAt = s.t + TUNING.kucukTouchCooldown;
+        g.caught += 1;
+        s.events.push({ type: 'caught', actorId: k.id, byId: g.id });
+      } else if (g.role === 'kucuk' && d < g.r + k.r && s.t >= g.touchReadyAt) {
+        k.slowUntil = s.t + TUNING.slowTime;
+        g.touchReadyAt = s.t + TUNING.kucukTouchCooldown;
+      }
+    }
+  }
+};
+
+const collectOrbs = (s: GameState) => {
+  for (const a of s.actors) {
+    if (a.role !== 'kacak') continue;
+    for (let i = s.orbs.length - 1; i >= 0; i--) {
+      const o = s.orbs[i];
+      if (dist(a.x, a.y, o.x, o.y) < TUNING.orbRadius + a.r) {
+        s.orbs.splice(i, 1);
+        a.orbs += 1;
+        s.collected += 1;
+        s.events.push({ type: 'orb', actorId: a.id });
+      }
+    }
+  }
+  if (s.collected < s.goal) fillOrbs(s);
+};
+
+const checkEnd = (s: GameState) => {
+  const runners = s.actors.filter((a) => a.role === 'kacak');
+  let winner: Side | null = null;
+  if (s.collected >= s.goal) winner = 'kacak';
+  else if (runners.length === 0 || s.t >= s.duration) winner = 'golge';
+  if (!winner) return;
+  s.phase = 'end';
+  s.winner = winner;
+  for (const r of runners) r.survived = true;
+  s.events.push({ type: 'end' });
+};
+
+/** Advances the round by dt seconds. Events of this step are left in `s.events`. */
+export const step = (s: GameState, playerInput: Input, dt: number) => {
+  s.events = [];
+  if (s.phase !== 'play') return;
+  s.t += dt;
+  for (const a of s.actors) {
+    const input = a.isPlayer ? playerInput : botInput(s, a, dt);
+    applyActions(s, a, input);
+    move(s, a, input, dt);
+  }
+  updateLanterns(s, dt);
+  resolveContacts(s);
+  collectOrbs(s);
+  s.footprints = s.footprints.filter((f) => s.t - f.born < TUNING.footprintLife);
+  checkEnd(s);
+};
+
+export const playerOf = (s: GameState) => s.actors.find((a) => a.isPlayer) ?? s.actors[0];
+export const golgeOf = (s: GameState) => s.actors.find((a) => a.role === 'golge');
+
+/** Can this viewer see the shadow right now? */
+export const golgeVisibleTo = (s: GameState, viewer: Actor, g: Actor) => {
+  if (viewer.role !== 'kacak') return true;
+  return g.revealed || dist(viewer.x, viewer.y, g.x, g.y) < TUNING.nearSense;
+};
+
+export { isBreathing };
+
+export type ResultRow = {
+  id: string;
+  name: string;
+  charId: string;
+  isPlayer: boolean;
+  role: string;
+  points: number;
+};
+
+export const results = (s: GameState): ResultRow[] =>
+  s.actors
+    .map((a) => {
+      const won = (a.role === 'golge' && s.winner === 'golge') || (a.role !== 'golge' && s.winner === 'kacak');
+      let points = 0;
+      let role = '';
+      if (a.role === 'golge') {
+        points = a.caught * 250 + (won ? 300 : 0);
+        role = `Gölge · ${a.caught} av`;
+      } else if (a.role === 'kucuk') {
+        points = a.orbs * 100 + 50 + (won ? 100 : 0);
+        role = `Avlandı · ${a.orbs} ışık`;
+      } else {
+        points = a.orbs * 100 + (a.survived ? 200 : 0) + (won ? 200 : 0);
+        role = `Kaçak · ${a.orbs} ışık`;
+      }
+      return { id: a.id, name: a.name, charId: a.charId, isPlayer: a.isPlayer, role, points };
+    })
+    .sort((x, y) => y.points - x.points);
