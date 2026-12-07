@@ -2,13 +2,17 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Image, ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HelpModal } from '../components/HelpModal';
 import { Btn } from '../components/ui';
 import { charById, charsOf } from '../characters';
 import { drawMatch, setStore, useStore } from '../store';
 import { C, F } from '../theme';
+
+/** menu_arka.jpg is 752x1344; the rug sits at about 44% of its height. */
+const ROOM_ASPECT = 1344 / 752;
+const ROOM_FOCUS = 0.44;
 
 /** A slow up-and-down drift, so the menu feels alive. */
 const useFloat = (distance: number, ms: number, delay = 0) => {
@@ -28,6 +32,9 @@ const useFloat = (distance: number, ms: number, delay = 0) => {
 
 export default function Menu() {
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const roomH = width * ROOM_ASPECT;
+  const roomTop = Math.min(0, Math.max(height - roomH, height / 2 - roomH * ROOM_FOCUS));
   const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, profile } = useStore();
   const [help, setHelp] = useState(false);
   const kacak = charById(kacakChar);
@@ -48,15 +55,28 @@ export default function Menu() {
   };
 
   return (
-    <ImageBackground source={require('../../assets/menu_arka.jpg')} resizeMode="cover" style={styles.root} imageStyle={styles.roomImage}>
+    <View style={styles.root}>
+      {/* the room picture is tall: show its middle (rug, armchair, lamp) instead of the dark wall at the top */}
+      <Image
+        source={require('../../assets/menu_arka.jpg')}
+        style={{ position: 'absolute', left: 0, width, height: roomH, top: roomTop }}
+        resizeMode="cover"
+      />
       <LinearGradient
-        colors={['rgba(5,7,13,0.08)', 'rgba(5,7,13,0.35)', 'rgba(5,7,13,0.92)']}
-        locations={[0, 0.48, 0.74]}
+        colors={['rgba(5,7,13,0)', 'rgba(5,7,13,0)', 'rgba(5,7,13,0.82)']}
+        locations={[0, 0.5, 0.72]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={StyleSheet.absoluteFill}
       />
-      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.85)']} style={styles.floorShade} />
+      {/* a soft dark corner behind the logo keeps it readable over the room */}
+      <LinearGradient
+        colors={['rgba(5,7,13,0.6)', 'rgba(5,7,13,0)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.45, y: 0.55 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.35)']} style={styles.floorShade} />
 
       {/* the scene: a runner with a lantern, the shadow behind */}
       <View style={[styles.scene, { left: insets.left + 24 }]} pointerEvents="none">
@@ -100,9 +120,10 @@ export default function Menu() {
         </View>
 
         <View style={styles.buttons}>
-          <Btn kind="gold" icon="play" label={tutorialDone ? 'Oyna' : 'Oynamayı öğren'} onPress={play} style={{ minHeight: 64 }} />
-          <Btn icon="people" label="Arkadaşlarla oyna" onPress={() => router.push('/cevrimici')} style={styles.glass} />
+          <Btn kind="gold" icon="play" align="left" label={tutorialDone ? 'Oyna' : 'Oynamayı öğren'} onPress={play} style={{ minHeight: 64 }} />
+          <Btn icon="people" align="left" label="Arkadaşlarla oyna" onPress={() => router.push('/cevrimici')} style={styles.glass} />
           <Btn
+            align="left"
             label="Karakterler"
             onPress={() => router.push('/karakterler')}
             style={styles.glass}
@@ -125,13 +146,12 @@ export default function Menu() {
           router.push('/egitim');
         }}
       />
-    </ImageBackground>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night },
-  roomImage: { opacity: 1 },
   trio: { width: 58, height: 36 },
   trioImg: { position: 'absolute', bottom: 0, width: 28, height: 30 },
   trioLeft: { left: 0, bottom: 4, opacity: 0.9 },

@@ -13,9 +13,11 @@ type BtnProps = {
   icon?: keyof typeof Ionicons.glyphMap;
   /** Drawn before the label in place of an icon, e.g. small character pictures. */
   leading?: ReactNode;
+  /** Left-aligned content with a fixed-width icon slot, so icons line up across a stack of buttons. */
+  align?: 'center' | 'left';
 };
 
-export const Btn = ({ label, onPress, kind = 'dark', disabled, style, icon, leading }: BtnProps) => (
+export const Btn = ({ label, onPress, kind = 'dark', disabled, style, icon, leading, align = 'center' }: BtnProps) => (
   <Pressable
     accessibilityRole="button"
     accessibilityState={{ disabled }}
@@ -30,12 +32,22 @@ export const Btn = ({ label, onPress, kind = 'dark', disabled, style, icon, lead
       kind === 'dark' && styles.dark,
       kind === 'ghost' && styles.ghost,
       disabled && { opacity: 0.45 },
+      align === 'left' && styles.left,
       pressed && { transform: [{ scale: 0.97 }], ...(kind === 'gold' ? { shadowOffset: { width: 0, height: 2 } } : null) },
       style,
     ]}
   >
-    {leading}
-    {icon && <Ionicons name={icon} size={kind === 'gold' ? 24 : 20} color={kind === 'gold' ? C.goldInk : C.gold} />}
+    {align === 'left' ? (
+      <View style={styles.slot}>
+        {leading}
+        {icon && <Ionicons name={icon} size={kind === 'gold' ? 24 : 22} color={kind === 'gold' ? C.goldInk : C.gold} />}
+      </View>
+    ) : (
+      <>
+        {leading}
+        {icon && <Ionicons name={icon} size={kind === 'gold' ? 24 : 20} color={kind === 'gold' ? C.goldInk : C.gold} />}
+      </>
+    )}
     <Text style={[styles.label, kind === 'gold' && styles.goldLabel]}>{label}</Text>
   </Pressable>
 );
@@ -54,6 +66,8 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 20,
   },
+  left: { justifyContent: 'flex-start', paddingLeft: 8 },
+  slot: { width: 64, alignItems: 'center', justifyContent: 'center' },
   gold: {
     backgroundColor: C.gold,
     shadowColor: C.goldDark,
