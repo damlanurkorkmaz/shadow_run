@@ -47,21 +47,16 @@ export default function Menu() {
 
   return (
     <ImageBackground source={require('../../assets/menu_arka.jpg')} resizeMode="cover" style={styles.root} imageStyle={styles.roomImage}>
+      {/* warm lamplight spilling into the room */}
+      <Image source={require('../../assets/efekt/hale.png')} style={styles.roomGlow} resizeMode="stretch" />
       <LinearGradient
-        colors={['rgba(5,7,13,0)', 'rgba(5,7,13,0)', 'rgba(5,7,13,0.78)']}
-        locations={[0, 0.55, 0.85]}
+        colors={['rgba(5,7,13,0)', 'rgba(5,7,13,0.12)', 'rgba(5,7,13,0.86)']}
+        locations={[0, 0.52, 0.8]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={StyleSheet.absoluteFill}
       />
-      {/* a soft dark corner behind the logo keeps it readable over the busy wall */}
-      <LinearGradient
-        colors={['rgba(5,7,13,0.75)', 'rgba(5,7,13,0)']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.55, y: 0.6 }}
-        style={StyleSheet.absoluteFill}
-      />
-      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.45)']} style={styles.floorShade} />
+      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.6)']} style={styles.floorShade} />
 
       {/* the scene: a runner with a lantern, the shadow behind */}
       <View style={[styles.scene, { left: insets.left + 24 }]} pointerEvents="none">
@@ -136,6 +131,7 @@ export default function Menu() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night },
   roomImage: { opacity: 1 },
+  roomGlow: { position: 'absolute', left: '-12%', bottom: '-55%', width: '80%', height: '130%', opacity: 0.32 },
   duo: { width: 44, height: 34 },
   duoImg: { position: 'absolute', left: 0, bottom: 0, width: 28, height: 30, zIndex: 2 },
   duoBack: { left: 18, bottom: 4, zIndex: 1, opacity: 0.9 },
@@ -144,8 +140,8 @@ const styles = StyleSheet.create({
   logo: {
     color: C.gold,
     fontFamily: F.logo,
-    fontSize: 58,
-    lineHeight: 60,
+    fontSize: 60,
+    lineHeight: 62,
     textShadowColor: 'rgba(255,170,60,0.55)',
     textShadowRadius: 18,
     textShadowOffset: { width: 0, height: 0 },
@@ -186,6 +182,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttons: { gap: 12 },
-  helpMark: { color: C.gold, fontFamily: F.display, fontSize: 28, lineHeight: 32, marginTop: 2 },
+  helpMark: { color: C.gold, fontFamily: F.logo, fontSize: 28, lineHeight: 32, marginTop: 2 },
   glass: { backgroundColor: 'rgba(24,33,54,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
 });

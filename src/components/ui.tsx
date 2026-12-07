@@ -64,8 +64,8 @@ const styles = StyleSheet.create({
   },
   dark: { backgroundColor: C.panel2 },
   ghost: { borderWidth: 1.5, borderColor: C.line, borderStyle: 'dashed' },
-  label: { color: C.ink, fontFamily: F.display, fontSize: 18, letterSpacing: 0.3 },
-  goldLabel: { color: C.goldInk, fontSize: 22 },
+  label: { color: C.ink, fontFamily: F.display, fontSize: 17 },
+  goldLabel: { color: C.goldInk, fontSize: 20 },
   chip: {
     height: 40,
     borderRadius: 14,

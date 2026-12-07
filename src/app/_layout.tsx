@@ -1,5 +1,4 @@
 import { Rubik_400Regular, Rubik_500Medium, Rubik_700Bold } from '@expo-google-fonts/rubik';
-import { RubikWetPaint_400Regular } from '@expo-google-fonts/rubik-wet-paint';
 import { SpicyRice_400Regular } from '@expo-google-fonts/spicy-rice';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -13,7 +12,6 @@ import { C } from '../theme';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    RubikWetPaint_400Regular,
     SpicyRice_400Regular,
     Rubik_400Regular,
     Rubik_500Medium,

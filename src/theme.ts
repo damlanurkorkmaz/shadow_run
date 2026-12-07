@@ -17,12 +17,12 @@ export const C = {
 } as const;
 
 /*
- * Fonts are all SIL Open Font License (free for apps, including commercial use):
- * Rubik Wet Paint for the logo, Spicy Rice for headings and buttons, Rubik for text.
+ * Both fonts are SIL Open Font License (free for apps, including commercial use):
+ * Spicy Rice for the logo only, Rubik for everything else.
  */
 export const F = {
-  logo: 'RubikWetPaint_400Regular',
-  display: 'SpicyRice_400Regular',
+  logo: 'SpicyRice_400Regular',
+  display: 'Rubik_700Bold',
   body: 'Rubik_400Regular',
   medium: 'Rubik_500Medium',
   bold: 'Rubik_700Bold',
