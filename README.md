@@ -41,8 +41,8 @@ Build numarası her derlemede mağazadaki son numaranın bir fazlasına ayarlan�
 
 İlk kurulumda Codemagic arayüzünde:
 
-1. **Team settings → Integrations → Developer Portal:** App Store Connect API anahtarını `codemagic` adıyla ekle.
-2. `codemagic.yaml` içindeki `APP_STORE_APPLE_ID` değerini App Store Connect'te uygulamanın Apple ID'siyle değiştir. Uygulama kaydı App Store Connect'te `com.damlanurkorkmaz.shadowrun` paket kimliğiyle açılmış olmalı.
+1. **Team settings → Integrations → Developer Portal:** App Store Connect API anahtarı `GunNotuASC` adıyla ekli. Uygulamanın Apple ID'si (`6843945468`) ve paket kimliği (`com.damlanurkorkmaz.shadowrun`) `codemagic.yaml` içinde.
+2. **Code signing identities → iOS certificates:** Apple Distribution sertifikası yüklü olmalı. Provisioning profili derleme sırasında entegrasyon üzerinden otomatik alınır.
 3. **Code signing identities → Android keystores:** yükleme anahtarını `shadowrun_upload` adıyla yükle. Keystore Codemagic'ten geri indirilemez, bir kopyasını sakla.
 4. **Environment variables:** `google_play` grubuna Google Play servis hesabı JSON'unu `GCLOUD_SERVICE_ACCOUNT_CREDENTIALS` adıyla, gizli olarak ekle.
 5. Google Play'e ilk AAB'yi Play Console'dan elle yükle. API, hiç sürümü olmayan bir uygulamaya yükleme yapamaz.

@@ -5,10 +5,9 @@
 #   android-play-test   → Android App Bundle derler, imzalar ve Google Play iç test kanalına yükler
 #
 # İlk kurulumda Codemagic arayüzünde yapılacaklar (bkz. README, "Codemagic" bölümü):
-#   1. Team settings → Integrations → Developer Portal: App Store Connect API anahtarını "codemagic" adıyla ekle
+#   1. Team settings → Integrations → Developer Portal: App Store Connect API anahtarı "GunNotuASC" adıyla ekli
 #   2. Code signing identities → Android keystores: yükleme anahtarını "shadowrun_upload" adıyla ekle
 #   3. Environment variables: "google_play" grubuna GCLOUD_SERVICE_ACCOUNT_CREDENTIALS ekle
-#   4. Aşağıdaki APP_STORE_APPLE_ID değerini App Store Connect'teki Apple ID ile değiştir
 #
 # Yerel ios/ ve android/ klasörleri depoda yok: her derlemede `expo prebuild` ile app.json'dan üretilir.
 
@@ -30,7 +29,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: codemagic
+      app_store_connect: GunNotuASC
     environment:
       <<: *node_env
       xcode: latest
@@ -43,7 +42,7 @@ workflows:
         XCODE_WORKSPACE: GolgeKovalamaca.xcworkspace
         XCODE_SCHEME: GolgeKovalamaca
         # App Store Connect → uygulaman → App Information → Apple ID (yalnızca rakamlar)
-        APP_STORE_APPLE_ID: "0000000000"
+        APP_STORE_APPLE_ID: "6843945468"
     triggering:
       events:
         - tag
