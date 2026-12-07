@@ -2,6 +2,7 @@
 /* The round lives in a mutable ref that changes every frame, and the screen re-renders once per frame.
  * The React Compiler would cache renders keyed on that unchanged ref, so it is switched off here. */
 /* eslint-disable react-hooks/refs */
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -9,6 +10,7 @@ import { AppState, type GestureResponderEvent, Pressable, StyleSheet, Text, useW
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn, Chip } from '../components/ui';
 import { play, startAmbience, stopAmbience } from '../sound';
+import { setStore, useStore } from '../store';
 import { C, F } from '../theme';
 import { golgeOf, isBlackout, playerOf, step, timeLeft } from './engine';
 import { GameCanvas } from './GameCanvas';
@@ -49,6 +51,7 @@ type Props = {
 export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, onQuit }: Props) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const soundOn = useStore().sound;
   const onTickRef = useRef(onTick);
   const onEndRef = useRef(onEnd);
   const driverRef = useRef(driver);
@@ -368,10 +371,27 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
       {paused && (
         <View style={styles.overlay}>
           <View style={styles.pauseCard}>
-            <Text style={styles.pauseTitle}>Mola</Text>
-            <Text style={styles.pauseBody}>{driver ? 'Oyun diğerleri için devam ediyor.' : 'Gölge de bekliyor.'}</Text>
-            <Btn kind="gold" label="Devam" onPress={() => setPause(false)} />
-            <Btn label={onQuit ? 'Odadan çık' : 'Turu bırak'} onPress={() => (onQuit ? onQuit() : router.dismissTo('/'))} />
+            <View style={styles.pauseInfo}>
+              <Text style={styles.pauseTitle}>Mola</Text>
+              <Text style={styles.pauseBody}>{driver ? 'Oyun diğerleri için devam ediyor.' : 'Gölge de bekliyor.'}</Text>
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: soundOn }}
+                onPress={() => setStore({ sound: !soundOn })}
+                style={styles.soundRow}
+              >
+                <Ionicons name={soundOn ? 'volume-high' : 'volume-mute'} size={22} color={soundOn ? C.gold : C.muted} />
+                <Text style={styles.soundTxt}>{soundOn ? 'Ses açık' : 'Ses kapalı'}</Text>
+              </Pressable>
+            </View>
+            <View style={styles.pauseActions}>
+              <Btn kind="gold" icon="play" label="Devam" onPress={() => setPause(false)} />
+              <Btn
+                icon="exit-outline"
+                label={onQuit ? 'Odadan çık' : 'Turu bırak'}
+                onPress={() => (onQuit ? onQuit() : router.dismissTo('/'))}
+              />
+            </View>
           </View>
         </View>
       )}
@@ -446,9 +466,13 @@ const styles = StyleSheet.create({
   batteryFill: { height: '100%', backgroundColor: C.gold },
   small: { width: 68, height: 68, borderRadius: 34, backgroundColor: C.shadowDeep, alignItems: 'center', justifyContent: 'center' },
   smallTxt: { color: '#a9c4ff', fontFamily: F.bold, fontSize: 14 },
-  overlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(5,7,13,0.8)', alignItems: 'center', justifyContent: 'center', padding: 28 },
-  pauseCard: { alignSelf: 'stretch', backgroundColor: C.panel, borderRadius: 24, padding: 22, gap: 12 },
-  pauseTitle: { color: C.ink, fontFamily: F.display, fontSize: 30, textAlign: 'center' },
-  pauseBody: { color: C.muted, fontFamily: F.body, fontSize: 15, textAlign: 'center', marginBottom: 6 },
+  overlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(5,7,13,0.8)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  pauseCard: { width: '100%', maxWidth: 580, flexDirection: 'row', alignItems: 'center', gap: 24, backgroundColor: C.panel, borderRadius: 24, padding: 24 },
+  pauseInfo: { flex: 1, gap: 6 },
+  pauseTitle: { color: C.gold, fontFamily: F.logo, fontSize: 40 },
+  pauseBody: { color: C.soft, fontFamily: F.body, fontSize: 15 },
+  soundRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, alignSelf: 'flex-start', marginTop: 6 },
+  soundTxt: { color: C.soft, fontFamily: F.medium, fontSize: 14 },
+  pauseActions: { width: 230, gap: 12 },
 });
 

@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { signUp } from '../account';
 import { Btn } from '../components/ui';
@@ -76,45 +77,80 @@ export default function Online() {
 
   const shownError = error ?? net.error;
 
+  const statusText =
+    net.status === 'online' ? 'Bağlı' : net.status === 'connecting' ? 'Bağlanıyor…' : 'Bağlantı yok, deneniyor';
+  const statusColor = net.status === 'online' ? '#7be0a0' : net.status === 'connecting' ? C.gold : C.danger;
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.night }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 28, paddingHorizontal: 22, gap: 16 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: insets.top + 12,
+          paddingBottom: insets.bottom + 14,
+          paddingLeft: insets.left + 18,
+          paddingRight: insets.right + 18,
+          gap: 14,
+        }}
       >
-        <Text style={styles.title}>Arkadaşlarla oyna</Text>
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={() => router.back()} hitSlop={10} style={styles.back}>
+            <Ionicons name="chevron-back" size={24} color={C.ink} />
+          </Pressable>
+          <Text style={styles.title}>Arkadaşlarla oyna</Text>
+          <View style={{ flex: 1 }} />
+          {busy && <ActivityIndicator color={C.gold} />}
+          {profile && (
+            <View style={styles.status}>
+              <View style={[styles.dot, { backgroundColor: statusColor }]} />
+              <Text style={styles.statusTxt} numberOfLines={1}>
+                <Text style={{ color: C.gold, fontFamily: F.bold }}>{profile.name}</Text> · {statusText}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {shownError && <Text style={styles.error}>{shownError}</Text>}
 
         {!profile ? (
-          <View style={styles.card}>
-            <Text style={styles.h}>Takma adın</Text>
-            <Text style={styles.body}>Arkadaşların seni bu adla görecek. Şifre gerekmez, hesabın bu telefona kaydedilir.</Text>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder="Örn. Gece Kuşu"
-              placeholderTextColor={C.muted}
-              maxLength={16}
-              autoCorrect={false}
-              style={styles.input}
-              returnKeyType="done"
-              onSubmitEditing={register}
-              accessibilityLabel="Takma ad"
-            />
-            <Btn kind="gold" label="Devam" onPress={register} disabled={busy || name.trim().length < 2} />
+          <View style={[styles.card, styles.signup]}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Ionicons name="person-circle" size={34} color={C.gold} />
+              <Text style={styles.h}>Takma adın</Text>
+              <Text style={styles.body}>Arkadaşların seni bu adla görecek. Şifre gerekmez, hesabın bu telefona kaydedilir.</Text>
+            </View>
+            <View style={{ flex: 1, gap: 10 }}>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="Örn. Gece Kuşu"
+                placeholderTextColor={C.muted}
+                maxLength={16}
+                autoCorrect={false}
+                style={styles.input}
+                returnKeyType="done"
+                onSubmitEditing={register}
+                accessibilityLabel="Takma ad"
+              />
+              <Btn kind="gold" label="Devam" onPress={register} disabled={busy || name.trim().length < 2} />
+            </View>
           </View>
         ) : (
-          <>
-            <Text style={styles.body}>
-              Merhaba <Text style={{ color: C.gold, fontFamily: F.bold }}>{profile.name}</Text>.{' '}
-              {net.status === 'online' ? 'Sunucuya bağlısın.' : net.status === 'connecting' ? 'Bağlanıyor…' : 'Sunucuya bağlanılamadı, tekrar deneniyor.'}
-            </Text>
-            <View style={styles.card}>
-              <Text style={styles.h}>Oda kur</Text>
-              <Text style={styles.body}>Bir kod alırsın, arkadaşlarına gönderirsin. Eksik koltukları istersen botlar doldurur.</Text>
+          <View style={styles.cards}>
+            <View style={[styles.card, styles.half]}>
+              <View style={styles.cardHead}>
+                <Ionicons name="add-circle" size={26} color={C.gold} />
+                <Text style={styles.h}>Oda kur</Text>
+              </View>
+              <Text style={[styles.body, { flex: 1 }]}>Bir kod alırsın, arkadaşlarına gönderirsin. Eksik koltukları istersen botlar doldurur.</Text>
               <Btn kind="gold" label="Oda kur" onPress={create} disabled={busy} />
             </View>
-            <View style={styles.card}>
-              <Text style={styles.h}>Odaya katıl</Text>
+            <View style={[styles.card, styles.half]}>
+              <View style={styles.cardHead}>
+                <Ionicons name="key" size={24} color={C.shadow} />
+                <Text style={styles.h}>Odaya katıl</Text>
+              </View>
               <TextInput
                 value={code}
                 onChangeText={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
@@ -130,25 +166,29 @@ export default function Online() {
               />
               <Btn label="Katıl" onPress={join} disabled={busy || code.length !== 4} />
             </View>
-          </>
+          </View>
         )}
-
-        {busy && <ActivityIndicator color={C.gold} />}
-        {shownError && <Text style={styles.error}>{shownError}</Text>}
-
-        <Btn kind="ghost" label="Geri" onPress={() => router.back()} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { color: C.ink, fontFamily: F.display, fontSize: 28 },
-  card: { backgroundColor: C.panel, borderRadius: 22, padding: 18, gap: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  back: { width: 32, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
+  title: { color: C.gold, fontFamily: F.logo, fontSize: 30 },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.panel, borderRadius: 999, paddingHorizontal: 14, minHeight: 36, maxWidth: 300 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  statusTxt: { color: C.soft, fontFamily: F.medium, fontSize: 13, flexShrink: 1 },
+  cards: { flexDirection: 'row', gap: 14 },
+  card: { backgroundColor: C.panel, borderRadius: 22, padding: 16, gap: 10 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  signup: { flexDirection: 'row', alignItems: 'center', gap: 20 },
+  half: { flex: 1 },
   h: { color: C.ink, fontFamily: F.bold, fontSize: 17 },
-  body: { color: C.soft, fontFamily: F.body, fontSize: 15, lineHeight: 21 },
+  body: { color: C.soft, fontFamily: F.body, fontSize: 14, lineHeight: 20 },
   input: {
-    minHeight: 54,
+    minHeight: 50,
     borderRadius: 16,
     borderWidth: 1.5,
     borderColor: C.line,
@@ -159,5 +199,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   code: { fontFamily: F.display, fontSize: 26, letterSpacing: 8, textAlign: 'center' },
-  error: { color: C.danger, fontFamily: F.medium, fontSize: 15, textAlign: 'center' },
+  error: { color: C.danger, fontFamily: F.medium, fontSize: 14 },
 });

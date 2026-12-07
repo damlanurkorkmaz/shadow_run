@@ -144,19 +144,14 @@ export default function Tutorial() {
   );
 }
 
+const halo = { textShadowColor: 'rgba(0,0,0,0.95)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } };
+
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: 'rgba(14,20,34,0.82)',
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    gap: 2,
-    borderLeftWidth: 3,
-    borderLeftColor: C.gold,
-  },
-  count: { color: C.gold, fontFamily: F.bold, fontSize: 11 },
-  title: { color: C.ink, fontFamily: F.display, fontSize: 16 },
-  body: { color: C.soft, fontFamily: F.body, fontSize: 13, lineHeight: 18 },
+  // no box behind the instructions: plain text with a dark halo stays readable over the map
+  card: { gap: 2 },
+  count: { color: C.gold, fontFamily: F.bold, fontSize: 12, ...halo },
+  title: { color: '#fff', fontFamily: F.display, fontSize: 17, ...halo },
+  body: { color: '#eef2fb', fontFamily: F.medium, fontSize: 14, lineHeight: 19, ...halo },
   doneBody: { color: C.soft, fontFamily: F.body, fontSize: 15, lineHeight: 21 },
   overlay: {
     position: 'absolute',
