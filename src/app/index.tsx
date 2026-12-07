@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   },
   golge: { position: 'absolute', left: 0, bottom: 10, width: 268, height: 244, opacity: 0.94 },
   kacak: { position: 'absolute', left: 236, bottom: 4, width: 168, height: 168 },
-  panel: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 330, justifyContent: 'space-between' },
+  panel: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 330 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   profile: {
     flex: 1,
@@ -209,7 +209,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttons: { gap: 12 },
+  // the buttons sit in the middle of the space under the top row, not pressed to the bottom edge
+  buttons: { flex: 1, justifyContent: 'center', gap: 12, paddingBottom: 8 },
   helpMark: { color: C.gold, fontFamily: F.logo, fontSize: 28, lineHeight: 32, marginTop: 2 },
   glass: { backgroundColor: 'rgba(24,33,54,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
 });
