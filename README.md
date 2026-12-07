@@ -66,6 +66,7 @@ src/characters.ts   karakter listesi ve görselleri
 src/store.ts        seçili karakterler, toplam ışık, son tur (AsyncStorage)
 assets/             işlenmiş oyun görselleri
 tools/process_assets.py  Higgsfield çıktılarını kırpıp küçülten betik
+tools/make_icons.py      tek kare görselden iOS ve Android ikonlarını üretir
 ```
 
 ### Yeni karakter eklemek
@@ -83,5 +84,4 @@ Bütün sayılar `src/game/tuning.ts` içinde. `npm test` 12 tam bot turu oynat�
 
 - Online mod (oda kur, kodla katıl): Colyseus gibi oda tabanlı bir sunucu
 - Ses efektleri ve müzik
-- Uygulama ikonu ve açılış ekranı (`ikon.png` ve `menu_arka.png` henüz eklenmedi)
 - Game Center skor tablosu ve başarımlar

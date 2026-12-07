@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// CI'da kullanılır: app.json içindeki iOS buildNumber ve Android versionCode değerini ayarlar.
+// CI'da depo kökünden çalıştırılır: app.json içindeki iOS buildNumber ve Android versionCode değerini ayarlar.
 // `expo prebuild` bunları yerel projelere taşır.
 //
 //   node tools/ci/set-build-number.js 42                       → tam olarak 42
@@ -35,7 +35,7 @@ if (!next || next < 1) {
   process.exit(1);
 }
 
-const file = path.join(__dirname, '..', '..', 'app.json');
+const file = path.join(process.cwd(), 'app.json');
 const app = JSON.parse(fs.readFileSync(file, 'utf8'));
 app.expo.ios = { ...app.expo.ios, buildNumber: String(next) };
 app.expo.android = { ...app.expo.android, versionCode: next };

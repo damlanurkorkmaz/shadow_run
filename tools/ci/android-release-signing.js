@@ -13,7 +13,7 @@ if (missing.length) {
   process.exit(1);
 }
 
-const file = path.join(__dirname, '..', '..', 'android', 'app', 'build.gradle');
+const file = path.join(process.cwd(), 'android', 'app', 'build.gradle');
 let gradle = fs.readFileSync(file, 'utf8');
 
 if (!gradle.includes('signingConfigs.release')) {

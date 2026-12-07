@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '../components/ui';
 import { charById } from '../characters';
@@ -41,16 +41,15 @@ export default function Menu() {
         </Pressable>
       </View>
 
-      <View style={styles.hero}>
-        <View style={styles.glowGold} />
-        <View style={styles.glowBlue} />
+      <ImageBackground source={require('../../assets/menu_arka.jpg')} resizeMode="cover" style={styles.hero} imageStyle={{ opacity: 0.85 }}>
+        <View style={styles.shade} />
         <Image source={golge.sprites.idle} style={styles.heroGolge} resizeMode="contain" />
         <Image source={kacak.sprites.idle} style={styles.heroKacak} resizeMode="contain" />
         <View style={styles.heroText}>
           <Text style={styles.title}>Gölge{'\n'}Kovalamaca</Text>
           <Text style={styles.tag}>Fenerini yak. Ama dikkat, o da seni görür.</Text>
         </View>
-      </View>
+      </ImageBackground>
 
       {help && (
         <View style={styles.help}>
@@ -77,8 +76,7 @@ const styles = StyleSheet.create({
   helpBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: C.panel, justifyContent: 'center' },
   helpTxt: { color: C.soft, fontFamily: F.medium, fontSize: 14 },
   hero: { height: 360, borderRadius: 28, backgroundColor: '#121a2b', overflow: 'hidden' },
-  glowGold: { position: 'absolute', width: 260, height: 260, borderRadius: 130, backgroundColor: 'rgba(255,207,107,0.12)', left: -40, top: 60 },
-  glowBlue: { position: 'absolute', width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(127,211,255,0.07)', right: -30, top: 10 },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 150, backgroundColor: 'rgba(5,7,13,0.72)' },
   heroGolge: { position: 'absolute', right: 12, top: 18, width: 170, height: 200, opacity: 0.95 },
   heroKacak: { position: 'absolute', left: 22, top: 90, width: 140, height: 150 },
   heroText: { position: 'absolute', left: 20, right: 20, bottom: 20, gap: 6 },
