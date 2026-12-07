@@ -39,8 +39,6 @@ workflows:
         bundle_identifier: com.damlanurkorkmaz.shadowrun
       vars:
         BUNDLE_ID: com.damlanurkorkmaz.shadowrun
-        XCODE_WORKSPACE: GolgeKovalamaca.xcworkspace
-        XCODE_SCHEME: GolgeKovalamaca
         # App Store Connect → uygulaman → App Information → Apple ID (yalnızca rakamlar)
         APP_STORE_APPLE_ID: "6843945468"
     triggering:
@@ -65,9 +63,14 @@ workflows:
         script: xcode-project use-profiles
       - name: IPA derle
         script: |
+          # Xcode projesinin adı app.json'daki uygulama adından üretilir (şu an "ShadowRun").
+          # Ad değişse de derleme bozulmasın diye çalışma alanını klasörden buluyoruz.
+          WORKSPACE=$(ls -d "$CM_BUILD_DIR"/ios/*.xcworkspace | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Çalışma alanı: $WORKSPACE, şema: $SCHEME"
           xcode-project build-ipa \
-            --workspace "$CM_BUILD_DIR/ios/$XCODE_WORKSPACE" \
-            --scheme "$XCODE_SCHEME"
+            --workspace "$WORKSPACE" \
+            --scheme "$SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
