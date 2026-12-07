@@ -41,8 +41,10 @@ export default function Menu() {
   const golge = charById(golgeChar);
   // a second runner on the Characters button, so it reads as "a cast to choose from"
   const extra = charsOf('kacak').find((c) => c.id !== kacakChar) ?? kacak;
-  const golgeY = useFloat(14, 2200);
-  const kacakY = useFloat(5, 900, 300);
+  // the shadow surges forward and back, the runner hops along in front of it
+  const golgeY = useFloat(10, 1800);
+  const golgeX = useFloat(-18, 1400);
+  const kacakY = useFloat(9, 260);
   const glow = useFloat(1, 1600);
 
   const play = () => {
@@ -78,14 +80,18 @@ export default function Menu() {
       />
       <LinearGradient colors={['transparent', 'rgba(5,7,13,0.35)']} style={styles.floorShade} />
 
-      {/* the scene: a runner with a lantern, the shadow behind */}
+      {/* the scene: the runner flees with its lantern, the shadow lunges after it */}
       <View style={[styles.scene, { left: insets.left + 24 }]} pointerEvents="none">
         <Animated.Image
           source={require('../../assets/efekt/hale.png')}
           style={[styles.lanternGlow, { opacity: glow.interpolate({ inputRange: [-1, 0], outputRange: [0.95, 0.6] }) }]}
         />
-        <Animated.Image source={golge.sprites.idle} style={[styles.golge, { transform: [{ translateY: golgeY }] }]} resizeMode="contain" />
-        <Animated.Image source={kacak.sprites.idle} style={[styles.kacak, { transform: [{ translateY: kacakY }] }]} resizeMode="contain" />
+        <Animated.Image
+          source={golge.sprites.move}
+          style={[styles.golge, { transform: [{ translateY: golgeY }, { translateX: golgeX }] }]}
+          resizeMode="contain"
+        />
+        <Animated.Image source={kacak.sprites.move} style={[styles.kacak, { transform: [{ translateY: kacakY }] }]} resizeMode="contain" />
       </View>
 
       <View style={[styles.logoWrap, { top: insets.top + 18, left: insets.left + 30 }]} pointerEvents="none">
@@ -173,13 +179,13 @@ const styles = StyleSheet.create({
   scene: { position: 'absolute', bottom: 0, width: 360, height: 230 },
   lanternGlow: {
     position: 'absolute',
-    left: -40,
-    bottom: -90,
+    left: 110,
+    bottom: -100,
     width: 300,
     height: 300,
   },
-  golge: { position: 'absolute', left: 138, bottom: 16, width: 196, height: 210, opacity: 0.94 },
-  kacak: { position: 'absolute', left: 46, bottom: 10, width: 116, height: 124 },
+  golge: { position: 'absolute', left: 0, bottom: 34, width: 220, height: 200, opacity: 0.94 },
+  kacak: { position: 'absolute', left: 196, bottom: 8, width: 132, height: 132 },
   panel: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 330, justifyContent: 'space-between' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   profile: {
