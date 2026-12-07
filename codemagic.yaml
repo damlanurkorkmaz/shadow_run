@@ -1,0 +1,123 @@
+# Gölge Kovalamaca · Codemagic derlemeleri
+#
+# İki iş akışı var:
+#   ios-testflight      → iOS derler, imzalar ve TestFlight'a yükler
+#   android-play-test   → Android App Bundle derler, imzalar ve Google Play iç test kanalına yükler
+#
+# İlk kurulumda Codemagic arayüzünde yapılacaklar (bkz. README, "Codemagic" bölümü):
+#   1. Team settings → Integrations → Developer Portal: App Store Connect API anahtarını "codemagic" adıyla ekle
+#   2. Code signing identities → Android keystores: yükleme anahtarını "shadowrun_upload" adıyla ekle
+#   3. Environment variables: "google_play" grubuna GCLOUD_SERVICE_ACCOUNT_CREDENTIALS ekle
+#   4. Aşağıdaki APP_STORE_APPLE_ID değerini App Store Connect'teki Apple ID ile değiştir
+#
+# Yerel ios/ ve android/ klasörleri depoda yok: her derlemede `expo prebuild` ile app.json'dan üretilir.
+
+definitions:
+  node_env: &node_env
+    node: 22
+  install: &install
+    name: npm bağımlılıklarını kur
+    script: npm ci
+  check: &check
+    name: Tip kontrolü ve oyun motoru testleri
+    script: |
+      npm run typecheck
+      npm test
+
+workflows:
+  ios-testflight:
+    name: iOS · TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      <<: *node_env
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.damlanurkorkmaz.shadowrun
+      vars:
+        BUNDLE_ID: com.damlanurkorkmaz.shadowrun
+        XCODE_WORKSPACE: GolgeKovalamaca.xcworkspace
+        XCODE_SCHEME: GolgeKovalamaca
+        # App Store Connect → uygulaman → App Information → Apple ID (yalnızca rakamlar)
+        APP_STORE_APPLE_ID: "0000000000"
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "v*"
+    scripts:
+      - *install
+      - *check
+      - name: Build numarasını ayarla
+        script: |
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
+          case "$LATEST" in ''|*[!0-9]*) LATEST=0 ;; esac
+          node tools/ci/set-build-number.js $((LATEST + 1))
+      - name: iOS projesini üret
+        script: npx expo prebuild --platform ios --clean --no-install
+      - name: CocoaPods kur
+        script: cd ios && pod install
+      - name: İmza profillerini uygula
+        script: xcode-project use-profiles
+      - name: IPA derle
+        script: |
+          xcode-project build-ipa \
+            --workspace "$CM_BUILD_DIR/ios/$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+      # email:
+      #   recipients:
+      #     - sen@ornek.com
+
+  android-play-test:
+    name: Android · Google Play iç test
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      <<: *node_env
+      java: 17
+      android_signing:
+        - shadowrun_upload
+      groups:
+        - google_play
+      vars:
+        PACKAGE_NAME: com.damlanurkorkmaz.shadowrun
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "v*"
+    scripts:
+      - *install
+      - *check
+      - name: Build numarasını ayarla
+        script: |
+          LATEST=$(google-play get-latest-build-number \
+            --package-name "$PACKAGE_NAME" \
+            --credentials "$GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" 2>/dev/null || echo "")
+          case "$LATEST" in ''|*[!0-9]*) NEXT=$BUILD_NUMBER ;; *) NEXT=$((LATEST + 1)) ;; esac
+          node tools/ci/set-build-number.js "$NEXT"
+      - name: Android projesini üret
+        script: npx expo prebuild --platform android --clean --no-install
+      - name: Release imzasını ayarla
+        script: node tools/ci/android-release-signing.js
+      - name: App Bundle derle
+        script: cd android && ./gradlew bundleRelease
+    artifacts:
+      - android/app/build/outputs/**/*.aab
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true

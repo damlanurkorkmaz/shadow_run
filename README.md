@@ -30,6 +30,23 @@ npx expo lint
 npm test            # oyun motoru testleri (botlarla tam turlar oynatır)
 ```
 
+## Codemagic
+
+`codemagic.yaml` iki iş akışı içeriyor. İkisi de `v` ile başlayan bir etiket push'landığında (`git tag v1.0.0 && git push --tags`) ya da Codemagic'ten elle başlatıldığında çalışır:
+
+- **ios-testflight:** `expo prebuild` → `pod install` → imzalı IPA → TestFlight
+- **android-play-test:** `expo prebuild` → release imzası → AAB → Google Play iç test kanalı (taslak)
+
+Build numarası her derlemede mağazadaki son numaranın bir fazlasına ayarlanır (`tools/ci/set-build-number.js`). Sürüm adı `app.json` içindeki `version` alanından gelir.
+
+İlk kurulumda Codemagic arayüzünde:
+
+1. **Team settings → Integrations → Developer Portal:** App Store Connect API anahtarını `codemagic` adıyla ekle.
+2. `codemagic.yaml` içindeki `APP_STORE_APPLE_ID` değerini App Store Connect'te uygulamanın Apple ID'siyle değiştir. Uygulama kaydı App Store Connect'te `com.damlanurkorkmaz.shadowrun` paket kimliğiyle açılmış olmalı.
+3. **Code signing identities → Android keystores:** yükleme anahtarını `shadowrun_upload` adıyla yükle. Keystore Codemagic'ten geri indirilemez, bir kopyasını sakla.
+4. **Environment variables:** `google_play` grubuna Google Play servis hesabı JSON'unu `GCLOUD_SERVICE_ACCOUNT_CREDENTIALS` adıyla, gizli olarak ekle.
+5. Google Play'e ilk AAB'yi Play Console'dan elle yükle. API, hiç sürümü olmayan bir uygulamaya yükleme yapamaz.
+
 ## Yapı
 
 ```

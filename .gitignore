@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Expo CNG: yerel projeler expo prebuild ile üretilir
+/ios
+/android
