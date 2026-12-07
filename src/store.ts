@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { charsOf } from './characters';
 import type { ResultRow, Seat } from './game/engine';
 import type { Side } from './game/types';
+import type { Profile } from './net/protocol';
 import { setSoundEnabled } from './sound';
 
 export type Match = { seats: Seat[]; playerSide: Side; golgeName: string };
@@ -24,6 +25,10 @@ type State = {
   rounds: number;
   sound: boolean;
   tutorialDone: boolean;
+  /** Online account, when there is one. The token itself is kept in the keychain (account.ts). */
+  profile: Profile | null;
+  /** The current round is an online one. */
+  online: boolean;
   match: Match | null;
   last: LastResult | null;
 };
@@ -37,6 +42,8 @@ let state: State = {
   rounds: 0,
   sound: true,
   tutorialDone: false,
+  profile: null,
+  online: false,
   match: null,
   last: null,
 };
@@ -45,10 +52,11 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 const persist = () => {
-  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone } = state;
-  AsyncStorage.setItem(KEY, JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone })).catch(
-    () => {},
-  );
+  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, profile } = state;
+  AsyncStorage.setItem(
+    KEY,
+    JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone, profile }),
+  ).catch(() => {});
 };
 
 export const setStore = (patch: Partial<State>) => {
@@ -82,6 +90,7 @@ export const loadProfile = async () => {
       rounds: typeof saved.rounds === 'number' ? saved.rounds : 0,
       sound: typeof saved.sound === 'boolean' ? saved.sound : true,
       tutorialDone: typeof saved.tutorialDone === 'boolean' ? saved.tutorialDone : false,
+      profile: saved.profile && typeof saved.profile === 'object' ? (saved.profile as Profile) : null,
     };
     setSoundEnabled(state.sound);
     emit();

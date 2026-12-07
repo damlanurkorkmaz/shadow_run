@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '../components/ui';
 import { charsOf } from '../characters';
 import type { Side } from '../game/types';
-import { setStore, useStore } from '../store';
+import { syncCharacters } from '../account';
+import { getStore, setStore, useStore } from '../store';
 import { C, F } from '../theme';
 
 export default function Characters() {
@@ -42,7 +43,10 @@ export default function Characters() {
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={c.name}
-              onPress={() => setStore(side === 'kacak' ? { kacakChar: c.id } : { golgeChar: c.id })}
+              onPress={() => {
+                setStore(side === 'kacak' ? { kacakChar: c.id } : { golgeChar: c.id });
+                syncCharacters(getStore().kacakChar, getStore().golgeChar);
+              }}
               style={[styles.card, on && { borderColor: side === 'kacak' ? C.gold : C.shadow }]}
             >
               <View style={[styles.stage, side === 'golge' && { backgroundColor: '#0a0f1f' }]}>

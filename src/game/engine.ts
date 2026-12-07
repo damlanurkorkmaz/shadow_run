@@ -95,7 +95,8 @@ const fillOrbs = (s: GameState) => {
 export const isBlackout = (s: GameState) => s.t < s.blackoutUntil;
 export const timeLeft = (s: GameState) => Math.max(0, s.duration - s.t);
 
-const speedOf = (s: GameState, a: Actor) => baseSpeed(s, a) * a.speedScale;
+/** Current top speed of an actor; the online view uses it to predict the local player. */
+export const speedOf = (s: GameState, a: Actor) => baseSpeed(s, a) * a.speedScale;
 
 const baseSpeed = (s: GameState, a: Actor) => {
   if (a.role === 'kucuk') return TUNING.kucukSpeed;

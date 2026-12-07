@@ -1,0 +1,87 @@
+'use no memo';
+/* The online round is a mutable object updated from the network every frame. */
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { loadAccount } from '../account';
+import { GameView } from '../game/GameView';
+import type { Input } from '../game/types';
+import { NetGame } from '../net/netGame';
+import type { EndInfo } from '../net/protocol';
+import { session } from '../net/session';
+import { getStore, setStore } from '../store';
+
+/** Stick updates go out at most this often; button presses go at once. */
+const SEND_EVERY = 50;
+
+export default function OnlineGame() {
+  const [net] = useState(() => {
+    const { match, profile } = getStore();
+    return new NetGame(match?.seats ?? [], profile?.id ?? '');
+  });
+  const endInfo = useRef<EndInfo | null>(null);
+  const lastSent = useRef({ at: 0, mx: 0, my: 0 });
+
+  useEffect(() => {
+    const offSnap = session.onSnapshot((snap) => net.apply(snap, performance.now()));
+    const offEnd = session.onEnd((e) => {
+      endInfo.current = e;
+      net.finish(e.winner);
+    });
+    return () => {
+      offSnap();
+      offEnd();
+    };
+  }, [net]);
+
+  const driver = (input: Input, dt: number) => {
+    const now = performance.now();
+    const last = lastSent.current;
+    const pressed = input.toggleLantern || input.dash || input.blackout;
+    const moved = Math.abs(input.mx - last.mx) > 0.15 || Math.abs(input.my - last.my) > 0.15;
+    if (pressed || moved || now - last.at > SEND_EVERY) {
+      session.sendInput({
+        t: 'in',
+        mx: Math.round(input.mx * 100) / 100,
+        my: Math.round(input.my * 100) / 100,
+        ...(input.toggleLantern ? { l: 1 as const } : null),
+        ...(input.dash ? { d: 1 as const } : null),
+        ...(input.blackout ? { b: 1 as const } : null),
+      });
+      lastSent.current = { at: now, mx: input.mx, my: input.my };
+    }
+    net.frame(now, input, dt);
+  };
+
+  const onEnd = () => {
+    const e = endInfo.current;
+    const match = getStore().match;
+    if (e) {
+      setStore({
+        last: {
+          winner: e.winner,
+          playerSide: match?.playerSide ?? 'kacak',
+          playerCaught: net.me.role === 'kucuk',
+          rows: e.rows.map((r) => ({ ...r, isPlayer: r.id === net.meId })),
+          collected: e.collected,
+          goal: e.goal,
+          seconds: e.seconds,
+        },
+      });
+    }
+    // the server has saved the round: refresh lights and stats
+    loadAccount();
+    setTimeout(() => router.replace('/sonuc'), 1400);
+  };
+
+  return (
+    <GameView
+      game={net.state}
+      driver={driver}
+      onEnd={onEnd}
+      onQuit={() => {
+        session.leaveRoom();
+        router.dismissTo('/');
+      }}
+    />
+  );
+}

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createGame, playerOf, results } from '../game/engine';
 import { GameView } from '../game/GameView';
 import type { GameState } from '../game/types';
+import { syncOfflineRound } from '../account';
 import { drawMatch, getStore, setStore } from '../store';
 
 export default function Game() {
@@ -25,6 +26,7 @@ export default function Game() {
         seconds: Math.round(s.t),
       },
     });
+    syncOfflineRound(mine);
     setTimeout(() => router.replace('/sonuc'), 1400);
   };
 

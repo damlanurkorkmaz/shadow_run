@@ -1,0 +1,42 @@
+# Shadow Run oyun sunucusu · Hostinger VPS (Docker Manager, proje adı: shadowrun)
+#
+# Sunucu kodu GitHub'daki sabit bir commit'ten indirilir ve SHA-256 ile doğrulanır.
+# Güncellemek için: server/ içinde `npm run build`, commit + push, sonra aşağıdaki
+# SERVER_COMMIT ve SERVER_SHA256 değerlerini yenileyip projeyi yeniden kur.
+#
+# Dışarıya port açılmaz: HTTPS'i VPS'teki Caddy (omergocmen projesi) karşılar ve
+# shadowrun-net ağı üzerinden shadowrun-game-1:2567'ye yönlendirir.
+services:
+  game:
+    image: node:24-alpine
+    restart: unless-stopped
+    environment:
+      PORT: "2567"
+      DB_FILE: /data/shadowrun.db
+      NODE_NO_WARNINGS: "1"
+      SERVER_COMMIT: "08276655a6e399da723d1995e7747997df841b49"
+      SERVER_SHA256: "c43cdd2e1492bc0396724d12055b1e8e30490ebdd05a287585bd24afba7bcff3"
+    command:
+      - sh
+      - -c
+      - >-
+        wget -qO /tmp/server.mjs "https://raw.githubusercontent.com/damlanurkorkmaz/shadow_run/$$SERVER_COMMIT/server/dist/server.mjs"
+        && echo "$$SERVER_SHA256  /tmp/server.mjs" | sha256sum -c -
+        && exec node /tmp/server.mjs
+    volumes:
+      - shadowrun_data:/data
+    networks:
+      - shadowrun
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2567/v1/saglik"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  shadowrun:
+    name: shadowrun-net
+
+volumes:
+  shadowrun_data:

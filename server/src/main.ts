@@ -66,12 +66,34 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
 <a href="${APP_SCHEME}://oda/${escape(code)}">Uygulamada aç</a>
 <p>Uygulama açılmazsa Shadow Run'da "Arkadaşlarla oyna"ya gir ve bu kodu yaz.</p></div></body></html>`;
 
+  const privacyPage = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Shadow Run · Gizlilik</title>
+<style>body{margin:0;background:#0b0f1a;color:#eef2fb;font:16px/1.6 system-ui,sans-serif;padding:24px}main{max-width:680px;margin:auto}h1{font-size:28px}h2{font-size:18px;margin-top:28px;color:#ffcf6b}p,li{color:#c9d3ea}</style></head>
+<body><main><h1>Shadow Run gizlilik politikası</h1>
+<p>Shadow Run'ı hesap açmadan tek başına oynayabilirsin; bu durumda hiçbir bilgin sunucumuza gönderilmez.</p>
+<h2>Online oynarken saklananlar</h2><ul>
+<li>Seçtiğin takma ad</li>
+<li>Seçtiğin karakterler</li>
+<li>Oyun istatistiklerin: topladığın ışıklar, oynadığın turlar, galibiyetler</li>
+<li>Telefonunu tanımak için rastgele bir giriş anahtarının özeti (anahtarın kendisi yalnızca telefonunda durur)</li>
+</ul>
+<p>Ad, e-posta, telefon numarası, konum, kişiler ya da reklam kimliği toplanmaz. Bilgilerin kimseyle paylaşılmaz ve satılmaz. Sunucu, bağlantı sırasında güvenlik için IP adresini geçici olarak kullanır; kalıcı olarak saklamaz.</p>
+<h2>Odalarda görünenler</h2><p>Aynı odadaki oyuncular takma adını ve karakterini görür.</p>
+<h2>Hesabını silmek</h2><p>Uygulamada Profil → Hesabımı sil adımıyla hesabın ve sunucudaki bütün bilgilerin hemen ve kalıcı olarak silinir.</p>
+<h2>Çocuklar</h2><p>Oyun 13 yaş altındaki çocuklardan bilerek kişisel bilgi toplamaz; takma ad dışında kişisel bilgi istenmez.</p>
+</main></body></html>`;
+
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? '/', 'http://x');
       const path = url.pathname.replace(/\/+$/, '') || '/';
 
       if (req.method === 'GET' && path === '/v1/saglik') return json(res, 200, { ok: true, rooms: rooms.roomCount() });
+
+      if (req.method === 'GET' && path === '/gizlilik') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(privacyPage);
+      }
 
       const invite = path.match(/^\/oda\/([A-Za-z0-9]{4})$/);
       if (req.method === 'GET' && invite) {

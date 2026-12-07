@@ -132,7 +132,7 @@ export default function Tutorial() {
               kind="gold"
               label="İlk turu oyna"
               onPress={() => {
-                setStore({ match: drawMatch() });
+                setStore({ match: drawMatch(), online: false });
                 router.replace('/kura');
               }}
             />

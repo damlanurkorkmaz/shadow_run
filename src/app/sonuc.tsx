@@ -3,12 +3,13 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '../components/ui';
 import { charById } from '../characters';
+import { session } from '../net/session';
 import { drawMatch, setStore, useStore } from '../store';
 import { C, F } from '../theme';
 
 export default function Result() {
   const insets = useSafeAreaInsets();
-  const { last } = useStore();
+  const { last, online } = useStore();
 
   if (!last) {
     return (
@@ -25,7 +26,11 @@ export default function Result() {
   const secs = String(last.seconds % 60).padStart(2, '0');
 
   const again = () => {
-    setStore({ match: drawMatch() });
+    if (online) {
+      router.replace('/lobi');
+      return;
+    }
+    setStore({ match: drawMatch(), online: false });
     router.replace('/kura');
   };
 
@@ -69,8 +74,14 @@ export default function Result() {
         ))}
       </View>
 
-      <Btn kind="gold" label="Sonraki tur" onPress={again} style={{ minHeight: 62 }} />
-      <Btn label="Menüye dön" onPress={() => router.dismissTo('/')} />
+      <Btn kind="gold" label={online ? 'Lobiye dön' : 'Sonraki tur'} onPress={again} style={{ minHeight: 62 }} />
+      <Btn
+        label={online ? 'Odadan çık' : 'Menüye dön'}
+        onPress={() => {
+          if (online) session.leaveRoom();
+          router.dismissTo('/');
+        }}
+      />
     </ScrollView>
   );
 }

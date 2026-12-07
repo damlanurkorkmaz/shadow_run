@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
+import { loadAccount } from '../account';
 import { preloadSounds } from '../sound';
 import { loadProfile } from '../store';
 import { C } from '../theme';
@@ -13,7 +14,7 @@ export default function RootLayout() {
   const [loaded] = useFonts({ Unbounded_800ExtraBold, Rubik_400Regular, Rubik_500Medium, Rubik_700Bold });
 
   useEffect(() => {
-    loadProfile();
+    loadProfile().then(loadAccount);
     preloadSounds();
   }, []);
 
@@ -31,6 +32,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="oyun" options={{ gestureEnabled: false }} />
         <Stack.Screen name="egitim" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="cevrimici-oyun" options={{ gestureEnabled: false }} />
       </Stack>
     </>
   );

@@ -16,7 +16,7 @@ const RULES = [
 
 export default function Menu() {
   const insets = useSafeAreaInsets();
-  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone } = useStore();
+  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, profile } = useStore();
   const [help, setHelp] = useState(false);
   const kacak = charById(kacakChar);
   const golge = charById(golgeChar);
@@ -26,7 +26,7 @@ export default function Menu() {
       router.push('/egitim');
       return;
     }
-    setStore({ match: drawMatch() });
+    setStore({ match: drawMatch(), online: false });
     router.push('/kura');
   };
 
@@ -36,10 +36,10 @@ export default function Menu() {
       contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 28, paddingHorizontal: 22, gap: 18 }}
     >
       <View style={styles.top}>
-        <View>
-          <Text style={styles.small}>{rounds} tur oynandı</Text>
-          <Text style={styles.lights}>{lights.toLocaleString('tr-TR')} ışık</Text>
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Profil" onPress={() => router.push('/profil')}>
+          <Text style={styles.small}>{profile ? profile.name : `${rounds} tur oynandı`}</Text>
+          <Text style={styles.lights}>{(profile?.lights ?? lights).toLocaleString('tr-TR')} ışık</Text>
+        </Pressable>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable
             accessibilityRole="switch"
@@ -80,7 +80,7 @@ export default function Menu() {
 
       <Btn kind="gold" label={tutorialDone ? 'Oyna' : 'Oynamayı öğren'} onPress={play} style={{ minHeight: 62 }} />
       <Btn label="Karakterler" onPress={() => router.push('/karakterler')} />
-      <Btn kind="ghost" label="Arkadaşlarla oyna · yakında" onPress={() => {}} disabled />
+      <Btn label="Arkadaşlarla oyna" onPress={() => router.push('/cevrimici')} />
     </ScrollView>
   );
 }

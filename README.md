@@ -5,7 +5,7 @@ Karanlık bir köşkte geçen, telefonda oynanan bir kaçma kovalama oyunu. Her 
 - **Kaçaklar** 3 dakikada takım olarak 12 ışık küresi toplar. Fener Gölge'yi görünür yapar ve yavaşlatır, ama pil harcar ve ışığı Gölge de görür. Uzun süre kıpırdamadan duran Kaçak'ın nefesi duyulur.
 - **Gölge** görünmezdir, yalnızca ayak izleri belli olur. Dokunduğu Kaçak küçük bir gölgeye dönüşür ve artık Gölge'ye yardım eder. Bir kez **Karartma** yapabilir (bütün fenerler 5 saniye söner), ayrıca kısa süreli **Atıl** hamlesi var.
 
-Bu sürüm tek kişiliktir: diğer üç oyuncuyu yapay zekâ oynar. Online mod sonraki adım.
+Tek başına (diğer oyuncuları bot oynar) ya da arkadaşlarla online oynanır. Online modda bir oyuncu oda kurar, 4 harfli kodu ya da davet linkini paylaşır; en çok 6 kişi katılır, eksik koltukları istenirse botlar doldurur.
 
 İlk açılışta 5 adımlık bir eğitim oynatılır (hareket, fener, Gölge'yi ışıkla yavaşlatma, saklanma, ışık toplama). Menüdeki "Nasıl oynanır" bölümünden tekrar açılabilir. Sesler (kalp atışı, Gölge'nin adımları, fener, ışık, yakalanma, karartma, ortam sesi) menüden kapatılabilir ve telefonun sessiz anahtarına uyar.
 
@@ -30,6 +30,30 @@ Kontroller:
 npm run typecheck   # tsc --noEmit
 npx expo lint
 npm test            # oyun motoru testleri (botlarla tam turlar oynatır)
+```
+
+## Online sunucu
+
+`server/` klasöründe: Node 24, WebSocket (`ws`) ve SQLite (`node:sqlite`). Oyun motoru (`src/game`) sunucuda çalışır; uygulama yalnızca girdi gönderir ve gelen durumu çizer, kendi karakterini gecikme hissedilmesin diye önceden yürütür (`src/net/netGame.ts`).
+
+- Adres: `https://shadowrun.omergocmen.com` (WebSocket: `/v1/ws`)
+- Hesap: şifresiz, takma adlı. Giriş anahtarı telefonda Keychain'de (`expo-secure-store`), sunucuda yalnızca SHA-256 özeti durur. Uygulamadan silinebilir (Profil → Hesabımı sil).
+- Davet linki: `/oda/KOD` sayfası uygulamayı `shadowrun://oda/KOD` ile açar
+- Gizlilik politikası: `/gizlilik` (App Store Connect'e bu adres girilebilir)
+
+```bash
+cd server
+npm install
+npm test          # hesap akışı, iki kişilik tam tur, uygulama tarafı görünüm
+npm run build     # dist/server.mjs (tek dosya, depoya girer)
+```
+
+**Kurulum (Hostinger VPS, Docker Manager):** `server/deploy/compose.yml` projesi `shadowrun` adıyla kurulu. Konteyner sunucu dosyasını GitHub'daki sabit bir commit'ten indirir ve SHA-256 ile doğrular. Güncellemek için `npm run build`, commit + push, ardından compose dosyasındaki `SERVER_COMMIT` ve `SERVER_SHA256` değerlerini yenileyip projeyi yeniden kur. Veritabanı `shadowrun_data` biriminde durur, yeniden kurulumda silinmez.
+
+HTTPS'i VPS'teki mevcut Caddy (`omergocmen` projesi) karşılar: `/opt/omergocmen/Caddyfile` sonundaki `shadowrun.omergocmen.com` bloğu `shadowrun-game-1:2567`'ye yönlendirir ve Caddy konteyneri `shadowrun-net` ağına bağlıdır. `omergocmen` projesi yeniden kurulursa ağ bağlantısını tekrar yapmak gerekir:
+
+```bash
+docker network connect shadowrun-net omergocmen-caddy-1
 ```
 
 ## Codemagic
@@ -58,6 +82,11 @@ src/app/            Expo Router ekranları
   kura.tsx          rol kurası ve geri sayım
   oyun.tsx          bir tur: maçı kurar, bitince sonucu kaydeder
   egitim.tsx        ilk açılış eğitimi
+  cevrimici.tsx     takma ad, oda kur / katıl
+  lobi.tsx          oda: oyuncular, davet, başlat
+  cevrimici-oyun.tsx online tur
+  oda/[kod].tsx     davet linkinden katılma
+  profil.tsx        istatistikler, ad değiştirme, hesap silme
   sonuc.tsx         tur sonu tablosu
 src/game/           React'ten bağımsız oyun mantığı
   engine.ts         tur durumu ve step(): hareket, fener, yakalama, ışıklar, kazanan
@@ -69,6 +98,9 @@ src/game/           React'ten bağımsız oyun mantığı
 src/characters.ts   karakter listesi ve görselleri
 src/store.ts        seçili karakterler, toplam ışık, ses ve eğitim tercihi, son tur (AsyncStorage)
 src/sound.ts        ses çalma (expo-audio)
+src/account.ts      online hesap: kayıt, ad değiştirme, silme
+src/net/            sunucu protokolü, WebSocket oturumu, online görünüm
+server/             online oyun sunucusu
 assets/             işlenmiş oyun görselleri
 tools/process_assets.py  Higgsfield çıktılarını kırpıp küçülten betik
 tools/make_icons.py      tek kare görselden iOS ve Android ikonlarını üretir
@@ -88,6 +120,5 @@ Bütün sayılar `src/game/tuning.ts` içinde. `npm test` 12 tam bot turu oynat�
 
 ## Sıradaki işler
 
-- Online mod (oda kur, kodla katıl): Colyseus gibi oda tabanlı bir sunucu
 - Müzik
 - Game Center skor tablosu ve başarımlar

@@ -15,20 +15,23 @@ export default function Draw() {
     if (!getStore().match) setStore({ match: m });
     return m;
   }, []);
+  const online = getStore().online;
   const golgeIndex = match.seats.findIndex((s) => s.side === 'golge');
+  const n = match.seats.length;
   const [lit, setLit] = useState(0);
   const [done, setDone] = useState(false);
-  const [count, setCount] = useState(3);
+  // online the server starts the round on its own clock, so the countdown is shorter
+  const [count, setCount] = useState(online ? 2 : 3);
 
   // spin the light around the circle, slowing down until it stops on the shadow
   useEffect(() => {
     let i = 0;
     let delay = 70;
-    const total = 12 + ((golgeIndex - 12) % 4 + 4) % 4;
+    const total = 12 + (((golgeIndex - 12) % n) + n) % n;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       i += 1;
-      setLit(i % 4);
+      setLit(i % n);
       Haptics.selectionAsync().catch(() => {});
       play('tik', 0.6);
       if (i >= total) {
@@ -41,31 +44,32 @@ export default function Draw() {
     };
     timer = setTimeout(tick, 300);
     return () => clearTimeout(timer);
-  }, [golgeIndex]);
+  }, [golgeIndex, n]);
 
   useEffect(() => {
     if (!done) return;
     if (count === 0) {
-      router.replace('/oyun');
+      router.replace(online ? '/cevrimici-oyun' : '/oyun');
       return;
     }
     play('tik', 1);
     const t = setTimeout(() => setCount((c) => c - 1), 1000);
     return () => clearTimeout(t);
-  }, [done, count]);
+  }, [done, count, online]);
 
   const you = match.seats[0];
   const youGolge = match.playerSide === 'golge';
-  const positions = [
-    { left: '50%', top: 0 },
-    { left: '100%', top: '50%' },
-    { left: '50%', top: '100%' },
-    { left: 0, top: '50%' },
-  ] as const;
+  // seats around a circle, the first one at the top
+  const positions = match.seats.map((_, i) => {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    return { left: 120 + Math.cos(ang) * 120, top: 120 + Math.sin(ang) * 120 };
+  });
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 28 }]}>
-      <Text style={styles.small}>Eski köşk · 4 oyuncu</Text>
+      <Text style={styles.small}>
+        Eski köşk · {match.seats.length} oyuncu{online ? ' · online' : ''}
+      </Text>
       <Text style={styles.title}>{done ? 'Kura çekildi' : 'Kura çekiliyor'}</Text>
 
       <View style={styles.ring}>

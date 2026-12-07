@@ -144,8 +144,44 @@ test('joining a missing room and old app versions get clear errors', async () =>
   ws.close();
 });
 
+test('privacy page is served', async () => {
+  const res = await fetch(`${base}/gizlilik`);
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /Hesabımı sil/);
+});
+
 test('invite page links into the app', async () => {
   const res = await fetch(`${base}/oda/ab2c`);
   assert.equal(res.status, 200);
   assert.match(await res.text(), /shadowrun:\/\/oda\/AB2C/);
+});
+
+test('the app-side view follows server snapshots and predicts its own player', async () => {
+  const { NetGame } = await import('../../src/net/netGame');
+  const p = (await api('POST', '/v1/hesap', { name: 'Ece' })).body;
+  const c = await client(p.token);
+  const roomMsg = c.next('room');
+  c.ws.send(JSON.stringify({ t: 'create' }));
+  await roomMsg;
+  const drawMsg = c.next('draw');
+  c.ws.send(JSON.stringify({ t: 'start' }));
+  const draw = await drawMsg;
+  const net = new NetGame(draw.seats, p.profile.id);
+  let t0 = 0;
+  const first = await c.next('s', 4000);
+  net.apply(first, (t0 = performance.now()));
+  const startX = net.me.x;
+  // move right locally for half a second while feeding real snapshots
+  const input = { mx: 1, my: 0, toggleLantern: false, dash: false, blackout: false };
+  for (let i = 0; i < 30; i++) {
+    c.ws.send(JSON.stringify({ t: 'in', mx: 1, my: 0 }));
+    await new Promise((r) => setTimeout(r, 16));
+    const snaps = c.got.filter((m) => m.t === 's');
+    net.apply(snaps.at(-1) as any, performance.now());
+    net.frame(performance.now(), input, 1 / 60);
+  }
+  assert.ok(net.me.x > startX + 20, `yerel oyuncu hemen hareket etmeli (${startX} → ${net.me.x})`);
+  assert.ok(performance.now() - t0 > 0);
+  assert.ok(net.state.orbs.length > 0, 'ışıklar sunucudan gelmeli');
+  c.ws.close();
 });

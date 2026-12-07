@@ -37,15 +37,24 @@ type Props = {
   pulse?: 'primary';
   /** Hide the timer and progress bar (tutorial). */
   bare?: boolean;
+  /**
+   * Online: runs instead of the local simulation every frame. The round keeps going
+   * while the pause menu is open, since other people are still playing.
+   */
+  driver?: (input: Input, dt: number) => void;
+  /** Replaces the default "leave the round" action of the pause menu. */
+  onQuit?: () => void;
 };
 
-export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare }: Props) => {
+export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, onQuit }: Props) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const onTickRef = useRef(onTick);
   const onEndRef = useRef(onEnd);
+  const driverRef = useRef(driver);
   onTickRef.current = onTick;
   onEndRef.current = onEnd;
+  driverRef.current = driver;
   const [, setFrame] = useState(0);
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
@@ -124,8 +133,9 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare }: Props)
     const loop = (now: number) => {
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
-      if (!pausedRef.current && dt > 0) {
-        const st = stick.current;
+      const drive = driverRef.current;
+      if ((!pausedRef.current || drive) && dt > 0) {
+        const st = pausedRef.current ? null : stick.current;
         const input: Input = { ...pending.current, mx: 0, my: 0 };
         if (st) {
           const dx = st.x - st.ox;
@@ -138,7 +148,8 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare }: Props)
           }
         }
         pending.current = { ...EMPTY_INPUT };
-        step(s, input, dt);
+        if (drive) drive(input, dt);
+        else step(s, input, dt);
         onTickRef.current?.(s, dt);
         react(dt);
       }
@@ -351,9 +362,9 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare }: Props)
         <View style={styles.overlay}>
           <View style={styles.pauseCard}>
             <Text style={styles.pauseTitle}>Mola</Text>
-            <Text style={styles.pauseBody}>Gölge de bekliyor.</Text>
+            <Text style={styles.pauseBody}>{driver ? 'Oyun diğerleri için devam ediyor.' : 'Gölge de bekliyor.'}</Text>
             <Btn kind="gold" label="Devam" onPress={() => setPause(false)} />
-            <Btn label="Turu bırak" onPress={() => router.dismissTo('/')} />
+            <Btn label={onQuit ? 'Odadan çık' : 'Turu bırak'} onPress={() => (onQuit ? onQuit() : router.dismissTo('/'))} />
           </View>
         </View>
       )}
