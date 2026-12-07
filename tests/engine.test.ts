@@ -63,6 +63,7 @@ test('lantern reveals and slows the shadow, blackout turns lanterns off', () => 
   const g = s.actors.find((a) => a.role === 'golge')!;
   const k = s.actors.find((a) => a.role === 'kacak')!;
   k.isPlayer = true;
+  k.controlled = true;
   g.x = k.x + 120;
   g.y = k.y;
   step(s, { ...EMPTY_INPUT, toggleLantern: true, aim: 0 }, 1 / 60);
@@ -70,7 +71,9 @@ test('lantern reveals and slows the shadow, blackout turns lanterns off', () => 
   assert.equal(g.revealed, true);
   s.blackoutUsed = false;
   g.isPlayer = true;
+  g.controlled = true;
   k.isPlayer = false;
+  k.controlled = false;
   step(s, { ...EMPTY_INPUT, blackout: true }, 1 / 60);
   assert.ok(s.t < s.blackoutUntil);
   assert.ok(s.actors.every((a) => !a.lanternOn));
@@ -89,4 +92,21 @@ test('tutorial options: no catching, no automatic orbs, frozen shadow', () => {
   assert.equal(k.role, 'kacak');
   assert.equal(s.orbs.length, 0);
   assert.ok(Math.hypot(g.x - start.x, g.y - start.y) < 1, 'donmuş Gölge yer değiştirmemeli');
+});
+
+test('online: every human seat moves by its own input', () => {
+  const s = createGame(
+    [
+      { id: 'a', name: 'A', side: 'kacak', charId: 'fener', isPlayer: false, human: true },
+      { id: 'b', name: 'B', side: 'kacak', charId: 'bocu', isPlayer: false, human: true },
+      { id: 'g', name: 'G', side: 'golge', charId: 'perde', isPlayer: false, human: true },
+    ],
+    { rand: seeded(11) },
+  );
+  const [a, b] = s.actors;
+  const ax = a.x;
+  const bx = b.x;
+  for (let i = 0; i < 30; i++) step(s, { a: { ...EMPTY_INPUT, mx: 1 }, b: { ...EMPTY_INPUT, mx: -1 } }, 1 / 60);
+  assert.ok(a.x > ax + 20, 'A sağa gitmeli');
+  assert.ok(b.x < bx - 20, 'B sola gitmeli');
 });

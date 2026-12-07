@@ -21,7 +21,10 @@ export type Actor = {
   name: string;
   role: ActorRole;
   charId: string;
+  /** The local viewer of this device. */
   isPlayer: boolean;
+  /** Moved by a person (this device or, online, someone else) rather than a bot. */
+  controlled: boolean;
   x: number;
   y: number;
   vx: number;

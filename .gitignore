@@ -43,3 +43,8 @@ yarn-error.*
 # Expo CNG: yerel projeler expo prebuild ile üretilir
 /ios
 /android
+
+# sunucu: bağımlılıklar ve veritabanı depoya girmez, derlenmiş tek dosya girer
+server/node_modules/
+server/data/
+!server/dist/

@@ -1,0 +1,190 @@
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { WebSocketServer } from 'ws';
+import { cleanName, GOLGE_IDS, isRoomCode, KACAK_IDS, type Profile } from '../../src/net/protocol';
+import { openDb } from './db';
+import { type Conn, createRooms } from './rooms';
+
+const PORT = Number(process.env.PORT ?? 2567);
+const DB_FILE = process.env.DB_FILE ?? './data/shadowrun.db';
+const APP_SCHEME = 'shadowrun';
+
+export const startServer = (port = PORT, dbFile = DB_FILE) => {
+  const db = openDb(dbFile);
+  const rooms = createRooms(db);
+
+  const json = (res: ServerResponse, status: number, body: unknown) => {
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(body));
+  };
+
+  const readBody = (req: IncomingMessage) =>
+    new Promise<Record<string, unknown>>((resolve) => {
+      let data = '';
+      req.setEncoding('utf8');
+      req.on('data', (chunk: string) => {
+        data += chunk;
+        if (data.length > 4096) req.destroy();
+      });
+      req.on('end', () => {
+        try {
+          const v = JSON.parse(data || '{}');
+          resolve(v && typeof v === 'object' ? v : {});
+        } catch {
+          resolve({});
+        }
+      });
+      req.on('error', () => resolve({}));
+    });
+
+  const authed = (req: IncomingMessage): Profile | null => {
+    const h = req.headers.authorization ?? '';
+    return h.startsWith('Bearer ') ? db.byToken(h.slice(7)) : null;
+  };
+
+  const charOr = (v: unknown, ids: readonly string[], fallback: string) =>
+    typeof v === 'string' && ids.includes(v) ? v : fallback;
+
+  // light per-IP limit on account creation
+  const created = new Map<string, number[]>();
+  const allowCreate = (ip: string) => {
+    const now = Date.now();
+    const list = (created.get(ip) ?? []).filter((t) => now - t < 3_600_000);
+    if (list.length >= 20) return false;
+    list.push(now);
+    created.set(ip, list);
+    return true;
+  };
+
+  const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  const invitePage = (code: string) => `<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Shadow Run · ${escape(code)}</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0f1a;color:#eef2fb;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:24px}
+.c{max-width:360px}h1{font-size:30px;margin:0 0 8px}.k{font-size:44px;letter-spacing:8px;color:#ffcf6b;font-weight:800;margin:16px 0}
+a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weight:800;border-radius:16px;padding:16px;margin-top:16px}p{color:#9aa6c2}</style></head>
+<body><div class="c"><h1>Shadow Run</h1><p>Arkadaşın seni bir odaya çağırıyor.</p><div class="k">${escape(code)}</div>
+<a href="${APP_SCHEME}://oda/${escape(code)}">Uygulamada aç</a>
+<p>Uygulama açılmazsa Shadow Run'da "Arkadaşlarla oyna"ya gir ve bu kodu yaz.</p></div></body></html>`;
+
+  const server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url ?? '/', 'http://x');
+      const path = url.pathname.replace(/\/+$/, '') || '/';
+
+      if (req.method === 'GET' && path === '/v1/saglik') return json(res, 200, { ok: true, rooms: rooms.roomCount() });
+
+      const invite = path.match(/^\/oda\/([A-Za-z0-9]{4})$/);
+      if (req.method === 'GET' && invite) {
+        const code = invite[1].toUpperCase();
+        if (!isRoomCode(code)) return json(res, 404, { error: 'not-found' });
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(invitePage(code));
+      }
+
+      if (req.method === 'POST' && path === '/v1/hesap') {
+        const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
+        if (!allowCreate(ip)) return json(res, 429, { error: 'Çok fazla deneme. Biraz sonra tekrar dene.' });
+        const body = await readBody(req);
+        const name = cleanName(body.name);
+        if (!name) return json(res, 400, { error: 'Takma ad 2-16 karakter olmalı; harf, rakam, boşluk, _ . - kullanılabilir.' });
+        const out = db.create(
+          name,
+          charOr(body.kacakChar, KACAK_IDS, 'fener'),
+          charOr(body.golgeChar, GOLGE_IDS, 'murekkep'),
+        );
+        return json(res, 201, out);
+      }
+
+      if (path === '/v1/ben') {
+        const me = authed(req);
+        if (!me) return json(res, 401, { error: 'Hesap bulunamadı.' });
+        if (req.method === 'GET') return json(res, 200, { profile: me });
+        if (req.method === 'PATCH') {
+          const body = await readBody(req);
+          const name = body.name === undefined ? me.name : cleanName(body.name);
+          if (!name) return json(res, 400, { error: 'Takma ad 2-16 karakter olmalı.' });
+          const profile = db.update(
+            me.id,
+            name,
+            charOr(body.kacakChar, KACAK_IDS, me.kacakChar),
+            charOr(body.golgeChar, GOLGE_IDS, me.golgeChar),
+          );
+          return json(res, 200, { profile });
+        }
+        if (req.method === 'DELETE') {
+          rooms.kick(me.id);
+          db.remove(me.id);
+          return json(res, 200, { deleted: true });
+        }
+      }
+
+      if (req.method === 'POST' && path === '/v1/ben/isik') {
+        const me = authed(req);
+        if (!me) return json(res, 401, { error: 'Hesap bulunamadı.' });
+        const body = await readBody(req);
+        const profile = db.addOffline(me.id, Number(body.points) || 0);
+        return json(res, 200, { profile });
+      }
+
+      return json(res, 404, { error: 'not-found' });
+    } catch (err) {
+      console.error(err);
+      return json(res, 500, { error: 'Sunucu hatası.' });
+    }
+  });
+
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+  server.on('upgrade', (req, socket, head) => {
+    if (!req.url?.startsWith('/v1/ws')) {
+      socket.destroy();
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+  });
+
+  wss.on('connection', (ws) => {
+    const c: Conn = { ws, profile: null, roomCode: null, msgCount: 0, windowStart: Date.now() };
+    let alive = true;
+    ws.on('pong', () => {
+      alive = true;
+    });
+    const hb = setInterval(() => {
+      if (!alive) {
+        ws.terminate();
+        return;
+      }
+      alive = false;
+      ws.ping();
+    }, 15_000);
+    ws.on('message', (data) => rooms.handle(c, data.toString()));
+    ws.on('close', () => {
+      clearInterval(hb);
+      rooms.leave(c, true);
+    });
+    ws.on('error', () => ws.terminate());
+  });
+
+  server.listen(port);
+  console.log(`Shadow Run sunucusu ${port} portunda`);
+
+  return {
+    server,
+    close: () =>
+      new Promise<void>((resolve) => {
+        rooms.close();
+        for (const ws of wss.clients) ws.terminate();
+        wss.close();
+        server.close(() => {
+          db.close();
+          resolve();
+        });
+      }),
+  };
+};
+
+if (process.env.SHADOWRUN_NO_AUTOSTART !== '1') {
+  const app = startServer();
+  const stop = () => app.close().then(() => process.exit(0));
+  process.on('SIGTERM', stop);
+  process.on('SIGINT', stop);
+}

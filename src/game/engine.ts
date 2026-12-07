@@ -2,9 +2,17 @@ import { botInput } from './ai';
 import { collide, dist, inCone, isBreathing, randFree } from './geom';
 import { ESKI_KOSK, type GameMap } from './map';
 import { TUNING } from './tuning';
-import type { Actor, GameState, Input, Side } from './types';
+import { type Actor, EMPTY_INPUT, type GameState, type Input, type Side } from './types';
 
-export type Seat = { id: string; name: string; side: Side; charId: string; isPlayer: boolean };
+export type Seat = {
+  id: string;
+  name: string;
+  side: Side;
+  charId: string;
+  isPlayer: boolean;
+  /** A person plays this seat. Defaults to isPlayer; online every human seat sets it. */
+  human?: boolean;
+};
 
 const makeActor = (seat: Seat, x: number, y: number): Actor => ({
   id: seat.id,
@@ -12,6 +20,7 @@ const makeActor = (seat: Seat, x: number, y: number): Actor => ({
   role: seat.side,
   charId: seat.charId,
   isPlayer: seat.isPlayer,
+  controlled: seat.human ?? seat.isPlayer,
   x,
   y,
   vx: 0,
@@ -224,13 +233,22 @@ const checkEnd = (s: GameState) => {
   s.events.push({ type: 'end' });
 };
 
-/** Advances the round by dt seconds. Events of this step are left in `s.events`. */
-export const step = (s: GameState, playerInput: Input, dt: number) => {
+const isSingleInput = (x: Input | Record<string, Input>): x is Input => typeof (x as Input).mx === 'number';
+
+/**
+ * Advances the round by dt seconds. Events of this step are left in `s.events`.
+ * Pass one Input for the local player, or (online) a map of inputs by actor id.
+ */
+export const step = (s: GameState, inputs: Input | Record<string, Input>, dt: number) => {
   s.events = [];
   if (s.phase !== 'play') return;
   s.t += dt;
+  const single = isSingleInput(inputs);
   for (const a of s.actors) {
-    const input = a.isPlayer ? playerInput : botInput(s, a, dt);
+    let input: Input;
+    if (!a.controlled) input = botInput(s, a, dt);
+    else if (single) input = a.isPlayer ? inputs : EMPTY_INPUT;
+    else input = inputs[a.id] ?? EMPTY_INPUT;
     applyActions(s, a, input);
     move(s, a, input, dt);
   }
