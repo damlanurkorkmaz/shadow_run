@@ -46,15 +46,17 @@ export default function Menu() {
   };
 
   return (
-    <ImageBackground source={require('../../assets/menu_arka.jpg')} resizeMode="cover" style={styles.root}>
+    <ImageBackground source={require('../../assets/menu_arka.jpg')} resizeMode="cover" style={styles.root} imageStyle={styles.roomImage}>
+      {/* warm lamplight spilling into the room */}
+      <Image source={require('../../assets/efekt/hale.png')} style={styles.roomGlow} resizeMode="stretch" />
       <LinearGradient
-        colors={['rgba(5,7,13,0.08)', 'rgba(5,7,13,0.35)', 'rgba(5,7,13,0.92)']}
-        locations={[0, 0.48, 0.74]}
+        colors={['rgba(5,7,13,0)', 'rgba(5,7,13,0.12)', 'rgba(5,7,13,0.86)']}
+        locations={[0, 0.52, 0.8]}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={StyleSheet.absoluteFill}
       />
-      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.85)']} style={styles.floorShade} />
+      <LinearGradient colors={['transparent', 'rgba(5,7,13,0.6)']} style={styles.floorShade} />
 
       {/* the scene: a runner with a lantern, the shadow behind */}
       <View style={[styles.scene, { left: insets.left + 24 }]} pointerEvents="none">
@@ -99,8 +101,18 @@ export default function Menu() {
 
         <View style={styles.buttons}>
           <Btn kind="gold" icon="play" label={tutorialDone ? 'Oyna' : 'Oynamayı öğren'} onPress={play} style={{ minHeight: 64 }} />
-          <Btn icon="people" label="Arkadaşlarla oyna" onPress={() => router.push('/cevrimici')} />
-          <Btn icon="sparkles" label="Karakterler" onPress={() => router.push('/karakterler')} />
+          <Btn icon="people" label="Arkadaşlarla oyna" onPress={() => router.push('/cevrimici')} style={styles.glass} />
+          <Btn
+            label="Karakterler"
+            onPress={() => router.push('/karakterler')}
+            style={styles.glass}
+            leading={
+              <View style={styles.duo}>
+                <Image source={kacak.sprites.idle} style={styles.duoImg} resizeMode="contain" />
+                <Image source={golge.sprites.idle} style={[styles.duoImg, styles.duoBack]} resizeMode="contain" />
+              </View>
+            }
+          />
         </View>
       </View>
 
@@ -118,20 +130,25 @@ export default function Menu() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night },
+  roomImage: { opacity: 1 },
+  roomGlow: { position: 'absolute', left: '-12%', bottom: '-55%', width: '80%', height: '130%', opacity: 0.32 },
+  duo: { width: 44, height: 34 },
+  duoImg: { position: 'absolute', left: 0, bottom: 0, width: 28, height: 30, zIndex: 2 },
+  duoBack: { left: 18, bottom: 4, zIndex: 1, opacity: 0.9 },
   floorShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '35%' },
   logoWrap: { position: 'absolute' },
   logo: {
     color: C.gold,
     fontFamily: F.logo,
-    fontSize: 64,
-    lineHeight: 66,
+    fontSize: 58,
+    lineHeight: 60,
     textShadowColor: 'rgba(255,170,60,0.55)',
     textShadowRadius: 18,
     textShadowOffset: { width: 0, height: 0 },
   },
   logo2: { color: '#f4f6fc', textShadowColor: 'rgba(127,211,255,0.45)', marginLeft: 6 },
   tag: { color: C.soft, fontFamily: F.medium, fontSize: 14, marginTop: 8 },
-  scene: { position: 'absolute', bottom: 0, width: 340, height: 210 },
+  scene: { position: 'absolute', bottom: 0, width: 360, height: 230 },
   lanternGlow: {
     position: 'absolute',
     left: -40,
@@ -139,7 +156,7 @@ const styles = StyleSheet.create({
     width: 300,
     height: 300,
   },
-  golge: { position: 'absolute', left: 150, bottom: 22, width: 160, height: 170, opacity: 0.92 },
+  golge: { position: 'absolute', left: 138, bottom: 16, width: 196, height: 210, opacity: 0.94 },
   kacak: { position: 'absolute', left: 46, bottom: 10, width: 116, height: 124 },
   panel: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 330, justifyContent: 'space-between' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -149,7 +166,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: 'rgba(20,28,46,0.85)',
+    backgroundColor: 'rgba(20,28,46,0.72)',
     borderRadius: 16,
     paddingHorizontal: 10,
   },
@@ -165,4 +182,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttons: { gap: 12 },
+  glass: { backgroundColor: 'rgba(24,33,54,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
 });

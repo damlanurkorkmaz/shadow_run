@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { C, F } from '../theme';
 
@@ -11,9 +11,11 @@ type BtnProps = {
   disabled?: boolean;
   style?: ViewStyle;
   icon?: keyof typeof Ionicons.glyphMap;
+  /** Drawn before the label in place of an icon, e.g. small character pictures. */
+  leading?: ReactNode;
 };
 
-export const Btn = ({ label, onPress, kind = 'dark', disabled, style, icon }: BtnProps) => (
+export const Btn = ({ label, onPress, kind = 'dark', disabled, style, icon, leading }: BtnProps) => (
   <Pressable
     accessibilityRole="button"
     accessibilityState={{ disabled }}
@@ -32,6 +34,7 @@ export const Btn = ({ label, onPress, kind = 'dark', disabled, style, icon }: Bt
       style,
     ]}
   >
+    {leading}
     {icon && <Ionicons name={icon} size={kind === 'gold' ? 24 : 20} color={kind === 'gold' ? C.goldInk : C.gold} />}
     <Text style={[styles.label, kind === 'gold' && styles.goldLabel]}>{label}</Text>
   </Pressable>
