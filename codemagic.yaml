@@ -53,9 +53,10 @@ workflows:
       - *check
       - name: Build numarasını ayarla
         script: |
-          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null || echo 0)
-          case "$LATEST" in ''|*[!0-9]*) LATEST=0 ;; esac
-          node tools/ci/set-build-number.js $((LATEST + 1))
+          # Her derlemede artar: TestFlight'taki son numara + 1 ile Codemagic'in
+          # kendi sayacından ($BUILD_NUMBER) hangisi büyükse o kullanılır.
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" 2>/dev/null | tail -n 1 || true)
+          node tools/ci/set-build-number.js --after "$LATEST" --min "$BUILD_NUMBER"
       - name: iOS projesini üret
         script: npx expo prebuild --platform ios --clean --no-install
       - name: CocoaPods kur
@@ -102,11 +103,12 @@ workflows:
       - *check
       - name: Build numarasını ayarla
         script: |
+          # Her derlemede artar: Google Play'deki son numara + 1 ile Codemagic'in
+          # kendi sayacından ($BUILD_NUMBER) hangisi büyükse o kullanılır.
           LATEST=$(google-play get-latest-build-number \
             --package-name "$PACKAGE_NAME" \
-            --credentials "$GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" 2>/dev/null || echo "")
-          case "$LATEST" in ''|*[!0-9]*) NEXT=$BUILD_NUMBER ;; *) NEXT=$((LATEST + 1)) ;; esac
-          node tools/ci/set-build-number.js "$NEXT"
+            --credentials "$GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" 2>/dev/null | tail -n 1 || true)
+          node tools/ci/set-build-number.js --after "$LATEST" --min "$BUILD_NUMBER"
       - name: Android projesini üret
         script: npx expo prebuild --platform android --clean --no-install
       - name: Release imzasını ayarla

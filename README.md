@@ -37,7 +37,7 @@ npm test            # oyun motoru testleri (botlarla tam turlar oynatır)
 - **ios-testflight:** `expo prebuild` → `pod install` → imzalı IPA → TestFlight
 - **android-play-test:** `expo prebuild` → release imzası → AAB → Google Play iç test kanalı (taslak)
 
-Build numarası her derlemede mağazadaki son numaranın bir fazlasına ayarlanır (`tools/ci/set-build-number.js`). Sürüm adı `app.json` içindeki `version` alanından gelir.
+Build numarası her derlemede otomatik artar: mağazadaki son numaranın bir fazlası ile Codemagic sayacından (`$BUILD_NUMBER`) hangisi büyükse o kullanılır (`tools/ci/set-build-number.js`). Mağazaya ulaşılamasa bile numara geri gitmez. Sürüm adı `app.json` içindeki `version` alanından gelir.
 
 İlk kurulumda Codemagic arayüzünde:
 
