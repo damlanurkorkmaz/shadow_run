@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
@@ -9,9 +10,10 @@ type BtnProps = {
   kind?: 'gold' | 'dark' | 'ghost';
   disabled?: boolean;
   style?: ViewStyle;
+  icon?: keyof typeof Ionicons.glyphMap;
 };
 
-export const Btn = ({ label, onPress, kind = 'dark', disabled, style }: BtnProps) => (
+export const Btn = ({ label, onPress, kind = 'dark', disabled, style, icon }: BtnProps) => (
   <Pressable
     accessibilityRole="button"
     accessibilityState={{ disabled }}
@@ -30,6 +32,7 @@ export const Btn = ({ label, onPress, kind = 'dark', disabled, style }: BtnProps
       style,
     ]}
   >
+    {icon && <Ionicons name={icon} size={kind === 'gold' ? 24 : 20} color={kind === 'gold' ? C.goldInk : C.gold} />}
     <Text style={[styles.label, kind === 'gold' && styles.goldLabel]}>{label}</Text>
   </Pressable>
 );
@@ -44,6 +47,8 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 10,
     paddingHorizontal: 20,
   },
   gold: {
@@ -56,8 +61,8 @@ const styles = StyleSheet.create({
   },
   dark: { backgroundColor: C.panel2 },
   ghost: { borderWidth: 1.5, borderColor: C.line, borderStyle: 'dashed' },
-  label: { color: C.ink, fontFamily: F.bold, fontSize: 16 },
-  goldLabel: { color: C.goldInk, fontFamily: F.display, fontSize: 17 },
+  label: { color: C.ink, fontFamily: F.display, fontSize: 18, letterSpacing: 0.3 },
+  goldLabel: { color: C.goldInk, fontSize: 22 },
   chip: {
     height: 40,
     borderRadius: 14,

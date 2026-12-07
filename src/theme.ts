@@ -16,8 +16,13 @@ export const C = {
   dangerBg: '#2a1220',
 } as const;
 
+/*
+ * Fonts are all SIL Open Font License (free for apps, including commercial use):
+ * Rubik Wet Paint for the logo, Spicy Rice for headings and buttons, Rubik for text.
+ */
 export const F = {
-  display: 'Unbounded_800ExtraBold',
+  logo: 'RubikWetPaint_400Regular',
+  display: 'SpicyRice_400Regular',
   body: 'Rubik_400Regular',
   medium: 'Rubik_500Medium',
   bold: 'Rubik_700Bold',

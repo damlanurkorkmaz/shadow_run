@@ -329,8 +329,14 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
             <Text style={[styles.warn, { color: '#a9c4ff' }]}>Yakalandın. Kaçaklara dokunup onları yavaşlat</Text>
           </Chip>
         )}
-        {banner}
       </View>
+
+      {/* instructions sit in the top-left corner so the middle of the screen stays clear */}
+      {banner && (
+        <View pointerEvents="none" style={[styles.banner, { top: insets.top + 56, left: insets.left + 14 }]}>
+          {banner}
+        </View>
+      )}
 
       {/* round buttons, drawn only: touches are read by the layer above */}
       {player.role === 'kacak' && (
@@ -405,6 +411,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pauseBar: { width: 4, height: 14, borderRadius: 1, backgroundColor: C.soft },
+  banner: { position: 'absolute', width: 290 },
   status: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 6 },
   warn: { color: C.danger, fontFamily: F.medium, fontSize: 13 },
   stickBase: {

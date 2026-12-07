@@ -124,7 +124,7 @@ export default function Tutorial() {
         <View style={[styles.overlay, { paddingBottom: insets.bottom + 24 }]}>
           <View style={styles.doneCard}>
             <Text style={styles.doneTitle}>Hazırsın</Text>
-            <Text style={styles.body}>
+            <Text style={styles.doneBody}>
               Kurada Gölge çıkarsa görünmez olursun. Kaçaklara dokunarak onları yakalarsın. Atıl ile kısa süre hızlanır,
               Karartma ile bütün fenerleri 5 saniye söndürürsün.
             </Text>
@@ -146,20 +146,18 @@ export default function Tutorial() {
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: 16,
-    maxWidth: 520,
-    marginTop: 6,
-    alignSelf: 'stretch',
-    backgroundColor: 'rgba(20,28,46,0.94)',
-    borderRadius: 18,
-    padding: 16,
-    gap: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(255,207,107,0.35)',
+    backgroundColor: 'rgba(14,20,34,0.82)',
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    gap: 2,
+    borderLeftWidth: 3,
+    borderLeftColor: C.gold,
   },
-  count: { color: C.gold, fontFamily: F.bold, fontSize: 12 },
-  title: { color: C.ink, fontFamily: F.display, fontSize: 18 },
-  body: { color: C.soft, fontFamily: F.body, fontSize: 15, lineHeight: 21 },
+  count: { color: C.gold, fontFamily: F.bold, fontSize: 11 },
+  title: { color: C.ink, fontFamily: F.display, fontSize: 16 },
+  body: { color: C.soft, fontFamily: F.body, fontSize: 13, lineHeight: 18 },
+  doneBody: { color: C.soft, fontFamily: F.body, fontSize: 15, lineHeight: 21 },
   overlay: {
     position: 'absolute',
     left: 0,

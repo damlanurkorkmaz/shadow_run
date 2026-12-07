@@ -1,4 +1,4 @@
-# Gölge Kovalamaca
+# Shadow Run
 
 Karanlık bir köşkte geçen, telefonda oynanan bir kaçma kovalama oyunu. Her turda kura çekilir: biri **Gölge**, gerisi **Kaçak** olur.
 
