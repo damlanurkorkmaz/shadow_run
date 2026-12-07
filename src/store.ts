@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { charsOf } from './characters';
 import type { ResultRow, Seat } from './game/engine';
 import type { Side } from './game/types';
+import { setSoundEnabled } from './sound';
 
 export type Match = { seats: Seat[]; playerSide: Side; golgeName: string };
 
@@ -21,6 +22,8 @@ type State = {
   golgeChar: string;
   lights: number;
   rounds: number;
+  sound: boolean;
+  tutorialDone: boolean;
   match: Match | null;
   last: LastResult | null;
 };
@@ -32,6 +35,8 @@ let state: State = {
   golgeChar: 'murekkep',
   lights: 0,
   rounds: 0,
+  sound: true,
+  tutorialDone: false,
   match: null,
   last: null,
 };
@@ -40,12 +45,15 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 const persist = () => {
-  const { kacakChar, golgeChar, lights, rounds } = state;
-  AsyncStorage.setItem(KEY, JSON.stringify({ kacakChar, golgeChar, lights, rounds })).catch(() => {});
+  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone } = state;
+  AsyncStorage.setItem(KEY, JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone })).catch(
+    () => {},
+  );
 };
 
 export const setStore = (patch: Partial<State>) => {
   state = { ...state, ...patch };
+  if (patch.sound !== undefined) setSoundEnabled(patch.sound);
   emit();
   persist();
 };
@@ -72,7 +80,10 @@ export const loadProfile = async () => {
       golgeChar: typeof saved.golgeChar === 'string' ? saved.golgeChar : state.golgeChar,
       lights: typeof saved.lights === 'number' ? saved.lights : 0,
       rounds: typeof saved.rounds === 'number' ? saved.rounds : 0,
+      sound: typeof saved.sound === 'boolean' ? saved.sound : true,
+      tutorialDone: typeof saved.tutorialDone === 'boolean' ? saved.tutorialDone : false,
     };
+    setSoundEnabled(state.sound);
     emit();
   } catch {
     // a broken profile only loses the character choice

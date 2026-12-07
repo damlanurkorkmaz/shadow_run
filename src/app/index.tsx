@@ -16,12 +16,16 @@ const RULES = [
 
 export default function Menu() {
   const insets = useSafeAreaInsets();
-  const { kacakChar, golgeChar, lights, rounds } = useStore();
+  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone } = useStore();
   const [help, setHelp] = useState(false);
   const kacak = charById(kacakChar);
   const golge = charById(golgeChar);
 
   const play = () => {
+    if (!tutorialDone) {
+      router.push('/egitim');
+      return;
+    }
     setStore({ match: drawMatch() });
     router.push('/kura');
   };
@@ -36,9 +40,20 @@ export default function Menu() {
           <Text style={styles.small}>{rounds} tur oynandı</Text>
           <Text style={styles.lights}>{lights.toLocaleString('tr-TR')} ışık</Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => setHelp((h) => !h)} style={styles.helpBtn}>
-          <Text style={styles.helpTxt}>{help ? 'Kapat' : 'Nasıl oynanır'}</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: sound }}
+            accessibilityLabel="Ses"
+            onPress={() => setStore({ sound: !sound })}
+            style={styles.helpBtn}
+          >
+            <Text style={styles.helpTxt}>{sound ? 'Ses açık' : 'Ses kapalı'}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setHelp((h) => !h)} style={styles.helpBtn}>
+            <Text style={styles.helpTxt}>{help ? 'Kapat' : 'Nasıl oynanır'}</Text>
+          </Pressable>
+        </View>
       </View>
 
       <ImageBackground source={require('../../assets/menu_arka.jpg')} resizeMode="cover" style={styles.hero} imageStyle={{ opacity: 0.85 }}>
@@ -59,10 +74,11 @@ export default function Menu() {
               <Text style={styles.helpB}>{b}</Text>
             </View>
           ))}
+          <Btn label="Eğitimi oyna" onPress={() => router.push('/egitim')} />
         </View>
       )}
 
-      <Btn kind="gold" label="Oyna" onPress={play} style={{ minHeight: 62 }} />
+      <Btn kind="gold" label={tutorialDone ? 'Oyna' : 'Oynamayı öğren'} onPress={play} style={{ minHeight: 62 }} />
       <Btn label="Karakterler" onPress={() => router.push('/karakterler')} />
       <Btn kind="ghost" label="Arkadaşlarla oyna · yakında" onPress={() => {}} disabled />
     </ScrollView>

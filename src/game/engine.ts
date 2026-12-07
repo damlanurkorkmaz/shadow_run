@@ -31,14 +31,22 @@ const makeActor = (seat: Seat, x: number, y: number): Actor => ({
   orbs: 0,
   caught: 0,
   survived: false,
+  speedScale: 1,
   bot: { tx: x, ty: y, retarget: 0, stuck: 0, lastX: x, lastY: y },
 });
 
-export const createGame = (
-  seats: Seat[],
-  map: GameMap = ESKI_KOSK,
-  rand: () => number = Math.random,
-): GameState => {
+export type GameOptions = {
+  map?: GameMap;
+  rand?: () => number;
+  duration?: number;
+  goal?: number;
+  activeOrbs?: number;
+  noCatch?: boolean;
+};
+
+export const createGame = (seats: Seat[], opts: GameOptions = {}): GameState => {
+  const map = opts.map ?? ESKI_KOSK;
+  const rand = opts.rand ?? Math.random;
   let k = 0;
   const actors = seats.map((seat) => {
     const p = seat.side === 'golge' ? map.golgeSpawn : map.kacakSpawns[k++ % map.kacakSpawns.length];
@@ -46,9 +54,11 @@ export const createGame = (
   });
   const s: GameState = {
     t: 0,
-    duration: TUNING.duration,
-    goal: TUNING.goal,
+    duration: opts.duration ?? TUNING.duration,
+    goal: opts.goal ?? TUNING.goal,
     collected: 0,
+    activeOrbs: opts.activeOrbs ?? TUNING.activeOrbs,
+    noCatch: opts.noCatch ?? false,
     actors,
     orbs: [],
     nextOrbId: 1,
@@ -67,7 +77,7 @@ export const createGame = (
 
 const fillOrbs = (s: GameState) => {
   const runners = s.actors.filter((a) => a.role === 'kacak');
-  while (s.orbs.length < TUNING.activeOrbs) {
+  while (s.orbs.length < s.activeOrbs) {
     const p = randFree(s.map, s.rand, 22, [...runners, ...s.orbs], 160);
     s.orbs.push({ id: s.nextOrbId++, x: p.x, y: p.y, born: s.t });
   }
@@ -76,7 +86,9 @@ const fillOrbs = (s: GameState) => {
 export const isBlackout = (s: GameState) => s.t < s.blackoutUntil;
 export const timeLeft = (s: GameState) => Math.max(0, s.duration - s.t);
 
-const speedOf = (s: GameState, a: Actor) => {
+const speedOf = (s: GameState, a: Actor) => baseSpeed(s, a) * a.speedScale;
+
+const baseSpeed = (s: GameState, a: Actor) => {
   if (a.role === 'kucuk') return TUNING.kucukSpeed;
   if (a.role === 'golge') {
     if (s.t < a.dashUntil) return TUNING.dashSpeed;
@@ -169,7 +181,7 @@ const resolveContacts = (s: GameState) => {
     for (const k of s.actors) {
       if (k.role !== 'kacak') continue;
       const d = dist(g.x, g.y, k.x, k.y);
-      if (g.role === 'golge' && d < g.r + k.r - 4) {
+      if (g.role === 'golge' && !s.noCatch && d < g.r + k.r - 4) {
         k.role = 'kucuk';
         k.lanternOn = false;
         k.survived = false;

@@ -38,6 +38,14 @@
           "imageWidth": 180,
           "resizeMode": "contain"
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
       ]
     ],
     "scheme": "shadowrun",

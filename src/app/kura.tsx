@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { charById } from '../characters';
+import { play } from '../sound';
 import { drawMatch, getStore, setStore } from '../store';
 import { C, F } from '../theme';
 
@@ -29,6 +30,7 @@ export default function Draw() {
       i += 1;
       setLit(i % 4);
       Haptics.selectionAsync().catch(() => {});
+      play('tik', 0.6);
       if (i >= total) {
         setDone(true);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
@@ -47,6 +49,7 @@ export default function Draw() {
       router.replace('/oyun');
       return;
     }
+    play('tik', 1);
     const t = setTimeout(() => setCount((c) => c - 1), 1000);
     return () => clearTimeout(t);
   }, [done, count]);

@@ -5,6 +5,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { View } from 'react-native';
+import { preloadSounds } from '../sound';
 import { loadProfile } from '../store';
 import { C } from '../theme';
 
@@ -13,6 +14,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     loadProfile();
+    preloadSounds();
   }, []);
 
   if (!loaded) return <View style={{ flex: 1, backgroundColor: C.night }} />;
@@ -28,6 +30,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="oyun" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="egitim" options={{ gestureEnabled: false }} />
       </Stack>
     </>
   );

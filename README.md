@@ -7,6 +7,8 @@ Karanlık bir köşkte geçen, telefonda oynanan bir kaçma kovalama oyunu. Her 
 
 Bu sürüm tek kişiliktir: diğer üç oyuncuyu yapay zekâ oynar. Online mod sonraki adım.
 
+İlk açılışta 5 adımlık bir eğitim oynatılır (hareket, fener, Gölge'yi ışıkla yavaşlatma, saklanma, ışık toplama). Menüdeki "Nasıl oynanır" bölümünden tekrar açılabilir. Sesler (kalp atışı, Gölge'nin adımları, fener, ışık, yakalanma, karartma, ortam sesi) menüden kapatılabilir ve telefonun sessiz anahtarına uyar.
+
 ## Çalıştırma
 
 ```bash
@@ -54,7 +56,8 @@ src/app/            Expo Router ekranları
   index.tsx         ana menü
   karakterler.tsx   karakter seçimi (Kaçak ve Gölge için ayrı)
   kura.tsx          rol kurası ve geri sayım
-  oyun.tsx          oyun döngüsü, dokunmatik joystick, HUD, titreşimler
+  oyun.tsx          bir tur: maçı kurar, bitince sonucu kaydeder
+  egitim.tsx        ilk açılış eğitimi
   sonuc.tsx         tur sonu tablosu
 src/game/           React'ten bağımsız oyun mantığı
   engine.ts         tur durumu ve step(): hareket, fener, yakalama, ışıklar, kazanan
@@ -62,11 +65,14 @@ src/game/           React'ten bağımsız oyun mantığı
   map.ts            "Eski köşk" haritası: duvarlar, eşyalar, çarpışma kutuları
   tuning.ts         hız, menzil, süre gibi bütün denge sayıları
   GameCanvas.tsx    Skia ile çizim: zemin, eşyalar, karanlık katmanı ve ışık delikleri
+  GameView.tsx      oyun döngüsü, dokunmatik joystick, HUD, titreşim ve sesler
 src/characters.ts   karakter listesi ve görselleri
-src/store.ts        seçili karakterler, toplam ışık, son tur (AsyncStorage)
+src/store.ts        seçili karakterler, toplam ışık, ses ve eğitim tercihi, son tur (AsyncStorage)
+src/sound.ts        ses çalma (expo-audio)
 assets/             işlenmiş oyun görselleri
 tools/process_assets.py  Higgsfield çıktılarını kırpıp küçülten betik
 tools/make_icons.py      tek kare görselden iOS ve Android ikonlarını üretir
+tools/make_sounds.py     bütün ses efektlerini kodla üretir (assets/ses)
 ```
 
 ### Yeni karakter eklemek
@@ -83,5 +89,5 @@ Bütün sayılar `src/game/tuning.ts` içinde. `npm test` 12 tam bot turu oynat�
 ## Sıradaki işler
 
 - Online mod (oda kur, kodla katıl): Colyseus gibi oda tabanlı bir sunucu
-- Ses efektleri ve müzik
+- Müzik
 - Game Center skor tablosu ve başarımlar

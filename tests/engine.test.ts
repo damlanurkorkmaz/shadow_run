@@ -20,7 +20,7 @@ const seats = (playerSide: 'kacak' | 'golge'): Seat[] => [
 ];
 
 const run = (seed: number) => {
-  const s = createGame(seats('kacak'), undefined, seeded(seed));
+  const s = createGame(seats('kacak'), { rand: seeded(seed) });
   const dt = 1 / 60;
   let maxSteps = 60 * 200;
   while (s.phase === 'play' && maxSteps-- > 0) {
@@ -47,7 +47,7 @@ test('bot-only rounds always end with a winner and never clip into walls', () =>
 });
 
 test('a caught runner becomes a little shadow', () => {
-  const s = createGame(seats('kacak'), undefined, seeded(3));
+  const s = createGame(seats('kacak'), { rand: seeded(3) });
   const g = s.actors.find((a) => a.role === 'golge')!;
   const k = s.actors.find((a) => a.role === 'kacak')!;
   g.x = k.x + 5;
@@ -59,7 +59,7 @@ test('a caught runner becomes a little shadow', () => {
 });
 
 test('lantern reveals and slows the shadow, blackout turns lanterns off', () => {
-  const s = createGame(seats('kacak'), undefined, seeded(5));
+  const s = createGame(seats('kacak'), { rand: seeded(5) });
   const g = s.actors.find((a) => a.role === 'golge')!;
   const k = s.actors.find((a) => a.role === 'kacak')!;
   k.isPlayer = true;
@@ -74,4 +74,19 @@ test('lantern reveals and slows the shadow, blackout turns lanterns off', () => 
   step(s, { ...EMPTY_INPUT, blackout: true }, 1 / 60);
   assert.ok(s.t < s.blackoutUntil);
   assert.ok(s.actors.every((a) => !a.lanternOn));
+});
+
+test('tutorial options: no catching, no automatic orbs, frozen shadow', () => {
+  const s = createGame(seats('kacak'), { rand: seeded(9), activeOrbs: 0, noCatch: true });
+  assert.equal(s.orbs.length, 0);
+  const g = s.actors.find((a) => a.role === 'golge')!;
+  const k = s.actors.find((a) => a.role === 'kacak')!;
+  g.speedScale = 0;
+  g.x = k.x + 5;
+  g.y = k.y;
+  const start = { x: g.x, y: g.y };
+  for (let i = 0; i < 30; i++) step(s, EMPTY_INPUT, 1 / 60);
+  assert.equal(k.role, 'kacak');
+  assert.equal(s.orbs.length, 0);
+  assert.ok(Math.hypot(g.x - start.x, g.y - start.y) < 1, 'donmuş Gölge yer değiştirmemeli');
 });

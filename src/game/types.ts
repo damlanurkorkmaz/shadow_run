@@ -43,6 +43,8 @@ export type Actor = {
   orbs: number;
   caught: number;
   survived: boolean;
+  /** 1 = normal speed. The tutorial slows or freezes its shadow with this. */
+  speedScale: number;
   bot: BotMemory;
 };
 
@@ -64,6 +66,10 @@ export type GameState = {
   duration: number;
   goal: number;
   collected: number;
+  /** How many light orbs stay on the map at once; 0 = placed by hand (tutorial). */
+  activeOrbs: number;
+  /** Tutorial: the shadow cannot catch anyone. */
+  noCatch: boolean;
   actors: Actor[];
   orbs: Orb[];
   nextOrbId: number;
