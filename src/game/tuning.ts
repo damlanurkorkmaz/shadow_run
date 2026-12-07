@@ -1,8 +1,8 @@
 /** Every number that shapes how a round feels, in one place. Units: world px and seconds. */
 export const TUNING = {
   duration: 180,
-  goal: 12,
-  activeOrbs: 5,
+  goal: 15,
+  activeOrbs: 3,
 
   kacakSpeed: 160,
   golgeSpeed: 172,
@@ -26,7 +26,7 @@ export const TUNING = {
   batteryMinToLight: 8,
 
   visionKacak: 125,
-  visionGolge: 155,
+  visionGolge: 200,
   /** A runner always senses the shadow this close, lit or not. */
   nearSense: 55,
   breathAfter: 4,

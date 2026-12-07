@@ -69,10 +69,11 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
   const isKucuk = player.role === 'kucuk';
 
   // touch zones for the round buttons, in screen coordinates
-  const bottom = height - insets.bottom - 36;
+  const bottom = height - insets.bottom - 28;
+  const right = width - insets.right - 28;
   const zones: Zone[] = [
-    { name: 'primary', cx: width - 28 - 48, cy: bottom - 48, r: 56 },
-    { name: 'secondary', cx: width - 28 - 96 - 22 - 34, cy: bottom - 34, r: 42 },
+    { name: 'primary', cx: right - 48, cy: bottom - 48, r: 56 },
+    { name: 'secondary', cx: right - 96 - 22 - 34, cy: bottom - 34, r: 42 },
   ];
 
   /** Haptics, heartbeat and the end of the round. */
@@ -274,7 +275,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
       )}
 
       {/* top bar */}
-      <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
+      <View style={[styles.top, { top: insets.top + 8, left: insets.left + 14, right: insets.right + 14 }]} pointerEvents="box-none">
         {!bare && (
           <Chip>
             <Text style={styles.timer}>{fmt(timeLeft(s))}</Text>
@@ -376,10 +377,11 @@ const zoneBox = (z: Zone) => ({ left: z.cx - z.r, top: z.cy - z.r, width: z.r * 
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#020308' },
-  top: { position: 'absolute', left: 14, right: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  top: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8 },
   timer: { color: C.ink, fontFamily: F.display, fontSize: 16 },
   progress: {
     flex: 1,
+    maxWidth: 360,
     height: 40,
     borderRadius: 14,
     backgroundColor: 'rgba(18,26,43,0.85)',

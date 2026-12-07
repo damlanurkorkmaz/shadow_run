@@ -50,7 +50,7 @@ const client = (token: string) =>
       });
     ws.on('open', async () => {
       const hi = next('hi');
-      ws.send(JSON.stringify({ t: 'hello', token, v: 1 }));
+      ws.send(JSON.stringify({ t: 'hello', token, v: 2 }));
       await hi;
       resolve({ ws, got, next });
     });

@@ -26,7 +26,7 @@ const STEPS: Step[] = [
     title: 'Saklan',
     body: 'Feneri söndür ve Gölge’den uzaklaş. Fener açıkken Gölge seni uzaktan görür.',
   },
-  { title: 'Işıkları topla', body: 'Son olarak 2 ışık daha topla. Gerçek turda takımınla 12 ışık toplayacaksın.' },
+  { title: 'Işıkları topla', body: 'Son olarak 2 ışık daha topla. Gerçek turda takımınla 15 ışık toplayacaksın.' },
 ];
 
 export default function Tutorial() {
@@ -45,7 +45,7 @@ export default function Tutorial() {
     // no blackout or dash while learning: the shadow only walks
     s.blackoutUsed = true;
     g.dashReadyAt = Number.POSITIVE_INFINITY;
-    s.orbs.push({ id: s.nextOrbId++, x: 360, y: 1210, born: 0 });
+    s.orbs.push({ id: s.nextOrbId++, x: 340, y: 700, born: 0 });
     return s;
   });
   const stepRef = useRef(0);
@@ -75,8 +75,8 @@ export default function Tutorial() {
       case 1:
         if (me.lanternOn) {
           // bring the shadow in from the corridor above
-          g.x = 440;
-          g.y = 1000;
+          g.x = 460;
+          g.y = 560;
           g.speedScale = 0.5;
           advance();
         }
@@ -91,8 +91,8 @@ export default function Tutorial() {
       case 3:
         if (!me.lanternOn && dist(me.x, me.y, g.x, g.y) > 280) {
           g.speedScale = 0.45;
-          s.orbs.push({ id: s.nextOrbId++, x: 150, y: 1180, born: s.t });
-          s.orbs.push({ id: s.nextOrbId++, x: 420, y: 1420, born: s.t });
+          s.orbs.push({ id: s.nextOrbId++, x: 110, y: 330, born: s.t });
+          s.orbs.push({ id: s.nextOrbId++, x: 300, y: 930, born: s.t });
           advance();
         }
         break;
@@ -147,6 +147,7 @@ export default function Tutorial() {
 const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
+    maxWidth: 520,
     marginTop: 6,
     alignSelf: 'stretch',
     backgroundColor: 'rgba(20,28,46,0.94)',
@@ -169,6 +170,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     padding: 20,
   },
-  doneCard: { backgroundColor: C.panel, borderRadius: 24, padding: 22, gap: 12 },
+  doneCard: { backgroundColor: C.panel, borderRadius: 24, padding: 22, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' },
   doneTitle: { color: C.gold, fontFamily: F.display, fontSize: 30 },
 });

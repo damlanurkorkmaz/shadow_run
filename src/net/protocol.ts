@@ -5,7 +5,8 @@
 import type { ResultRow, Seat } from '../game/engine';
 import type { ActorRole, GameEvent, GameState, Side } from '../game/types';
 
-export const PROTOCOL_VERSION = 1;
+/** Bump when the map or the messages change: older apps are asked to update. */
+export const PROTOCOL_VERSION = 2;
 
 export const KACAK_IDS = ['fener', 'mumkedi', 'bocu', 'kurbaga'] as const;
 export const GOLGE_IDS = ['murekkep', 'perde', 'dolap'] as const;

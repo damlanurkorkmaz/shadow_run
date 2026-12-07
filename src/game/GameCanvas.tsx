@@ -122,7 +122,8 @@ type Props = { state: GameState; viewer: Actor; width: number; height: number };
 export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
   const img = useGameImages();
   const map = s.map;
-  const scale = width / 430;
+  // the shorter side shows about 400 world units, whichever way the phone is held
+  const scale = Math.min(width, height) / 400;
   const viewW = width / scale;
   const viewH = height / scale;
   const clampCam = (v: number, size: number, total: number) =>

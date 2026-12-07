@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   tabTxt: { color: C.muted, fontFamily: F.medium, fontSize: 15 },
   tabTxtOn: { color: C.ink },
   grid: { padding: 20, flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { width: '48%', flexGrow: 1, backgroundColor: C.panel, borderRadius: 20, padding: 12, gap: 4, borderWidth: 2, borderColor: 'transparent' },
+  card: { width: '23%', minWidth: 150, flexGrow: 1, backgroundColor: C.panel, borderRadius: 20, padding: 12, gap: 4, borderWidth: 2, borderColor: 'transparent' },
   stage: { height: 140, borderRadius: 14, backgroundColor: '#121a2b', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
   sprite: { width: '80%', height: 120 },
   name: { color: C.ink, fontFamily: F.bold, fontSize: 15 },

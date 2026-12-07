@@ -2,7 +2,7 @@
 
 Karanlık bir köşkte geçen, telefonda oynanan bir kaçma kovalama oyunu. Her turda kura çekilir: biri **Gölge**, gerisi **Kaçak** olur.
 
-- **Kaçaklar** 3 dakikada takım olarak 12 ışık küresi toplar. Fener Gölge'yi görünür yapar ve yavaşlatır, ama pil harcar ve ışığı Gölge de görür. Uzun süre kıpırdamadan duran Kaçak'ın nefesi duyulur.
+- **Kaçaklar** 3 dakikada takım olarak 15 ışık küresi toplar. Fener Gölge'yi görünür yapar ve yavaşlatır, ama pil harcar ve ışığı Gölge de görür. Uzun süre kıpırdamadan duran Kaçak'ın nefesi duyulur.
 - **Gölge** görünmezdir, yalnızca ayak izleri belli olur. Dokunduğu Kaçak küçük bir gölgeye dönüşür ve artık Gölge'ye yardım eder. Bir kez **Karartma** yapabilir (bütün fenerler 5 saniye söner), ayrıca kısa süreli **Atıl** hamlesi var.
 
 Tek başına (diğer oyuncuları bot oynar) ya da arkadaşlarla online oynanır. Online modda bir oyuncu oda kurar, 4 harfli kodu ya da davet linkini paylaşır; en çok 6 kişi katılır, eksik koltukları istenirse botlar doldurur.
@@ -116,7 +116,7 @@ tools/make_sounds.py     bütün ses efektlerini kodla üretir (assets/ses)
 
 ### Denge
 
-Bütün sayılar `src/game/tuning.ts` içinde. `npm test` 12 tam bot turu oynatıp kimin kaç kez kazandığını yazar. Şu anki ayarlarla sonuç yaklaşık 5 Kaçak / 7 Gölge.
+Bütün sayılar `src/game/tuning.ts` içinde. `npm test` 12 tam bot turu oynatıp kimin kaç kez kazandığını yazar. Şu anki ayarlarla (3 küre, hedef 15, Gölge görüşü 200) 30 bot turunda sonuç yaklaşık yarı yarıya, bir tur ortalama 1,5 dakika sürüyor.
 
 ## Sıradaki işler
 

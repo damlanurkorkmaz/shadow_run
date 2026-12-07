@@ -8,6 +8,9 @@ import { play } from '../sound';
 import { drawMatch, getStore, setStore } from '../store';
 import { C, F } from '../theme';
 
+/** Radius of the seat circle. */
+const R = 105;
+
 export default function Draw() {
   const insets = useSafeAreaInsets();
   const match = useMemo(() => {
@@ -57,24 +60,29 @@ export default function Draw() {
     return () => clearTimeout(t);
   }, [done, count, online]);
 
-  const you = match.seats[0];
+  const you = match.seats.find((x) => x.isPlayer) ?? match.seats[0];
   const youGolge = match.playerSide === 'golge';
   // seats around a circle, the first one at the top
   const positions = match.seats.map((_, i) => {
     const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-    return { left: 120 + Math.cos(ang) * 120, top: 120 + Math.sin(ang) * 120 };
+    return { left: R + Math.cos(ang) * R, top: R + Math.sin(ang) * R };
   });
 
   return (
-    <View style={[styles.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 28 }]}>
-      <Text style={styles.small}>
-        Eski köşk · {match.seats.length} oyuncu{online ? ' · online' : ''}
-      </Text>
-      <Text style={styles.title}>{done ? 'Kura çekildi' : 'Kura çekiliyor'}</Text>
-
+    <View
+      style={[
+        styles.root,
+        {
+          paddingTop: insets.top + 16,
+          paddingBottom: insets.bottom + 16,
+          paddingLeft: insets.left + 24,
+          paddingRight: insets.right + 24,
+        },
+      ]}
+    >
       <View style={styles.ring}>
         <View style={styles.center}>
-          <Image source={charById(match.seats[golgeIndex].charId).sprites.idle} style={{ width: 96, height: 110, opacity: done ? 1 : 0.25 }} resizeMode="contain" />
+          <Image source={charById(match.seats[golgeIndex].charId).sprites.idle} style={{ width: 80, height: 92, opacity: done ? 1 : 0.25 }} resizeMode="contain" />
         </View>
         {match.seats.map((s, i) => {
           const on = lit === i;
@@ -92,6 +100,11 @@ export default function Draw() {
         })}
       </View>
 
+      <View style={styles.side}>
+      <Text style={styles.small}>
+        Eski köşk · {match.seats.length} oyuncu{online ? ' · online' : ''}
+      </Text>
+      <Text style={styles.title}>{done ? 'Kura çekildi' : 'Kura çekiliyor'}</Text>
       <View style={styles.card}>
         {done ? (
           <>
@@ -100,7 +113,7 @@ export default function Draw() {
             <Text style={styles.cardBody}>
               {youGolge
                 ? 'Görünmezsin. Fener ışığından uzak dur, Kaçakları yakala.'
-                : `Sen ${charById(you.charId).name} ile Kaçak’sın. Takımınla 12 ışık topla.`}
+                : `Sen ${charById(you.charId).name} ile Kaçak’sın. Takımınla 15 ışık topla.`}
             </Text>
           </>
         ) : (
@@ -111,22 +124,24 @@ export default function Draw() {
       <View style={styles.count}>
         <Text style={styles.countTxt}>{done ? `Başlıyor · ${count}` : ' '}</Text>
       </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.night, alignItems: 'center', paddingHorizontal: 24, gap: 14 },
+  root: { flex: 1, backgroundColor: C.night, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 48 },
+  side: { flex: 1, maxWidth: 380, gap: 12 },
   small: { color: C.muted, fontFamily: F.body, fontSize: 13 },
   title: { color: C.ink, fontFamily: F.display, fontSize: 28 },
-  ring: { width: 240, height: 240, marginVertical: 34 },
+  ring: { width: R * 2, height: R * 2, margin: 42 },
   center: {
     position: 'absolute',
-    left: 50,
-    top: 50,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
+    left: R - 60,
+    top: R - 60,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
     backgroundColor: C.deep,
     alignItems: 'center',
     justifyContent: 'center',
@@ -150,6 +165,6 @@ const styles = StyleSheet.create({
   cardSmall: { color: C.muted, fontFamily: F.body, fontSize: 14 },
   cardBig: { fontFamily: F.display, fontSize: 30 },
   cardBody: { color: C.soft, fontFamily: F.body, fontSize: 15, textAlign: 'center', lineHeight: 21 },
-  count: { marginTop: 'auto', alignSelf: 'stretch', height: 60, borderRadius: 18, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' },
+  count: { alignSelf: 'stretch', height: 60, borderRadius: 18, backgroundColor: C.panel2, alignItems: 'center', justifyContent: 'center' },
   countTxt: { color: C.ink, fontFamily: F.display, fontSize: 18 },
 });
