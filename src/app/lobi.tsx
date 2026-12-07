@@ -47,22 +47,61 @@ export default function Lobby() {
   const canStart = isHost && room.phase === 'lobby' && (connected >= 2 || room.fillBots);
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.night }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 20, paddingHorizontal: 22, paddingBottom: 20, gap: 16 }}>
-        <Text style={styles.small}>Oda kodu</Text>
-        <Text style={styles.code} accessibilityLabel={`Oda kodu ${room.code.split('').join(' ')}`}>
-          {room.code}
-        </Text>
-        <Btn kind="gold" label="Arkadaşlarını çağır" onPress={share} />
+    <View
+      style={[
+        styles.root,
+        {
+          paddingTop: insets.top + 14,
+          paddingBottom: insets.bottom + 14,
+          paddingLeft: insets.left + 18,
+          paddingRight: insets.right + 18,
+        },
+      ]}
+    >
+      <View style={styles.left}>
+        <View style={styles.codeBox}>
+          <Text style={styles.small}>Oda kodu</Text>
+          <Text style={styles.code} accessibilityLabel={`Oda kodu ${room.code.split('').join(' ')}`}>
+            {room.code}
+          </Text>
+        </View>
+        <Btn kind="dark" icon="share-social" label="Arkadaşlarını çağır" onPress={share} />
+        <View style={{ flex: 1 }} />
+        {isHost ? (
+          <Btn
+            kind="gold"
+            icon="play"
+            label={room.phase === 'lobby' ? 'Turu başlat' : 'Tur sürüyor…'}
+            onPress={() => session.send({ t: 'start' })}
+            disabled={!canStart}
+          />
+        ) : (
+          <Text style={[styles.sub, { textAlign: 'center' }]}>Ev sahibinin turu başlatması bekleniyor.</Text>
+        )}
+        <Btn
+          kind="ghost"
+          icon="exit-outline"
+          label="Odadan çık"
+          onPress={() => {
+            session.leaveRoom();
+            router.dismissTo('/');
+          }}
+        />
+      </View>
 
+      <View style={styles.right}>
+        <View style={styles.head}>
+          <Text style={styles.title}>Oyuncular</Text>
+          <Text style={styles.sub}>{room.players.length}/6</Text>
+        </View>
         {net.status !== 'online' && <Text style={styles.warn}>Bağlantı koptu, yeniden bağlanılıyor…</Text>}
-
-        <View style={styles.list}>
+        {net.error && <Text style={styles.warn}>{net.error}</Text>}
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.grid}>
           {room.players.map((p) => (
-            <View key={p.id} style={styles.row}>
-              <Image source={charById(p.kacakChar).sprites.idle} style={styles.avatar} resizeMode="contain" />
+            <View key={p.id} style={[styles.tile, p.id === profile?.id && styles.tileMe]}>
+              <Image source={charById(p.kacakChar).sprites.idle} style={[styles.avatar, !p.connected && { opacity: 0.4 }]} resizeMode="contain" />
               <View style={{ flex: 1 }}>
-                <Text style={[styles.name, !p.connected && { color: C.muted }]}>
+                <Text style={[styles.name, !p.connected && { color: C.muted }]} numberOfLines={1}>
                   {p.name}
                   {p.id === profile?.id ? ' (sen)' : ''}
                 </Text>
@@ -70,9 +109,12 @@ export default function Lobby() {
               </View>
             </View>
           ))}
-          {room.players.length < 2 && <Text style={styles.sub}>Arkadaşların katıldıkça burada görünecek.</Text>}
-        </View>
-
+          {room.players.length < 2 && (
+            <View style={[styles.tile, styles.empty]}>
+              <Text style={styles.sub}>Arkadaşların katıldıkça burada görünecek.</Text>
+            </View>
+          )}
+        </ScrollView>
         <View style={styles.botRow}>
           <View style={{ flex: 1 }}>
             <Text style={styles.name}>Botlarla 4 kişiye tamamla</Text>
@@ -86,35 +128,27 @@ export default function Lobby() {
             accessibilityLabel="Botlarla tamamla"
           />
         </View>
-        {net.error && <Text style={styles.warn}>{net.error}</Text>}
-      </ScrollView>
-
-      <View style={{ padding: 22, paddingBottom: insets.bottom + 18, gap: 10 }}>
-        {isHost ? (
-          <Btn kind="gold" label={room.phase === 'lobby' ? 'Turu başlat' : 'Tur sürüyor…'} onPress={() => session.send({ t: 'start' })} disabled={!canStart} />
-        ) : (
-          <Text style={[styles.sub, { textAlign: 'center' }]}>Ev sahibinin turu başlatması bekleniyor.</Text>
-        )}
-        <Btn
-          label="Odadan çık"
-          onPress={() => {
-            session.leaveRoom();
-            router.dismissTo('/');
-          }}
-        />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  small: { color: C.muted, fontFamily: F.body, fontSize: 14, textAlign: 'center' },
-  code: { color: C.gold, fontFamily: F.display, fontSize: 56, letterSpacing: 10, textAlign: 'center' },
-  warn: { color: C.danger, fontFamily: F.medium, fontSize: 14, textAlign: 'center' },
-  list: { backgroundColor: C.panel, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
-  avatar: { width: 42, height: 42 },
-  name: { color: C.ink, fontFamily: F.medium, fontSize: 16 },
-  sub: { color: C.muted, fontFamily: F.body, fontSize: 13 },
-  botRow: { backgroundColor: C.panel, borderRadius: 20, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  root: { flex: 1, backgroundColor: C.night, flexDirection: 'row', gap: 18 },
+  left: { width: 270, gap: 10 },
+  right: { flex: 1, gap: 10 },
+  codeBox: { backgroundColor: C.panel, borderRadius: 22, paddingVertical: 10, alignItems: 'center' },
+  small: { color: C.muted, fontFamily: F.body, fontSize: 13 },
+  code: { color: C.gold, fontFamily: F.display, fontSize: 50, letterSpacing: 10, marginRight: -10 },
+  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 4 },
+  title: { color: C.ink, fontFamily: F.display, fontSize: 18 },
+  warn: { color: C.danger, fontFamily: F.medium, fontSize: 13 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  tile: { width: '48.5%', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.panel, borderRadius: 18, padding: 10, minHeight: 64 },
+  tileMe: { borderWidth: 1.5, borderColor: 'rgba(255,207,107,0.5)' },
+  empty: { justifyContent: 'center', borderWidth: 1.5, borderColor: C.panel2, borderStyle: 'dashed', backgroundColor: 'transparent' },
+  avatar: { width: 44, height: 44 },
+  name: { color: C.ink, fontFamily: F.medium, fontSize: 15 },
+  sub: { color: C.muted, fontFamily: F.body, fontSize: 12 },
+  botRow: { backgroundColor: C.panel, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
 });
