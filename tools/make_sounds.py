@@ -58,24 +58,7 @@ def thump(freq=55, sec=0.18, drop=0.5):
     return np.sin(ph) * env(len(x), 0.003, sec / 3)
 
 
-# heartbeat: lub-dub. Phone speakers barely play below ~100 Hz, so the beat gets
-# a body around 90-180 Hz and a soft knock on top; it still feels low on headphones.
-def heart_thump(freq, sec, knock):
-    x = t(sec)
-    f = freq * (1 + 0.35 * np.exp(-x * 28))
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    body = (np.sin(ph) + 0.55 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)) * np.exp(-x / 0.07)
-    tap = np.sin(2 * np.pi * 900 * x) * np.exp(-x / 0.006) * knock
-    return (body + tap) * np.clip(x / 0.002, 0, 1)
-
-
-beat = np.zeros(int(SR * 0.6))
-lub = heart_thump(92, 0.3, 0.25)
-dub = heart_thump(80, 0.3, 0.15) * 0.75
-beat[: len(lub)] += lub
-o = int(SR * 0.2)
-beat[o : o + len(dub)] += dub
-save('kalp', beat, 0.95)
+# heartbeat: see heartbeat_sfx() in tools/make_music.py
 
 # orb pickup: bright two-note chime
 x = t(0.7)

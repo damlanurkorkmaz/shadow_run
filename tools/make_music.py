@@ -3,7 +3,8 @@
     python3 tools/make_music.py
 
 assets/ses/muzik_menu.m4a  : "Eski Köşk Ninnisi"  – 3/4 müzik kutusu valsi, sıcak ve gizemli
-assets/ses/dehset.wav      : biri yakalandığı an çalan kısa korku vurgusu
+assets/ses/dehset.wav      : biri yakalandığı an çalan sıcak orkestral vurgu
+assets/ses/kalp.wav        : gölge yaklaşırken çalan klasik kalp atışı
 assets/ses/muzik_oyun.m4a  : "Gölge Peşinde"      – mistik kovalamaca: çelesta arpejleri, hayalet koro, theremin
 
 Her parça kesintisiz döner: notalar dairesel bir tampona yazılır, sona taşan
@@ -283,7 +284,7 @@ HARMONIC_MINOR = [62, 64, 65, 67, 69, 70, 73]
 
 def game():
     """Mystic chase in D harmonic minor: rolling celesta, ghost choir, theremin tune, no drums."""
-    bpm, beats = 124, 4
+    bpm, beats = 140, 4
     b = 60 / bpm
     intro = ['Dm', 'Bb', 'Eb', 'A'] * 2
     verse = ['Dm', 'Bb', 'Eb', 'A'] * 2
@@ -359,35 +360,85 @@ def game():
     master(tr, 'muzik_oyun')
 
 
-def scare_sting():
-    """Instant scare when someone is caught: a sharp cluster stab, a short falling shriek, a low hit (~1 s, mono)."""
-    sec = 1.1
-    x = tt(sec)
-    stab_ = np.zeros_like(x)
-    for n in (50, 51, 56, 57, 62, 63, 68):
-        for cents in (-15, 15):
-            f = midi(n) * 2 ** (cents / 1200)
-            for k in range(1, 7):
-                stab_ += np.sin(2 * np.pi * f * k * x) / k
-    stab_ *= np.clip(x / 0.003, 0, 1) * np.exp(-x / 0.22)
-    f = 1200 * (160 / 1200) ** np.clip(x / 0.6, 0, 1)
-    shriek = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.03 * np.sin(2 * np.pi * 11 * x))) / SR) * np.exp(-x / 0.25) * np.clip(x / 0.01, 0, 1)
-    bf = 90 * (1 + 1.5 * np.exp(-x * 14))
-    hit = np.sin(2 * np.pi * np.cumsum(bf) / SR) * np.exp(-x / 0.18)
-    y = stab_ * 0.07 + shriek * 0.5 + hit * 0.8
-    y *= np.where(x > sec - 0.15, (sec - x) / 0.15, 1.0)  # clean tail
-    y = sosfilt(butter(2, 70, 'high', fs=SR, output='sos'), y)
-    y = np.tanh(y / np.max(np.abs(y)) * 1.3)
-    y = y / np.max(np.abs(y)) * 0.9
-    with wave.open(os.path.join(OUT, 'dehset.wav'), 'wb') as w:
+def save_sfx(name, y, peak=0.9):
+    """Mono one-shot WAV for src/sound.ts."""
+    y = y / np.max(np.abs(y)) * peak
+    with wave.open(os.path.join(OUT, name + '.wav'), 'wb') as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes((y * 32767).astype('<i2').tobytes())
-    print('dehset', f'{sec:.1f}s')
+    print(name, f'{len(y) / SR:.1f}s')
+
+
+def mono_reverb(y, seconds=1.6, wet=0.3, cutoff=2500):
+    x = tt(seconds)
+    ir = sosfilt(butter(2, cutoff, 'low', fs=SR, output='sos'), rng.standard_normal(len(x))) * np.exp(-x / (seconds / 5))
+    ir /= np.sqrt(np.sum(ir ** 2))
+    out = np.concatenate([y, np.zeros(len(x))])
+    w = np.fft.irfft(np.fft.rfft(out) * np.fft.rfft(np.concatenate([ir, np.zeros(len(out) - len(ir))])), len(out))
+    return out + wet * w
+
+
+def timpani(f, sec=1.4):
+    """Warm drum: a few membrane modes, low-passed, no ring above 1 kHz."""
+    x = tt(sec)
+    out = np.zeros_like(x)
+    for ratio, a, tau in ((1.0, 1.0, 0.55), (1.5, 0.45, 0.35), (1.98, 0.25, 0.25), (2.44, 0.12, 0.15)):
+        out += a * np.sin(2 * np.pi * f * ratio * (1 + 0.04 * np.exp(-x * 20)) * x) * np.exp(-x / tau)
+    soft = sosfilt(butter(2, 400, 'low', fs=SR, output='sos'), rng.standard_normal(len(x))) * np.exp(-x / 0.03) * 0.6
+    return sosfilt(butter(2, 900, 'low', fs=SR, output='sos'), out + soft) * np.clip(x / 0.004, 0, 1)
+
+
+def scare_sting():
+    """Caught: a warm orchestral hit – timpani, low strings and a falling celesta line (~1.3 s)."""
+    sec = 1.1
+    y = np.zeros(int(sec * SR))
+
+    def put(sig, at, g):
+        i = int(at * SR)
+        e = min(len(y), i + len(sig))
+        y[i:e] += sig[: e - i] * g
+
+    put(timpani(midi(38)), 0.0, 1.0)  # D2
+    # low strings: D minor chord, fast swell, warm low-pass
+    strings = pad([midi(n) for n in (50, 53, 57, 62)], 0.35, attack=0.03, release=0.7, cutoff=1300)
+    put(strings, 0.0, 0.5)
+    # the game's celesta falls away: A, F, D, C#
+    for k, note in enumerate((81, 77, 74, 73)):
+        put(music_box(midi(note), 0.18, bright=0.5), 0.06 + k * 0.11, 0.45 - k * 0.06)
+    y = mono_reverb(y, 1.4, 0.3, cutoff=2400)[: int((sec + 0.2) * SR)]
+    x = np.arange(len(y)) / SR
+    y *= np.where(x > len(y) / SR - 0.3, (len(y) / SR - x) / 0.3, 1.0)
+    y = sosfilt(butter(2, 60, 'high', fs=SR, output='sos'), y)
+    save_sfx('dehset', np.tanh(y / np.max(np.abs(y)) * 1.1))
+
+
+def heartbeat_sfx():
+    """Classic movie heartbeat: two muffled thumps, nothing that rings.
+    A gentle saturation adds harmonics around 100-200 Hz so phone speakers can play it,
+    then a low-pass keeps it soft and round."""
+    def thump(f0, sec, g):
+        x = tt(sec)
+        f = f0 * (1 + 0.9 * np.exp(-x * 45))  # quick pitch drop: the 'thud'
+        body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x / 0.045)
+        flesh = sosfilt(butter(2, 160, 'low', fs=SR, output='sos'), rng.standard_normal(len(x))) * np.exp(-x / 0.025) * 1.2
+        return (body + flesh) * np.clip(x / 0.003, 0, 1) * g
+
+    y = np.zeros(int(0.62 * SR))
+    lub = thump(72, 0.3, 1.0)
+    dub = thump(63, 0.3, 0.72)
+    y[: len(lub)] += lub
+    o = int(0.21 * SR)
+    y[o : o + len(dub)] += dub
+    y = np.tanh(y / np.max(np.abs(y)) * 3.0)  # warmth + audibility on small speakers
+    y = sosfilt(butter(4, 320, 'low', fs=SR, output='sos'), y)
+    y = sosfilt(butter(2, 45, 'high', fs=SR, output='sos'), y)
+    save_sfx('kalp', y, 0.95)
 
 
 if __name__ == '__main__':
     menu()
     game()
     scare_sting()
+    heartbeat_sfx()
