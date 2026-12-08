@@ -209,8 +209,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // the buttons sit in the middle of the space under the top row, not pressed to the bottom edge
-  buttons: { flex: 1, justifyContent: 'center', gap: 12, paddingBottom: 8 },
+  // the buttons sit low, their bottom edge level with the runner's feet on the left
+  buttons: { flex: 1, justifyContent: 'flex-end', gap: 12, paddingBottom: 20 },
   helpMark: { color: C.gold, fontFamily: F.logo, fontSize: 28, lineHeight: 32, marginTop: 2 },
   glass: { backgroundColor: 'rgba(24,33,54,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
 });
