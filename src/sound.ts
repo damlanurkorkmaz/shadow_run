@@ -70,7 +70,7 @@ export const play = (name: SoundName, volume = 1) => {
 
 const MUSIC = {
   menu: { source: require('../assets/ses/muzik_menu.m4a'), volume: 0.5 },
-  oyun: { source: require('../assets/ses/muzik_oyun.m4a'), volume: 0.42 },
+  oyun: { source: require('../assets/ses/muzik_oyun.m4a'), volume: 0.4 },
 } as const;
 
 export type MusicName = keyof typeof MUSIC;

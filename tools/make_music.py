@@ -3,7 +3,7 @@
     python3 tools/make_music.py
 
 assets/ses/muzik_menu.m4a  : "Eski Köşk Ninnisi"  – 3/4 müzik kutusu valsi, sıcak ve gizemli
-assets/ses/muzik_oyun.m4a  : "Gölge Peşinde"      – 4/4, 150 BPM adrenalinli kovalamaca
+assets/ses/muzik_oyun.m4a  : "Gölge Peşinde"      – mistik kovalamaca: çelesta arpejleri, hayalet koro, theremin
 
 Her parça kesintisiz döner: notalar dairesel bir tampona yazılır, sona taşan
 kuyruklar (yankı dahil) başa eklenir, bu yüzden döngü noktasında tık olmaz.
@@ -206,148 +206,148 @@ def menu():
 
 # ================= game: "Gölge Peşinde" =================
 
-def lead(f, dur, bright=1.0):
-    """Bright plucked lead: saw-ish harmonics, fast decay, cuts through the mix."""
-    length = dur + 0.4
+def theremin(notes, b, total_sec):
+    """One continuous gliding voice: portamento between notes, vibrato, soft swells.
+    notes: list of (start_beat, midi, beats)."""
+    n = int(total_sec * SR)
+    x = np.arange(n) / SR
+    target = np.full(n, np.nan)
+    amp = np.zeros(n)
+    for beat, note, d in notes:
+        s0 = int(beat * b * SR)
+        s1 = min(n, int((beat + d) * b * SR))
+        target[s0:s1] = midi(note)
+        seg = np.arange(s1 - s0) / SR
+        dur = (s1 - s0) / SR
+        # swell in, sing, ease out a little before the next note
+        amp[s0:s1] = np.clip(seg / 0.12, 0, 1) * (0.75 + 0.25 * np.exp(-seg / 0.5)) * np.clip((dur - seg) / 0.08 + 0.55, 0.55, 1)
+    # hold pitch through gaps, then glide (one-pole) for portamento
+    last = midi(62)
+    for i in range(n):
+        if np.isnan(target[i]):
+            target[i] = last
+        last = target[i]
+    k = 1 - np.exp(-1 / (0.07 * SR))
+    f = np.empty(n)
+    acc = target[0]
+    for i in range(n):
+        acc += k * (target[i] - acc)
+        f[i] = acc
+    vib = 1 + 0.007 * np.sin(2 * np.pi * 5.4 * x)
+    ph = 2 * np.pi * np.cumsum(f * vib) / SR
+    tone = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.07 * np.sin(3 * ph)
+    amp = sosfilt(butter(1, 30, 'low', fs=SR, output='sos'), amp)  # no clicks at note edges
+    return tone * amp
+
+
+def choir(freqs, dur, attack=1.4, release=1.6):
+    """Ghostly 'ooh': harmonics shaped by two vowel formants, slow vibrato."""
+    length = dur + release
     x = tt(length)
     out = np.zeros_like(x)
-    for k in range(1, 12):
-        if f * k > SR / 2.2:
-            break
-        out += (bright ** (k - 1)) / k * np.sin(2 * np.pi * f * k * x) * np.exp(-x * (3 + 1.2 * k))
-    sustain = 0.35 * np.sin(2 * np.pi * f * x) * np.exp(-x / 0.5)  # a little body under the pluck
-    out = out + sustain
-    out *= np.clip(x / 0.002, 0, 1) * np.where(x > dur, np.exp(-(x - dur) / 0.06), 1.0)
-    return out
-
-
-def stab(freqs, sec=0.22):
-    """Short brassy chord hit."""
-    x = tt(sec + 0.2)
-    out = np.zeros_like(x)
     for f in freqs:
-        for cents in (-8, 8):
+        for cents in (-6, 0, 6):
             fc = f * 2 ** (cents / 1200)
-            for k in range(1, 9):
-                if fc * k > SR / 2.2:
+            vib = 1 + 0.004 * np.sin(2 * np.pi * (4.6 + cents / 20) * x + rng.uniform(0, 6))
+            ph = 2 * np.pi * np.cumsum(fc * vib) / SR
+            for k in range(1, 14):
+                fk = fc * k
+                if fk > SR / 2.2:
                     break
-                out += np.sin(2 * np.pi * fc * k * x) / k
-    out *= np.clip(x / 0.01, 0, 1) * np.where(x > sec, np.exp(-(x - sec) / 0.05), np.exp(-x / 0.4))
-    return sosfilt(butter(2, 2400, 'low', fs=SR, output='sos'), out)
+                a = np.exp(-((fk - 350) / 180) ** 2) + 0.45 * np.exp(-((fk - 820) / 240) ** 2) + 0.02
+                out += a * np.sin(k * ph)
+    env = np.clip(x / attack, 0, 1) ** 2 * np.where(x > dur, np.exp(-(x - dur) / (release / 3)), 1.0)
+    return out * env
 
 
-def kick():
-    x = tt(0.35)
-    f = 70 * (1 + 2.2 * np.exp(-x * 40))
-    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x / 0.11)
-    click = np.sin(2 * np.pi * 3000 * x) * np.exp(-x / 0.002) * 0.3
-    return body + click
-
-
-def snare():
-    """Tight snare: tonal body + a very short band of noise (no lingering hiss)."""
-    x = tt(0.2)
-    body = np.sin(2 * np.pi * 190 * x) * np.exp(-x / 0.05)
-    burst = rng.standard_normal(len(x)) * np.exp(-x / 0.035)
-    burst = sosfilt(butter(2, [1500, 5000], 'band', fs=SR, output='sos'), burst)
-    return body * 0.6 + burst * 1.4
-
-
-def hat(open_=False):
-    """Metallic tick from inharmonic sines (no noise)."""
-    x = tt(0.12 if open_ else 0.05)
-    out = sum(np.sin(2 * np.pi * f * x) for f in (5200, 6930, 8100, 9540) if f < SR / 2.2)
-    return out * np.exp(-x / (0.04 if open_ else 0.012))
-
-
-def tom(f0):
-    x = tt(0.3)
-    f = f0 * (1 + 0.5 * np.exp(-x * 20))
-    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x / 0.12)
-
-
-def riser(sec, f0=200, f1=1400):
+def bell(f, sec=4.0):
     x = tt(sec)
-    f = f0 * (f1 / f0) ** (x / sec)
-    ph = 2 * np.pi * np.cumsum(f) / SR
-    out = sum(np.sin(ph * k) / k for k in range(1, 6))
-    return out * (x / sec) ** 2
+    out = np.zeros_like(x)
+    for ratio, a, tau in ((1, 1, 2.2), (2.0, 0.5, 1.4), (2.42, 0.35, 1.0), (3.0, 0.25, 0.8), (4.5, 0.18, 0.5), (5.9, 0.1, 0.3)):
+        out += a * np.sin(2 * np.pi * f * ratio * x) * np.exp(-x / tau)
+    return out * np.clip(x / 0.003, 0, 1)
 
 
-GCH = {'Dm': (62, 65, 69), 'Bb': (62, 65, 70), 'C': (60, 64, 67), 'A': (61, 64, 69), 'Gm': (62, 67, 70)}
-GROOT = {'Dm': 38, 'Bb': 34, 'C': 36, 'A': 45, 'Gm': 43}
+def breath_pulse(f, sec):
+    """Soft low swell, felt more than heard: keeps a sense of motion without a beat."""
+    x = tt(sec)
+    tone = np.sin(2 * np.pi * f * x) + 0.4 * np.sin(4 * np.pi * f * x) + 0.15 * np.sin(6 * np.pi * f * x)
+    return tone * np.sin(np.pi * np.clip(x / sec, 0, 1)) ** 2
+
+
+GCH = {'Dm': (62, 65, 69), 'Bb': (62, 65, 70), 'Eb': (63, 67, 70), 'A': (61, 64, 69), 'Gm': (62, 67, 70)}
+GROOT = {'Dm': 50, 'Bb': 46, 'Eb': 51, 'A': 45, 'Gm': 43}
+HARMONIC_MINOR = [62, 64, 65, 67, 69, 70, 73]
 
 
 def game():
-    """Adrenaline chase in D minor: galloping bass, 16th strings, drums, a build and a climax."""
-    bpm, beats = 150, 4
+    """Mystic chase in D harmonic minor: rolling celesta, ghost choir, theremin tune, no drums."""
+    bpm, beats = 96, 4
     b = 60 / bpm
-    s16 = b / 4
-    intro = ['Dm', 'Bb', 'C', 'A'] * 2
-    verse = ['Dm', 'Bb', 'C', 'A'] * 2
-    build = ['Gm', 'Gm', 'Bb', 'Bb', 'A', 'A', 'A', 'A']
-    climax = ['Dm', 'Bb', 'C', 'A'] * 2
-    sections = [('intro', intro), ('verse', verse), ('build', build), ('climax', climax)]
-    tune = [
-        [(0, 74, .5), (.5, 77, .5), (1, 81, .75), (1.75, 79, .25), (2, 77, .5), (2.5, 76, .5), (3, 77, 1)],
-        [(0, 74, .5), (.5, 77, .5), (1, 82, 1), (2, 81, .5), (2.5, 79, .5), (3, 77, .5), (3.5, 74, .5)],
-        [(0, 76, .5), (.5, 79, .5), (1, 84, .75), (1.75, 82, .25), (2, 81, .5), (2.5, 79, .5), (3, 76, 1)],
-        [(0, 73, .5), (.5, 76, .5), (1, 81, 1), (2, 80, .5), (2.5, 81, .5), (3, 85, 1)],
-        [(0, 74, .5), (.5, 77, .5), (1, 81, .75), (1.75, 79, .25), (2, 77, .5), (2.5, 76, .5), (3, 77, 1)],
-        [(0, 86, .5), (.5, 84, .5), (1, 82, .5), (1.5, 81, .5), (2, 82, 1), (3, 77, 1)],
-        [(0, 79, .5), (.5, 81, .5), (1, 84, .5), (1.5, 86, .5), (2, 88, 1), (3, 84, 1)],
-        [(0, 85, 1.5), (1.5, 81, .5), (2, 85, .5), (2.5, 88, .5), (3, 81, 1)],
-    ]
+    intro = ['Dm', 'Bb', 'Eb', 'A'] * 2
+    verse = ['Dm', 'Bb', 'Eb', 'A'] * 2
+    bridge = ['Gm', 'Dm', 'Bb', 'A', 'Gm', 'Eb', 'A', 'A']
+    sections = [('intro', intro), ('verse', verse), ('bridge', bridge)]
+    tunes = {
+        'verse': [
+            [(0, 74, 1), (1, 77, 1), (2, 81, 2)],
+            [(0, 82, 1.5), (1.5, 81, .5), (2, 77, 2)],
+            [(0, 79, 1), (1, 82, 1), (2, 87, 1.5), (3.5, 86, .5)],
+            [(0, 85, 2), (2, 81, 1), (3, 76, 1)],
+            [(0, 74, 1), (1, 77, 1), (2, 81, 1), (3, 86, 1)],
+            [(0, 84, 1), (1, 82, 1), (2, 81, 2)],
+            [(0, 82, 1), (1, 79, 1), (2, 75, 1), (3, 79, 1)],
+            [(0, 76, 1), (1, 73, 1), (2, 69, 2)],
+        ],
+        'bridge': [
+            [(0, 79, 1), (1, 82, 1), (2, 86, 2)],
+            [(0, 86, 1), (1, 84, 1), (2, 81, 2)],
+            [(0, 82, 1), (1, 81, 1), (2, 79, 1), (3, 77, 1)],
+            [(0, 76, 1), (1, 77, 1), (2, 79, 1), (3, 81, 1)],
+            [(0, 82, 2), (2, 86, 2)],
+            [(0, 87, 2), (2, 86, 1), (3, 82, 1)],
+            [(0, 85, 2), (2, 81, 2)],
+            [(0, 81, 2), (2, 80, 1), (3, 81, 1)],
+        ],
+    }
     bar_s = beats * b
     total = sum(len(c) for _, c in sections)
     tr = Track(total * bar_s)
     bar = 0
     for name, chords in sections:
+        sec_start = bar * bar_s
+        line = []
         for i, ch in enumerate(chords):
             t0 = bar * bar_s
-            r = GROOT[ch]
             tones = GCH[ch]
-            last = i == len(chords) - 1
-            # galloping bass: da-da-DUM on every beat
-            for beat in range(4):
-                for off, g in ((0, 0.55), (0.5, 0.35), (0.75, 0.35)):
-                    tr.add(pluck(midi(r + 12), 0.12, harmonics=14, bright=0.95), t0 + (beat + off) * b, -0.1, g)
-            # 16th-note string ostinato, climbing in the build
-            lift = 12 if name == 'build' and i >= 4 else 0
-            pattern = [tones[0], tones[2], tones[1], tones[2]]
-            for k in range(16):
-                note = pattern[k % 4] + 12 + lift
-                g = 0.12 if k % 4 == 0 else 0.08
-                if name == 'intro' and bar < 2:
-                    g *= 0.6
-                tr.add(pluck(midi(note), 0.07, bright=0.8), t0 + k * s16, 0.35 if k % 2 else -0.35, g)
-            # drums
-            if not (name == 'intro' and i < 2):
-                for beat in range(4):
-                    tr.add(kick(), t0 + beat * b, 0.0, 0.5 if beat in (0, 2) else 0.3)
-                    if beat in (1, 3):
-                        tr.add(snare(), t0 + beat * b, 0.05, 0.32)
-                for k in range(8):
-                    tr.add(hat(open_=(k % 4 == 3)), t0 + k * b / 2, 0.3, 0.05 if k % 2 else 0.08)
-            if last:  # tom fill into the next section
-                for k, f in enumerate((220, 200, 180, 160, 140, 120, 110, 100)):
-                    tr.add(tom(f), t0 + 2 * b + k * s16, -0.3 + k * 0.08, 0.3)
-            # brassy hits on the downbeat and a syncopated push
-            if name in ('verse', 'climax', 'build'):
-                tr.add(stab([midi(n) for n in tones]), t0, 0.0, 0.07)
-                if i % 2 == 1:
-                    tr.add(stab([midi(n) for n in tones], 0.12), t0 + 2.5 * b, 0.0, 0.06)
-            if name == 'build':
-                tr.add(pad([midi(n + 12) for n in tones], bar_s, attack=0.3, release=0.4, cutoff=2400), t0, 0.0, 0.035)
-                if i == 6:
-                    tr.add(riser(2 * bar_s - 0.1), t0, 0.0, 0.05)
-            if name in ('verse', 'climax'):
-                up = 12 if name == 'climax' else 0
-                for beat, note, d in tune[i]:
-                    tr.add(lead(midi(note), d * b * 0.9, bright=0.75), t0 + beat * b, 0.1, 0.28)
-                    tr.add(music_box(midi(note + up), d * b * 0.5, bright=1.0), t0 + beat * b, -0.15, 0.16 if up else 0.1)
+            r = GROOT[ch]
+            # rolling celesta arpeggio, up and back down over two octaves
+            arp = [tones[0], tones[1], tones[2], tones[0] + 12, tones[1] + 12, tones[0] + 12, tones[2], tones[1]]
+            for k, note in enumerate(arp):
+                g = 0.13 if k == 0 else 0.09
+                tr.add(music_box(midi(note + 12), b * 0.4, bright=0.6), t0 + k * b / 2, -0.45 if k % 2 else 0.45, g)
+            # ghost choir and a breathing low pulse twice a bar
+            tr.add(choir([midi(n) for n in tones], bar_s, attack=1.0, release=1.2), t0, 0.0, 0.02)
+            for half in (0, 2):
+                tr.add(breath_pulse(midi(r - 12 if r > 47 else r), 2 * b), t0 + half * b, 0.0, 0.16)
+            if i % 4 == 0:
+                tr.add(bell(midi(r - 12 if r > 47 else r)), t0, -0.2, 0.16)
+            if i == len(chords) - 1:  # harp glissando into the next section
+                run = [n + 12 * o for o in (0, 1) for n in HARMONIC_MINOR]
+                for k, note in enumerate(run):
+                    tr.add(pluck(midi(note), 0.5, bright=0.6), t0 + 3 * b + k * (b / len(run)), -0.3 + k * 0.04, 0.08)
+            if name in tunes:
+                for beat, note, d in tunes[name][i]:
+                    line.append((i * beats + beat, note, d))
             bar += 1
-    reverb(tr, 1.2, 0.14)
+        if line:
+            voice = theremin(line, b, len(chords) * bar_s + 0.5)
+            tr.add(voice, sec_start, 0.1, 0.2)
+            # a ghost of the tune an octave up on music box in the bridge
+            if name == 'bridge':
+                for beat, note, d in line:
+                    tr.add(music_box(midi(note + 12), d * b * 0.5, bright=0.7), sec_start + beat * b, -0.25, 0.06)
+    reverb(tr, 3.6, 0.42, cutoff=3000)
     master(tr, 'muzik_oyun')
 
 
