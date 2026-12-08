@@ -9,7 +9,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AppState, type GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn, Chip } from '../components/ui';
-import { holdMusic, play, setMusic } from '../sound';
+import { HINT_RANGE } from '../net/protocol';
+import { duckMusic, holdMusic, play, setMusic } from '../sound';
 import { setStore, useStore } from '../store';
 import { C, F } from '../theme';
 import { golgeOf, isBlackout, playerOf, step, timeLeft } from './engine';
@@ -47,6 +48,9 @@ type Props = {
   /** Replaces the default "leave the round" action of the pause menu. */
   onQuit?: () => void;
 };
+
+/** Heartbeat range: the same distance within which the server shares the hidden shadow's position online. */
+const HEART_RANGE = HINT_RANGE;
 
 export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, onQuit }: Props) => {
   const { width, height } = useWindowDimensions();
@@ -92,13 +96,8 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
         Haptics.notificationAsync(
           e.actorId === me.id ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Warning,
         ).catch(() => {});
-        if (e.actorId === me.id) {
-          // you were caught: a scare, then the dread loop until the round ends
-          play('dehset');
-          setMusic('yakalandi', 300);
-        } else {
-          play('yakalandi', 0.5);
-        }
+        // a short scare for every catch; full volume when it is you
+        play('dehset', e.actorId === me.id ? 1 : 0.6);
       }
       if (e.type === 'blackout') {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
@@ -117,16 +116,18 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
       const d = dist(me.x, me.y, newest.x, newest.y);
       if (me.role !== 'golge' && d < 320) play('adim', 0.25 + 0.75 * (1 - d / 320));
     }
-    if (g && me.role === 'kacak') {
-      const d = dist(me.x, me.y, g.x, g.y);
-      if (d < 240) {
-        beat.current -= dt;
-        if (beat.current <= 0) {
-          beat.current = 0.32 + (d / 240) * 0.9;
-          Haptics.impactAsync(d < 120 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-          play('kalp', 0.35 + 0.65 * (1 - d / 240));
-        }
+    // heartbeat: starts slow as the shadow comes within range and races when it is close
+    const near = g && me.role === 'kacak' ? Math.max(0, 1 - dist(me.x, me.y, g.x, g.y) / HEART_RANGE) : 0;
+    duckMusic(near);
+    if (near > 0) {
+      beat.current -= dt;
+      if (beat.current <= 0) {
+        beat.current = 0.33 + (1 - near) * 0.85;
+        Haptics.impactAsync(near > 0.5 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        play('kalp', 0.45 + 0.55 * near);
       }
+    } else {
+      beat.current = 0;
     }
     if (s.phase === 'end' && !ended.current) {
       ended.current = true;

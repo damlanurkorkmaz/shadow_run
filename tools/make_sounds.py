@@ -58,12 +58,22 @@ def thump(freq=55, sec=0.18, drop=0.5):
     return np.sin(ph) * env(len(x), 0.003, sec / 3)
 
 
-# heartbeat: lub-dub
+# heartbeat: lub-dub. Phone speakers barely play below ~100 Hz, so the beat gets
+# a body around 90-180 Hz and a soft knock on top; it still feels low on headphones.
+def heart_thump(freq, sec, knock):
+    x = t(sec)
+    f = freq * (1 + 0.35 * np.exp(-x * 28))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    body = (np.sin(ph) + 0.55 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)) * np.exp(-x / 0.07)
+    tap = np.sin(2 * np.pi * 900 * x) * np.exp(-x / 0.006) * knock
+    return (body + tap) * np.clip(x / 0.002, 0, 1)
+
+
 beat = np.zeros(int(SR * 0.6))
-lub = thump(58, 0.2)
-dub = thump(50, 0.2) * 0.7
+lub = heart_thump(92, 0.3, 0.25)
+dub = heart_thump(80, 0.3, 0.15) * 0.75
 beat[: len(lub)] += lub
-o = int(SR * 0.22)
+o = int(SR * 0.2)
 beat[o : o + len(dub)] += dub
 save('kalp', beat, 0.95)
 
@@ -88,15 +98,7 @@ def click(pitch):
 save('fener_ac', click(2200), 0.6)
 save('fener_kapa', click(1300), 0.5)
 
-# caught: falling whoosh and a low hit
-x = t(0.9)
-f = 700 * np.exp(-x * 3.2) + 90
-sweep = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(len(x), 0.01, 0.4)
-noise = lowpass(rng.standard_normal(len(x)), 1200) * env(len(x), 0.02, 0.3) * 2
-hit = np.zeros(len(x))
-th = thump(45, 0.4, 1.2)
-hit[int(SR * 0.35) : int(SR * 0.35) + len(th)] += th * 1.4
-save('yakalandi', sweep + noise + hit, 0.9)
+# caught: see scare_sting() in tools/make_music.py
 
 # blackout: deep boom with a sucked-in swell before it
 x = t(1.6)

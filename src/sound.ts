@@ -6,7 +6,6 @@ const SOURCES = {
   isik: require('../assets/ses/isik.wav'),
   fener_ac: require('../assets/ses/fener_ac.wav'),
   fener_kapa: require('../assets/ses/fener_kapa.wav'),
-  yakalandi: require('../assets/ses/yakalandi.wav'),
   karartma: require('../assets/ses/karartma.wav'),
   atil: require('../assets/ses/atil.wav'),
   adim: require('../assets/ses/adim.wav'),
@@ -72,7 +71,6 @@ export const play = (name: SoundName, volume = 1) => {
 const MUSIC = {
   menu: { source: require('../assets/ses/muzik_menu.m4a'), volume: 0.5 },
   oyun: { source: require('../assets/ses/muzik_oyun.m4a'), volume: 0.4 },
-  yakalandi: { source: require('../assets/ses/muzik_yakalandi.m4a'), volume: 0.6 },
 } as const;
 
 export type MusicName = keyof typeof MUSIC;
@@ -125,11 +123,7 @@ const applyMusic = (fadeMs = 900) => {
   try {
     ensureMode();
     const on = enabled && holds.size === 0 ? wanted : null;
-    if (on) {
-      const p = musicPlayer(on);
-      // the dread loop always starts from its first toll; other tracks resume where they were
-      if (on === 'yakalandi' && !p.playing) p.seekTo(0).catch(() => {});
-    }
+    if (on) musicPlayer(on);
     (Object.keys(MUSIC) as MusicName[]).forEach((name) => {
       if (name === on) fadeTo(name, MUSIC[name].volume, fadeMs);
       else if (musicPlayers.has(name)) fadeTo(name, 0, Math.min(500, fadeMs));
@@ -144,6 +138,21 @@ export const setMusic = (name: MusicName | null, fadeMs?: number) => {
   if (name === wanted) return;
   wanted = name;
   applyMusic(fadeMs);
+};
+
+/** Lowers the playing track while the shadow is close (0 = normal, 1 = quietest) so the heartbeat comes through. */
+export const duckMusic = (amount: number) => {
+  if (!wanted || holds.size > 0 || !enabled || fades.has(wanted)) return;
+  const p = musicPlayers.get(wanted);
+  if (!p) return;
+  const v = MUSIC[wanted].volume * (1 - 0.55 * Math.max(0, Math.min(1, amount)));
+  if (Math.abs(p.volume - v) > 0.01) {
+    try {
+      p.volume = v;
+    } catch {
+      // player gone
+    }
+  }
 };
 
 /** Silences the music for a reason until that same reason releases it. */

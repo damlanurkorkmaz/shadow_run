@@ -3,8 +3,7 @@
     python3 tools/make_music.py
 
 assets/ses/muzik_menu.m4a  : "Eski Köşk Ninnisi"  – 3/4 müzik kutusu valsi, sıcak ve gizemli
-assets/ses/muzik_yakalandi.m4a: "Yakalandın" – yakalanınca çalan dehşet döngüsü
-assets/ses/dehset.wav      : yakalanma anındaki korku vurgusu
+assets/ses/dehset.wav      : biri yakalandığı an çalan kısa korku vurgusu
 assets/ses/muzik_oyun.m4a  : "Gölge Peşinde"      – mistik kovalamaca: çelesta arpejleri, hayalet koro, theremin
 
 Her parça kesintisiz döner: notalar dairesel bir tampona yazılır, sona taşan
@@ -284,7 +283,7 @@ HARMONIC_MINOR = [62, 64, 65, 67, 69, 70, 73]
 
 def game():
     """Mystic chase in D harmonic minor: rolling celesta, ghost choir, theremin tune, no drums."""
-    bpm, beats = 112, 4
+    bpm, beats = 124, 4
     b = 60 / bpm
     intro = ['Dm', 'Bb', 'Eb', 'A'] * 2
     verse = ['Dm', 'Bb', 'Eb', 'A'] * 2
@@ -360,69 +359,9 @@ def game():
     master(tr, 'muzik_oyun')
 
 
-# ================= caught: "Yakalandın" =================
-
-def warped_box(notes, b, total_sec):
-    """Out-of-tune music box with tape wobble: the lullaby gone wrong."""
-    out = np.zeros(int(total_sec * SR))
-    for beat, note, d in notes:
-        sig = music_box(midi(note), d * b, bright=0.8)
-        x = np.arange(len(sig)) / SR
-        wob = 1 + 0.018 * np.sin(2 * np.pi * 0.7 * x + rng.uniform(0, 6)) - 0.012 * x  # sags as it rings
-        idx = np.clip(np.cumsum(wob), 0, len(sig) - 1)
-        sig = np.interp(idx, np.arange(len(sig)), sig)
-        s0 = int(beat * b * SR)
-        e = min(len(out), s0 + len(sig))
-        out[s0:e] += sig[: e - s0]
-    return out
-
-
-def heartbeat():
-    x = tt(0.6)
-    def thump(at, f, g):
-        y = np.zeros_like(x)
-        m = x >= at
-        xx = x[m] - at
-        y[m] = g * np.sin(2 * np.pi * f * (1 + 0.4 * np.exp(-xx * 30)) * xx) * np.exp(-xx / 0.09)
-        return y
-    return thump(0, 85, 1.0) + thump(0.22, 78, 0.7)
-
-
-def caught():
-    """Dread loop: dissonant drone, warped lullaby, irregular heartbeat, bell tolls."""
-    b = 1.0  # 60 BPM, loose
-    total = 32.0
-    tr = Track(total)
-    # dissonant drone: D, Eb, Ab (tritone) – slow swells, overlapping across the loop
-    for k, start in enumerate(np.arange(0, total, 8.0)):
-        tr.add(choir([midi(50), midi(51), midi(56)], 8.5, attack=3.0, release=3.0), start, -0.2 + 0.4 * (k % 2), 0.035)
-        tr.add(pad([midi(38 + 12), midi(39 + 12)], 8.0, attack=2.5, release=2.5, cutoff=600), start, 0.0, 0.05)
-    # glassy beating high cluster, very soft
-    for start in (4.0, 20.0):
-        x = tt(10.0)
-        glass = (np.sin(2 * np.pi * 1175 * x) + np.sin(2 * np.pi * 1245 * x)) * np.sin(np.pi * x / 10.0) ** 2
-        tr.add(glass, start, 0.5 if start < 10 else -0.5, 0.012)
-    # the lullaby, slow and sagging
-    lull = [(0, 81, 2), (2, 80, 2), (4, 77, 2), (6, 76, 3), (10, 74, 2), (12, 73, 2), (14, 70, 4),
-            (18, 81, 2), (20, 82, 1), (21, 81, 1), (22, 77, 3), (26, 75, 2), (28, 74, 3.5)]
-    tr.add(warped_box(lull, b, total), 0.5, 0.2, 0.33)
-    # irregular heartbeat, getting closer together
-    t = 1.5
-    gap = 2.6
-    while t < total - 0.5:
-        tr.add(heartbeat(), t, 0.0, 0.5)
-        t += gap
-        gap = max(1.1, gap * 0.9)
-    for start in (0.0, 16.0):
-        tr.add(bell(midi(38 + 12), 6.0), start, -0.3, 0.2)
-        tr.add(bell(midi(44 + 12), 6.0), start + 0.03, 0.3, 0.08)  # tritone overtone
-    reverb(tr, 4.5, 0.5, cutoff=2600)
-    master(tr, 'muzik_yakalandi', peak=0.8)
-
-
 def scare_sting():
-    """One-shot when you are caught: cluster stab, a falling shriek and a low boom (mono SFX)."""
-    sec = 2.2
+    """Instant scare when someone is caught: a sharp cluster stab, a short falling shriek, a low hit (~1 s, mono)."""
+    sec = 1.1
     x = tt(sec)
     stab_ = np.zeros_like(x)
     for n in (50, 51, 56, 57, 62, 63, 68):
@@ -430,13 +369,14 @@ def scare_sting():
             f = midi(n) * 2 ** (cents / 1200)
             for k in range(1, 7):
                 stab_ += np.sin(2 * np.pi * f * k * x) / k
-    stab_ *= np.clip(x / 0.004, 0, 1) * np.exp(-x / 0.45)
-    f = 1100 * (120 / 1100) ** np.clip(x / 1.4, 0, 1)
-    shriek = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.03 * np.sin(2 * np.pi * 9 * x))) / SR) * np.exp(-x / 0.6) * np.clip(x / 0.02, 0, 1)
-    bf = 60 * (1 + 1.5 * np.exp(-x * 12))
-    boom = np.sin(2 * np.pi * np.cumsum(bf) / SR) * np.exp(-x / 0.5)
-    y = stab_ * 0.06 + shriek * 0.5 + boom * 0.9
-    y = sosfilt(butter(2, 60, 'high', fs=SR, output='sos'), y)
+    stab_ *= np.clip(x / 0.003, 0, 1) * np.exp(-x / 0.22)
+    f = 1200 * (160 / 1200) ** np.clip(x / 0.6, 0, 1)
+    shriek = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.03 * np.sin(2 * np.pi * 11 * x))) / SR) * np.exp(-x / 0.25) * np.clip(x / 0.01, 0, 1)
+    bf = 90 * (1 + 1.5 * np.exp(-x * 14))
+    hit = np.sin(2 * np.pi * np.cumsum(bf) / SR) * np.exp(-x / 0.18)
+    y = stab_ * 0.07 + shriek * 0.5 + hit * 0.8
+    y *= np.where(x > sec - 0.15, (sec - x) / 0.15, 1.0)  # clean tail
+    y = sosfilt(butter(2, 70, 'high', fs=SR, output='sos'), y)
     y = np.tanh(y / np.max(np.abs(y)) * 1.3)
     y = y / np.max(np.abs(y)) * 0.9
     with wave.open(os.path.join(OUT, 'dehset.wav'), 'wb') as w:
@@ -447,9 +387,7 @@ def scare_sting():
     print('dehset', f'{sec:.1f}s')
 
 
-
 if __name__ == '__main__':
     menu()
     game()
-    caught()
     scare_sting()
