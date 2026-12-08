@@ -3,11 +3,11 @@
     python3 tools/make_music.py
 
 assets/ses/muzik_menu.m4a  : "Eski Köşk Ninnisi"  – 3/4 müzik kutusu valsi, sıcak ve gizemli
-assets/ses/muzik_oyun.m4a  : "Gölge Peşinde"      – 4/4 muzip, swingli parmak ucu kovalamacası
+assets/ses/muzik_oyun.m4a  : "Gölge Peşinde"      – 4/4, 150 BPM adrenalinli kovalamaca
 
 Her parça kesintisiz döner: notalar dairesel bir tampona yazılır, sona taşan
 kuyruklar (yankı dahil) başa eklenir, bu yüzden döngü noktasında tık olmaz.
-ffmpeg gerekir. Telefon hoparlörü için 70 Hz altı kesilir, beyaz gürültü kullanılmaz.
+ffmpeg gerekir. Telefon hoparlörü için 70 Hz altı kesilir; sürekli gürültü katmanı yoktur.
 """
 import os
 import subprocess
@@ -206,92 +206,148 @@ def menu():
 
 # ================= game: "Gölge Peşinde" =================
 
-def marimba(f, bright=1.0):
-    """Short wooden mallet: tuned 4th and 10th partials, quick decay."""
-    x = tt(0.9)
-    out = np.sin(2 * np.pi * f * x) * np.exp(-x / 0.28)
-    for ratio, amp, tau in ((4.0, 0.22 * bright, 0.06), (9.9, 0.06 * bright, 0.02)):
-        if f * ratio < SR / 2.2:
-            out += amp * np.sin(2 * np.pi * f * ratio * x) * np.exp(-x / tau)
-    return out * np.clip(x / 0.0015, 0, 1)
+def lead(f, dur, bright=1.0):
+    """Bright plucked lead: saw-ish harmonics, fast decay, cuts through the mix."""
+    length = dur + 0.4
+    x = tt(length)
+    out = np.zeros_like(x)
+    for k in range(1, 12):
+        if f * k > SR / 2.2:
+            break
+        out += (bright ** (k - 1)) / k * np.sin(2 * np.pi * f * k * x) * np.exp(-x * (3 + 1.2 * k))
+    sustain = 0.35 * np.sin(2 * np.pi * f * x) * np.exp(-x / 0.5)  # a little body under the pluck
+    out = out + sustain
+    out *= np.clip(x / 0.002, 0, 1) * np.where(x > dur, np.exp(-(x - dur) / 0.06), 1.0)
+    return out
 
 
-def boing(f0=330, f1=880, sec=0.35):
-    """Cartoon 'boing': a wobbly upward slide."""
+def stab(freqs, sec=0.22):
+    """Short brassy chord hit."""
+    x = tt(sec + 0.2)
+    out = np.zeros_like(x)
+    for f in freqs:
+        for cents in (-8, 8):
+            fc = f * 2 ** (cents / 1200)
+            for k in range(1, 9):
+                if fc * k > SR / 2.2:
+                    break
+                out += np.sin(2 * np.pi * fc * k * x) / k
+    out *= np.clip(x / 0.01, 0, 1) * np.where(x > sec, np.exp(-(x - sec) / 0.05), np.exp(-x / 0.4))
+    return sosfilt(butter(2, 2400, 'low', fs=SR, output='sos'), out)
+
+
+def kick():
+    x = tt(0.35)
+    f = 70 * (1 + 2.2 * np.exp(-x * 40))
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x / 0.11)
+    click = np.sin(2 * np.pi * 3000 * x) * np.exp(-x / 0.002) * 0.3
+    return body + click
+
+
+def snare():
+    """Tight snare: tonal body + a very short band of noise (no lingering hiss)."""
+    x = tt(0.2)
+    body = np.sin(2 * np.pi * 190 * x) * np.exp(-x / 0.05)
+    burst = rng.standard_normal(len(x)) * np.exp(-x / 0.035)
+    burst = sosfilt(butter(2, [1500, 5000], 'band', fs=SR, output='sos'), burst)
+    return body * 0.6 + burst * 1.4
+
+
+def hat(open_=False):
+    """Metallic tick from inharmonic sines (no noise)."""
+    x = tt(0.12 if open_ else 0.05)
+    out = sum(np.sin(2 * np.pi * f * x) for f in (5200, 6930, 8100, 9540) if f < SR / 2.2)
+    return out * np.exp(-x / (0.04 if open_ else 0.012))
+
+
+def tom(f0):
+    x = tt(0.3)
+    f = f0 * (1 + 0.5 * np.exp(-x * 20))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-x / 0.12)
+
+
+def riser(sec, f0=200, f1=1400):
     x = tt(sec)
-    f = f0 * (f1 / f0) ** (x / sec) * (1 + 0.04 * np.sin(2 * np.pi * 14 * x))
-    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.clip(x / 0.01, 0, 1) * np.exp(-x / (sec / 2.5))
+    f = f0 * (f1 / f0) ** (x / sec)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    out = sum(np.sin(ph * k) / k for k in range(1, 6))
+    return out * (x / sec) ** 2
 
 
-GCH = {'C': (60, 64, 67), 'F': (60, 65, 69), 'D7': (62, 66, 72), 'G7': (59, 62, 65), 'F#o': (60, 63, 66), 'A7': (61, 64, 67)}
-GROOT = {'C': 36, 'F': 41, 'D7': 38, 'G7': 43, 'F#o': 42, 'A7': 45}
+GCH = {'Dm': (62, 65, 69), 'Bb': (62, 65, 70), 'C': (60, 64, 67), 'A': (61, 64, 69), 'Gm': (62, 67, 70)}
+GROOT = {'Dm': 38, 'Bb': 34, 'C': 36, 'A': 45, 'Gm': 43}
 
 
 def game():
-    """Mischievous tiptoe in C: swung oom-pah, grace notes, chromatic slides."""
-    bpm, beats, swing = 122, 4, 0.62
+    """Adrenaline chase in D minor: galloping bass, 16th strings, drums, a build and a climax."""
+    bpm, beats = 150, 4
     b = 60 / bpm
-
-    def at(beat):  # swing the off-beat eighths
-        whole = np.floor(beat)
-        frac = beat - whole
-        return (whole + (swing if abs(frac - 0.5) < 1e-6 else frac)) * b
-
-    bars = ['C', 'C', 'F', 'C', 'C', 'C', 'D7', 'G7', 'F', 'F#o', 'C', 'A7', 'D7', 'G7', 'C', 'G7']
-    # (beat, note, length, grace): grace adds a quick slide-in from a semitone below
-    melody = [
-        [(0, 79, .5, 0), (.5, 76, .5, 0), (1, 72, .5, 0), (2, 76, .5, 1), (2.5, 79, .5, 0), (3, 84, .5, 0)],
-        [(0, 82, .5, 0), (.5, 81, .5, 0), (1, 79, 1, 0), (3, 76, .5, 0)],
-        [(0, 77, .5, 0), (.5, 81, .5, 0), (1, 84, .5, 0), (1.5, 81, .5, 0), (2, 81, 1, 1), (3, 77, .5, 0)],
-        [(0, 76, .5, 0), (.5, 79, .5, 0), (1, 72, 1, 0), (2.5, 67, .5, 0), (3, 71, .5, 0)],
-        [(0, 79, .5, 0), (.5, 76, .5, 0), (1, 72, .5, 0), (2, 76, .5, 1), (2.5, 79, .5, 0), (3, 84, .5, 0)],
-        [(0, 84, .5, 0), (.5, 83, .5, 0), (1, 82, .5, 0), (1.5, 81, .5, 0), (2, 79, 1, 0)],
-        [(0, 78, .5, 0), (.5, 81, .5, 0), (1, 84, .5, 0), (1.5, 81, .5, 0), (2, 78, .5, 0), (2.5, 74, .5, 0)],
-        [(0, 79, .5, 0), (1, 77, .5, 0), (1.5, 74, .5, 0), (2, 71, .5, 0), (3, 67, .5, 0)],
-        [(0, 77, .5, 0), (.5, 77, .5, 0), (1, 81, 1, 0), (2, 84, .5, 0), (3, 81, .5, 0)],
-        [(0, 78, .5, 0), (.5, 81, .5, 0), (1, 84, .5, 0), (1.5, 87, .5, 0), (2, 84, 1, 0)],
-        [(0, 79, .5, 0), (.5, 76, .5, 0), (1, 72, .5, 0), (1.5, 76, .5, 0), (2, 79, 1, 0), (3, 79, .5, 1)],
-        [(0, 81, .5, 0), (.5, 85, .5, 0), (1, 88, .5, 0), (1.5, 85, .5, 0), (2, 81, .5, 0), (2.5, 79, .5, 0), (3, 76, .5, 0)],
-        [(0, 78, .5, 0), (.5, 74, .5, 0), (1, 78, .5, 0), (1.5, 81, .5, 0), (2, 84, 1, 0), (3, 83, .5, 0)],
-        [(0, 82, .5, 0), (.5, 81, .5, 0), (1, 79, .5, 0), (1.5, 77, .5, 0), (2, 74, .5, 0), (2.5, 71, .5, 0), (3, 74, .5, 0)],
-        [(0, 72, .5, 0), (1, 76, .5, 1), (2, 79, .5, 0), (3, 84, .5, 0)],
-        [(0, 79, .5, 0), (.5, 78, .5, 0), (1, 77, .5, 0), (1.5, 76, .5, 0), (2, 75, .5, 0), (2.5, 74, .5, 0), (3, 71, .5, 0)],
+    s16 = b / 4
+    intro = ['Dm', 'Bb', 'C', 'A'] * 2
+    verse = ['Dm', 'Bb', 'C', 'A'] * 2
+    build = ['Gm', 'Gm', 'Bb', 'Bb', 'A', 'A', 'A', 'A']
+    climax = ['Dm', 'Bb', 'C', 'A'] * 2
+    sections = [('intro', intro), ('verse', verse), ('build', build), ('climax', climax)]
+    tune = [
+        [(0, 74, .5), (.5, 77, .5), (1, 81, .75), (1.75, 79, .25), (2, 77, .5), (2.5, 76, .5), (3, 77, 1)],
+        [(0, 74, .5), (.5, 77, .5), (1, 82, 1), (2, 81, .5), (2.5, 79, .5), (3, 77, .5), (3.5, 74, .5)],
+        [(0, 76, .5), (.5, 79, .5), (1, 84, .75), (1.75, 82, .25), (2, 81, .5), (2.5, 79, .5), (3, 76, 1)],
+        [(0, 73, .5), (.5, 76, .5), (1, 81, 1), (2, 80, .5), (2.5, 81, .5), (3, 85, 1)],
+        [(0, 74, .5), (.5, 77, .5), (1, 81, .75), (1.75, 79, .25), (2, 77, .5), (2.5, 76, .5), (3, 77, 1)],
+        [(0, 86, .5), (.5, 84, .5), (1, 82, .5), (1.5, 81, .5), (2, 82, 1), (3, 77, 1)],
+        [(0, 79, .5), (.5, 81, .5), (1, 84, .5), (1.5, 86, .5), (2, 88, 1), (3, 84, 1)],
+        [(0, 85, 1.5), (1.5, 81, .5), (2, 85, .5), (2.5, 88, .5), (3, 81, 1)],
     ]
-    # pass 0: oom-pah + ticks, the tune only hinted on pizzicato
-    # pass 1: the tune on marimba; pass 2: music box with marimba an octave down
-    passes = 3
     bar_s = beats * b
-    tr = Track(len(bars) * bar_s * passes)
-    for p in range(passes):
-        for i, ch in enumerate(bars):
-            t0 = (p * len(bars) + i) * bar_s
+    total = sum(len(c) for _, c in sections)
+    tr = Track(total * bar_s)
+    bar = 0
+    for name, chords in sections:
+        for i, ch in enumerate(chords):
+            t0 = bar * bar_s
             r = GROOT[ch]
-            # oom-pah: bouncy bass on 1 and 3, short chord on 2 and 4
-            tr.add(pluck(midi(r + 12), 0.24, harmonics=12, bright=0.9), t0 + at(0), -0.2, 0.55)
-            tr.add(pluck(midi(r + 19), 0.2, harmonics=12, bright=0.9), t0 + at(2), -0.2, 0.45)
-            for beat in (1, 3):
-                for k, note in enumerate(GCH[ch]):
-                    tr.add(pluck(midi(note), 0.12, bright=0.7), t0 + at(beat) + k * 0.006, 0.3 - 0.15 * k, 0.12)
-            # tick-tock woodblocks, swung
-            for e in range(8):
-                tr.add(woodblock(2100 if e % 2 == 0 else 1600), t0 + at(e / 2), 0.4 if e % 2 else -0.4, 0.05 if e % 2 == 0 else 0.04)
-            tr.add(soft_drum(), t0 + at(0), 0.0, 0.22)
-            if i % 8 == 7 and p > 0:
-                tr.add(boing(300, 900), t0 + at(3.5), 0.3, 0.16)
-            for beat, note, d, grace in melody[i]:
-                t = t0 + at(beat)
-                if p == 0:
-                    if beat == int(beat):  # only the on-beat notes, as a sneaky hint
-                        tr.add(pluck(midi(note - 12), 0.18, bright=0.8), t, 0.2, 0.22)
-                    continue
-                if grace:
-                    tr.add(marimba(midi(note - 1), 0.7), t - 0.055, 0.15, 0.22)
-                if p == 1:
-                    tr.add(marimba(midi(note)), t, 0.15, 0.48)
-                else:
-                    tr.add(music_box(midi(note), d * b * 0.6, bright=1.0), t, 0.25, 0.3)
-                    tr.add(marimba(midi(note - 12), 0.8), t, -0.15, 0.3)
-    reverb(tr, 1.4, 0.18)
+            tones = GCH[ch]
+            last = i == len(chords) - 1
+            # galloping bass: da-da-DUM on every beat
+            for beat in range(4):
+                for off, g in ((0, 0.55), (0.5, 0.35), (0.75, 0.35)):
+                    tr.add(pluck(midi(r + 12), 0.12, harmonics=14, bright=0.95), t0 + (beat + off) * b, -0.1, g)
+            # 16th-note string ostinato, climbing in the build
+            lift = 12 if name == 'build' and i >= 4 else 0
+            pattern = [tones[0], tones[2], tones[1], tones[2]]
+            for k in range(16):
+                note = pattern[k % 4] + 12 + lift
+                g = 0.12 if k % 4 == 0 else 0.08
+                if name == 'intro' and bar < 2:
+                    g *= 0.6
+                tr.add(pluck(midi(note), 0.07, bright=0.8), t0 + k * s16, 0.35 if k % 2 else -0.35, g)
+            # drums
+            if not (name == 'intro' and i < 2):
+                for beat in range(4):
+                    tr.add(kick(), t0 + beat * b, 0.0, 0.5 if beat in (0, 2) else 0.3)
+                    if beat in (1, 3):
+                        tr.add(snare(), t0 + beat * b, 0.05, 0.32)
+                for k in range(8):
+                    tr.add(hat(open_=(k % 4 == 3)), t0 + k * b / 2, 0.3, 0.05 if k % 2 else 0.08)
+            if last:  # tom fill into the next section
+                for k, f in enumerate((220, 200, 180, 160, 140, 120, 110, 100)):
+                    tr.add(tom(f), t0 + 2 * b + k * s16, -0.3 + k * 0.08, 0.3)
+            # brassy hits on the downbeat and a syncopated push
+            if name in ('verse', 'climax', 'build'):
+                tr.add(stab([midi(n) for n in tones]), t0, 0.0, 0.07)
+                if i % 2 == 1:
+                    tr.add(stab([midi(n) for n in tones], 0.12), t0 + 2.5 * b, 0.0, 0.06)
+            if name == 'build':
+                tr.add(pad([midi(n + 12) for n in tones], bar_s, attack=0.3, release=0.4, cutoff=2400), t0, 0.0, 0.035)
+                if i == 6:
+                    tr.add(riser(2 * bar_s - 0.1), t0, 0.0, 0.05)
+            if name in ('verse', 'climax'):
+                up = 12 if name == 'climax' else 0
+                for beat, note, d in tune[i]:
+                    tr.add(lead(midi(note), d * b * 0.9, bright=0.75), t0 + beat * b, 0.1, 0.28)
+                    tr.add(music_box(midi(note + up), d * b * 0.5, bright=1.0), t0 + beat * b, -0.15, 0.16 if up else 0.1)
+            bar += 1
+    reverb(tr, 1.2, 0.14)
     master(tr, 'muzik_oyun')
 
 
