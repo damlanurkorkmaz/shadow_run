@@ -3,7 +3,7 @@
     python3 tools/make_music.py
 
 assets/ses/muzik_menu.m4a  : "Eski Köşk Ninnisi"  – 3/4 müzik kutusu valsi, sıcak ve gizemli
-assets/ses/muzik_oyun.m4a  : "Gölge Peşinde"      – 4/4 sinsi pizzicato kovalamaca
+assets/ses/muzik_oyun.m4a  : "Gölge Peşinde"      – 4/4 muzip, swingli parmak ucu kovalamacası
 
 Her parça kesintisiz döner: notalar dairesel bir tampona yazılır, sona taşan
 kuyruklar (yankı dahil) başa eklenir, bu yüzden döngü noktasında tık olmaz.
@@ -206,61 +206,92 @@ def menu():
 
 # ================= game: "Gölge Peşinde" =================
 
+def marimba(f, bright=1.0):
+    """Short wooden mallet: tuned 4th and 10th partials, quick decay."""
+    x = tt(0.9)
+    out = np.sin(2 * np.pi * f * x) * np.exp(-x / 0.28)
+    for ratio, amp, tau in ((4.0, 0.22 * bright, 0.06), (9.9, 0.06 * bright, 0.02)):
+        if f * ratio < SR / 2.2:
+            out += amp * np.sin(2 * np.pi * f * ratio * x) * np.exp(-x / tau)
+    return out * np.clip(x / 0.0015, 0, 1)
+
+
+def boing(f0=330, f1=880, sec=0.35):
+    """Cartoon 'boing': a wobbly upward slide."""
+    x = tt(sec)
+    f = f0 * (f1 / f0) ** (x / sec) * (1 + 0.04 * np.sin(2 * np.pi * 14 * x))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.clip(x / 0.01, 0, 1) * np.exp(-x / (sec / 2.5))
+
+
+GCH = {'C': (60, 64, 67), 'F': (60, 65, 69), 'D7': (62, 66, 72), 'G7': (59, 62, 65), 'F#o': (60, 63, 66), 'A7': (61, 64, 67)}
+GROOT = {'C': 36, 'F': 41, 'D7': 38, 'G7': 43, 'F#o': 42, 'A7': 45}
+
+
 def game():
-    bpm, beats = 108, 4
+    """Mischievous tiptoe in C: swung oom-pah, grace notes, chromatic slides."""
+    bpm, beats, swing = 122, 4, 0.62
     b = 60 / bpm
-    bars = ['Dm', 'Dm', 'Bb', 'A', 'Dm', 'Dm', 'Gm', 'A', 'Bb', 'Bb', 'Gm', 'A', 'Dm', 'Bb', 'A', 'A']
+
+    def at(beat):  # swing the off-beat eighths
+        whole = np.floor(beat)
+        frac = beat - whole
+        return (whole + (swing if abs(frac - 0.5) < 1e-6 else frac)) * b
+
+    bars = ['C', 'C', 'F', 'C', 'C', 'C', 'D7', 'G7', 'F', 'F#o', 'C', 'A7', 'D7', 'G7', 'C', 'G7']
+    # (beat, note, length, grace): grace adds a quick slide-in from a semitone below
     melody = [
-        [(0, 74, .5), (.5, 77, .5), (1, 81, .5), (2, 80, .5), (2.5, 81, .5)],
-        [(0, 84, .5), (1, 81, .5), (1.5, 77, .5), (2, 74, 1)],
-        [(0, 82, .75), (1, 81, .5), (1.5, 79, .5), (2, 77, 1), (3, 74, .5)],
-        [(0, 76, .5), (.5, 73, .5), (1, 76, .5), (2, 81, 1.5)],
-        [(0, 74, .5), (.5, 77, .5), (1, 81, .5), (2, 80, .5), (2.5, 81, .5)],
-        [(0, 86, .5), (.5, 84, .5), (1, 81, .5), (1.5, 77, .5), (2, 74, 1.5)],
-        [(0, 79, .5), (.5, 82, .5), (1, 86, 1), (2, 84, .5), (2.5, 82, .5), (3, 81, .5)],
-        [(0, 79, .5), (.5, 76, .5), (1, 73, 1), (2, 69, 1.5)],
-        [(0, 77, .5), (.5, 74, .5), (1, 70, .5), (2, 77, .5), (2.5, 81, .5), (3, 82, .5)],
-        [(0, 86, 1), (1, 84, .5), (1.5, 82, .5), (2, 81, 1)],
-        [(0, 79, .5), (.5, 82, .5), (1, 79, .5), (1.5, 74, .5), (2, 79, 1), (3, 82, .5)],
-        [(0, 81, 1), (1, 85, 1), (2, 88, 1), (3, 85, .5)],
-        [(0, 86, .5), (.5, 81, .5), (1, 77, .5), (1.5, 74, .5), (2, 86, .5), (2.5, 81, .5), (3, 77, .5)],
-        [(0, 82, .5), (.5, 77, .5), (1, 74, .5), (1.5, 70, .5), (2, 82, 1)],
-        [(0, 81, .5), (.5, 80, .5), (1, 81, .5), (1.5, 85, .5), (2, 88, 1)],
-        [(0, 85, .5), (.5, 81, .5), (1, 76, .5), (1.5, 73, .5), (2, 69, 1), (3, 73, .5)],
+        [(0, 79, .5, 0), (.5, 76, .5, 0), (1, 72, .5, 0), (2, 76, .5, 1), (2.5, 79, .5, 0), (3, 84, .5, 0)],
+        [(0, 82, .5, 0), (.5, 81, .5, 0), (1, 79, 1, 0), (3, 76, .5, 0)],
+        [(0, 77, .5, 0), (.5, 81, .5, 0), (1, 84, .5, 0), (1.5, 81, .5, 0), (2, 81, 1, 1), (3, 77, .5, 0)],
+        [(0, 76, .5, 0), (.5, 79, .5, 0), (1, 72, 1, 0), (2.5, 67, .5, 0), (3, 71, .5, 0)],
+        [(0, 79, .5, 0), (.5, 76, .5, 0), (1, 72, .5, 0), (2, 76, .5, 1), (2.5, 79, .5, 0), (3, 84, .5, 0)],
+        [(0, 84, .5, 0), (.5, 83, .5, 0), (1, 82, .5, 0), (1.5, 81, .5, 0), (2, 79, 1, 0)],
+        [(0, 78, .5, 0), (.5, 81, .5, 0), (1, 84, .5, 0), (1.5, 81, .5, 0), (2, 78, .5, 0), (2.5, 74, .5, 0)],
+        [(0, 79, .5, 0), (1, 77, .5, 0), (1.5, 74, .5, 0), (2, 71, .5, 0), (3, 67, .5, 0)],
+        [(0, 77, .5, 0), (.5, 77, .5, 0), (1, 81, 1, 0), (2, 84, .5, 0), (3, 81, .5, 0)],
+        [(0, 78, .5, 0), (.5, 81, .5, 0), (1, 84, .5, 0), (1.5, 87, .5, 0), (2, 84, 1, 0)],
+        [(0, 79, .5, 0), (.5, 76, .5, 0), (1, 72, .5, 0), (1.5, 76, .5, 0), (2, 79, 1, 0), (3, 79, .5, 1)],
+        [(0, 81, .5, 0), (.5, 85, .5, 0), (1, 88, .5, 0), (1.5, 85, .5, 0), (2, 81, .5, 0), (2.5, 79, .5, 0), (3, 76, .5, 0)],
+        [(0, 78, .5, 0), (.5, 74, .5, 0), (1, 78, .5, 0), (1.5, 81, .5, 0), (2, 84, 1, 0), (3, 83, .5, 0)],
+        [(0, 82, .5, 0), (.5, 81, .5, 0), (1, 79, .5, 0), (1.5, 77, .5, 0), (2, 74, .5, 0), (2.5, 71, .5, 0), (3, 74, .5, 0)],
+        [(0, 72, .5, 0), (1, 76, .5, 1), (2, 79, .5, 0), (3, 84, .5, 0)],
+        [(0, 79, .5, 0), (.5, 78, .5, 0), (1, 77, .5, 0), (1.5, 76, .5, 0), (2, 75, .5, 0), (2.5, 74, .5, 0), (3, 71, .5, 0)],
     ]
-    # pass 0: bass + ticks only (sneaking in); pass 1: melody on pizzicato; pass 2: melody on celesta + strings
+    # pass 0: oom-pah + ticks, the tune only hinted on pizzicato
+    # pass 1: the tune on marimba; pass 2: music box with marimba an octave down
     passes = 3
     bar_s = beats * b
     tr = Track(len(bars) * bar_s * passes)
     for p in range(passes):
         for i, ch in enumerate(bars):
             t0 = (p * len(bars) + i) * bar_s
-            r = ROOT[ch] + 12
-            # tip-toe staccato bass: root, fifth, octave, fifth
-            for beat, note in ((0, r), (1, r + 7), (2, r + 12), (3, r + 7)):
-                tr.add(pluck(midi(note), 0.22, harmonics=12, bright=0.8), t0 + beat * b, -0.2, 0.5)
-            # off-beat pizzicato chord stabs
-            for beat in (1.5, 3.5):
-                for k, note in enumerate(CH[ch]):
-                    tr.add(pluck(midi(note + 12), 0.14, bright=0.6), t0 + beat * b + k * 0.008, 0.35 - 0.2 * k, 0.1)
-            # quiet clock ticks; soft drum on the bar
+            r = GROOT[ch]
+            # oom-pah: bouncy bass on 1 and 3, short chord on 2 and 4
+            tr.add(pluck(midi(r + 12), 0.24, harmonics=12, bright=0.9), t0 + at(0), -0.2, 0.55)
+            tr.add(pluck(midi(r + 19), 0.2, harmonics=12, bright=0.9), t0 + at(2), -0.2, 0.45)
+            for beat in (1, 3):
+                for k, note in enumerate(GCH[ch]):
+                    tr.add(pluck(midi(note), 0.12, bright=0.7), t0 + at(beat) + k * 0.006, 0.3 - 0.15 * k, 0.12)
+            # tick-tock woodblocks, swung
             for e in range(8):
-                tr.add(woodblock(1900 if e % 2 == 0 else 1500), t0 + e * b / 2, 0.45, 0.06 if e % 2 == 0 else 0.035)
-            tr.add(soft_drum(), t0, 0.0, 0.32)
-            if p >= 1 and i % 4 == 3:
-                tr.add(soft_drum(), t0 + 2.5 * b, 0.0, 0.2)
-            if p == 2:
-                tr.add(pad([midi(n + 12) for n in CH[ch]], bar_s, attack=0.6, release=0.8, cutoff=1800), t0, 0.0, 0.03)
-            if p == 0:
-                continue
-            for beat, note, d in melody[i]:
-                at = t0 + beat * b
+                tr.add(woodblock(2100 if e % 2 == 0 else 1600), t0 + at(e / 2), 0.4 if e % 2 else -0.4, 0.05 if e % 2 == 0 else 0.04)
+            tr.add(soft_drum(), t0 + at(0), 0.0, 0.22)
+            if i % 8 == 7 and p > 0:
+                tr.add(boing(300, 900), t0 + at(3.5), 0.3, 0.16)
+            for beat, note, d, grace in melody[i]:
+                t = t0 + at(beat)
+                if p == 0:
+                    if beat == int(beat):  # only the on-beat notes, as a sneaky hint
+                        tr.add(pluck(midi(note - 12), 0.18, bright=0.8), t, 0.2, 0.22)
+                    continue
+                if grace:
+                    tr.add(marimba(midi(note - 1), 0.7), t - 0.055, 0.15, 0.22)
                 if p == 1:
-                    tr.add(pluck(midi(note), 0.3, bright=0.9), at, 0.2, 0.38)
+                    tr.add(marimba(midi(note)), t, 0.15, 0.48)
                 else:
-                    tr.add(music_box(midi(note), d * b, bright=1.0), at, 0.2, 0.36)
-                    tr.add(pluck(midi(note - 12), 0.25, bright=0.6), at, -0.1, 0.12)
-    reverb(tr, 1.8, 0.24)
+                    tr.add(music_box(midi(note), d * b * 0.6, bright=1.0), t, 0.25, 0.3)
+                    tr.add(marimba(midi(note - 12), 0.8), t, -0.15, 0.3)
+    reverb(tr, 1.4, 0.18)
     master(tr, 'muzik_oyun')
 
 
