@@ -105,6 +105,7 @@ assets/             işlenmiş oyun görselleri
 tools/process_assets.py  Higgsfield çıktılarını kırpıp küçülten betik
 tools/make_icons.py      tek kare görselden iOS ve Android ikonlarını üretir
 tools/make_sounds.py     bütün ses efektlerini kodla üretir (assets/ses)
+tools/make_music.py      iki fon müziğini besteler: menü valsi ve oyun kovalamacası (ffmpeg gerekir)
 ```
 
 ### Yeni karakter eklemek

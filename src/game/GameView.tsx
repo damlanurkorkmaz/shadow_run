@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AppState, type GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn, Chip } from '../components/ui';
-import { play, startAmbience, stopAmbience } from '../sound';
+import { holdMusic, play, setMusic } from '../sound';
 import { setStore, useStore } from '../store';
 import { C, F } from '../theme';
 import { golgeOf, isBlackout, playerOf, step, timeLeft } from './engine';
@@ -124,7 +124,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
     }
     if (s.phase === 'end' && !ended.current) {
       ended.current = true;
-      stopAmbience();
+      setMusic(null);
       const won = (s.winner === 'kacak') === (me.role !== 'golge');
       play(won ? 'kazandi' : 'kaybetti');
       onEndRef.current?.(s);
@@ -161,10 +161,11 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    startAmbience();
+    setMusic('oyun');
     return () => {
       cancelAnimationFrame(raf);
-      stopAmbience();
+      holdMusic('mola', false);
+      setMusic('menu');
     };
     // the loop reads everything through refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -224,8 +225,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
     pausedRef.current = p;
     stick.current = null;
     setPaused(p);
-    if (p) stopAmbience();
-    else startAmbience();
+    holdMusic('mola', p);
   };
 
   useEffect(() => {

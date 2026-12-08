@@ -135,19 +135,4 @@ def arp(notes, step_s=0.11, decay=0.35):
 save('kazandi', arp([523, 659, 784, 1046]), 0.7)
 save('kaybetti', arp([440, 349, 294, 220], 0.16, 0.5), 0.7)
 
-# ambience: 8 s seamless low drone with slow air (loops cleanly: whole cycles)
-sec = 8.0
-x = t(sec)
-drone = (
-    np.sin(2 * np.pi * 55 * x)
-    + 0.6 * np.sin(2 * np.pi * 82.5 * x + 0.3 * np.sin(2 * np.pi * 0.25 * x))
-    + 0.3 * np.sin(2 * np.pi * 110.25 * x)
-)
-air = lowpass(rng.standard_normal(len(x)), 300)
-air = air * (0.6 + 0.4 * np.sin(2 * np.pi * x / sec) ** 2)
-mix = drone * 0.5 + air * 4
-fade = int(SR * 0.4)
-# crossfade the tail into the head so the loop has no click
-mix[:fade] = mix[:fade] * np.linspace(0, 1, fade) + mix[-fade:] * np.linspace(1, 0, fade)
-mix = mix[: len(mix) - fade]
-save('ambiyans', mix, 0.45)
+# background music lives in tools/make_music.py

@@ -23,7 +23,6 @@ const POOL: Partial<Record<SoundName, number>> = { adim: 3, isik: 2, tik: 2, kal
 const pools = new Map<SoundName, { players: AudioPlayer[]; next: number }>();
 let enabled = true;
 let modeSet = false;
-let ambience: AudioPlayer | null = null;
 
 const ensureMode = () => {
   if (modeSet) return;
@@ -67,30 +66,89 @@ export const play = (name: SoundName, volume = 1) => {
   }
 };
 
-export const startAmbience = () => {
-  if (!enabled) return;
+/* ---------- background music (tools/make_music.py) ---------- */
+
+const MUSIC = {
+  menu: { source: require('../assets/ses/muzik_menu.m4a'), volume: 0.5 },
+  oyun: { source: require('../assets/ses/muzik_oyun.m4a'), volume: 0.36 },
+} as const;
+
+export type MusicName = keyof typeof MUSIC;
+
+const musicPlayers = new Map<MusicName, AudioPlayer>();
+const fades = new Map<MusicName, ReturnType<typeof setInterval>>();
+let wanted: MusicName | null = null;
+/** Reasons the music is held silent: the pause menu, the app being in the background. */
+const holds = new Set<'mola' | 'arka'>();
+
+const musicPlayer = (name: MusicName) => {
+  let p = musicPlayers.get(name);
+  if (!p) {
+    p = createAudioPlayer(MUSIC[name].source);
+    p.loop = true;
+    p.volume = 0;
+    musicPlayers.set(name, p);
+  }
+  return p;
+};
+
+/** Moves a track's volume to `to` over `ms`, pausing it when it reaches silence. */
+const fadeTo = (name: MusicName, to: number, ms = 600) => {
+  const p = musicPlayers.get(name);
+  if (!p) return;
+  const old = fades.get(name);
+  if (old) clearInterval(old);
+  if (to > 0 && !p.playing) p.play();
+  const from = p.volume;
+  const steps = Math.max(1, Math.round(ms / 40));
+  let i = 0;
+  const id = setInterval(() => {
+    i += 1;
+    try {
+      p.volume = from + ((to - from) * i) / steps;
+      if (i >= steps) {
+        clearInterval(id);
+        fades.delete(name);
+        if (to === 0) p.pause();
+      }
+    } catch {
+      clearInterval(id);
+      fades.delete(name);
+    }
+  }, 40);
+  fades.set(name, id);
+};
+
+const applyMusic = () => {
   try {
     ensureMode();
-    if (!ambience) {
-      ambience = createAudioPlayer(require('../assets/ses/ambiyans.wav'));
-      ambience.loop = true;
-      ambience.volume = 0.55;
-    }
-    ambience.play();
+    const on = enabled && holds.size === 0 ? wanted : null;
+    if (on) musicPlayer(on);
+    (Object.keys(MUSIC) as MusicName[]).forEach((name) => {
+      if (name === on) fadeTo(name, MUSIC[name].volume, 900);
+      else if (musicPlayers.has(name)) fadeTo(name, 0, 500);
+    });
   } catch {
-    ambience = null;
+    // no audio: stay quiet
   }
 };
 
-export const stopAmbience = () => {
-  try {
-    ambience?.pause();
-  } catch {
-    // ignore
-  }
+/** Chooses the background track (null for silence) and cross-fades to it. */
+export const setMusic = (name: MusicName | null) => {
+  if (name === wanted) return;
+  wanted = name;
+  applyMusic();
+};
+
+/** Silences the music for a reason until that same reason releases it. */
+export const holdMusic = (reason: 'mola' | 'arka', hold: boolean) => {
+  if (hold === holds.has(reason)) return;
+  if (hold) holds.add(reason);
+  else holds.delete(reason);
+  applyMusic();
 };
 
 export const setSoundEnabled = (on: boolean) => {
   enabled = on;
-  if (!on) stopAmbience();
+  applyMusic();
 };

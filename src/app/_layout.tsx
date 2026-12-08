@@ -4,9 +4,9 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { loadAccount } from '../account';
-import { preloadSounds } from '../sound';
+import { holdMusic, preloadSounds, setMusic } from '../sound';
 import { loadProfile } from '../store';
 import { C } from '../theme';
 
@@ -21,6 +21,10 @@ export default function RootLayout() {
   useEffect(() => {
     loadProfile().then(loadAccount);
     preloadSounds();
+    setMusic('menu');
+    // iOS stops audio in the background; pick the track up again on return
+    const sub = AppState.addEventListener('change', (st) => holdMusic('arka', st !== 'active'));
+    return () => sub.remove();
   }, []);
 
   if (!loaded) return <View style={{ flex: 1, backgroundColor: C.night }} />;
