@@ -92,7 +92,13 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
         Haptics.notificationAsync(
           e.actorId === me.id ? Haptics.NotificationFeedbackType.Error : Haptics.NotificationFeedbackType.Warning,
         ).catch(() => {});
-        play('yakalandi', e.actorId === me.id ? 1 : 0.5);
+        if (e.actorId === me.id) {
+          // you were caught: a scare, then the dread loop until the round ends
+          play('dehset');
+          setMusic('yakalandi', 300);
+        } else {
+          play('yakalandi', 0.5);
+        }
       }
       if (e.type === 'blackout') {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});

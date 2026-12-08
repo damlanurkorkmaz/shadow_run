@@ -13,6 +13,7 @@ const SOURCES = {
   tik: require('../assets/ses/tik.wav'),
   kazandi: require('../assets/ses/kazandi.wav'),
   kaybetti: require('../assets/ses/kaybetti.wav'),
+  dehset: require('../assets/ses/dehset.wav'),
 } as const;
 
 export type SoundName = keyof typeof SOURCES;
@@ -71,6 +72,7 @@ export const play = (name: SoundName, volume = 1) => {
 const MUSIC = {
   menu: { source: require('../assets/ses/muzik_menu.m4a'), volume: 0.5 },
   oyun: { source: require('../assets/ses/muzik_oyun.m4a'), volume: 0.4 },
+  yakalandi: { source: require('../assets/ses/muzik_yakalandi.m4a'), volume: 0.6 },
 } as const;
 
 export type MusicName = keyof typeof MUSIC;
@@ -119,14 +121,18 @@ const fadeTo = (name: MusicName, to: number, ms = 600) => {
   fades.set(name, id);
 };
 
-const applyMusic = () => {
+const applyMusic = (fadeMs = 900) => {
   try {
     ensureMode();
     const on = enabled && holds.size === 0 ? wanted : null;
-    if (on) musicPlayer(on);
+    if (on) {
+      const p = musicPlayer(on);
+      // the dread loop always starts from its first toll; other tracks resume where they were
+      if (on === 'yakalandi' && !p.playing) p.seekTo(0).catch(() => {});
+    }
     (Object.keys(MUSIC) as MusicName[]).forEach((name) => {
-      if (name === on) fadeTo(name, MUSIC[name].volume, 900);
-      else if (musicPlayers.has(name)) fadeTo(name, 0, 500);
+      if (name === on) fadeTo(name, MUSIC[name].volume, fadeMs);
+      else if (musicPlayers.has(name)) fadeTo(name, 0, Math.min(500, fadeMs));
     });
   } catch {
     // no audio: stay quiet
@@ -134,10 +140,10 @@ const applyMusic = () => {
 };
 
 /** Chooses the background track (null for silence) and cross-fades to it. */
-export const setMusic = (name: MusicName | null) => {
+export const setMusic = (name: MusicName | null, fadeMs?: number) => {
   if (name === wanted) return;
   wanted = name;
-  applyMusic();
+  applyMusic(fadeMs);
 };
 
 /** Silences the music for a reason until that same reason releases it. */
