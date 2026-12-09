@@ -1,63 +1,65 @@
-import { useState } from 'react';
-import { Image, ImageBackground, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { FX_SPRITES, PROP_SPRITES } from '../characters';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { MapId } from '../game/map';
 
-/**
- * A little still life of each map: its floor with three of its props standing on it.
- * `x` is the prop's centre and `h` its height, both as fractions of the box; `aspect` is the
- * sprite's width / height. The box measures itself, so props keep their shape and stay inside.
- */
-type SceneProp = { src: number; x: number; h: number; aspect: number };
-const SCENES: Record<MapId, { floor: number; props: SceneProp[] }> = {
-  kosk: {
-    floor: FX_SPRITES.zemin,
-    props: [
-      { src: PROP_SPRITES.kitaplik, x: 0.22, h: 0.86, aspect: 0.51 },
-      { src: PROP_SPRITES.koltuk, x: 0.55, h: 0.6, aspect: 0.76 },
-      { src: PROP_SPRITES.lamba, x: 0.82, h: 0.8, aspect: 0.43 },
-    ],
-  },
-  sera: {
-    floor: FX_SPRITES.zemin_sera,
-    props: [
-      { src: PROP_SPRITES.palmiye, x: 0.2, h: 0.88, aspect: 0.74 },
-      { src: PROP_SPRITES.cesme, x: 0.56, h: 0.66, aspect: 0.9 },
-      { src: PROP_SPRITES.fener_direk, x: 0.86, h: 0.86, aspect: 0.27 },
-    ],
-  },
-  kutuphane: {
-    floor: FX_SPRITES.zemin_kutuphane,
-    props: [
-      { src: PROP_SPRITES.raf_uzun, x: 0.3, h: 0.42, aspect: 1.8 },
-      { src: PROP_SPRITES.kure, x: 0.7, h: 0.55, aspect: 0.68 },
-      { src: PROP_SPRITES.samdan, x: 0.9, h: 0.84, aspect: 0.41 },
-    ],
-  },
+/** Bird's-eye pictures of each map, made by tools/make_map_previews.py from the real map data. */
+const PREVIEWS: Record<MapId, number> = {
+  kosk: require('../../assets/harita/onizleme/kosk.jpg'),
+  sera: require('../../assets/harita/onizleme/sera.jpg'),
+  kutuphane: require('../../assets/harita/onizleme/kutuphane.jpg'),
 };
+const ASPECT = 960 / 600;
+/** How far past the box the picture reaches, so there is room to drift across it. */
+const ZOOM = 1.35;
+const DRIFT_MS = 14000;
 
-export const MapPreview = ({ id, style }: { id: MapId; style?: StyleProp<ViewStyle> }) => {
-  const scene = SCENES[id];
+/**
+ * A slow fly-over of the map: the overview drifts from one side to the other and back, so
+ * the player sees the whole layout before picking it. Still when the phone asks for less motion.
+ */
+export const MapPreview = ({ id, style, still }: { id: MapId; style?: StyleProp<ViewStyle>; still?: boolean }) => {
   const [box, setBox] = useState({ w: 0, h: 0 });
+  // created once and kept: the drift is driven natively, so it never re-renders
+  const [t] = useState(() => new Animated.Value(0));
+  const [reduce, setReduce] = useState(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then(setReduce)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (still || reduce || box.w === 0) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(t, { toValue: 1, duration: DRIFT_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(t, { toValue: 0, duration: DRIFT_MS, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [still, reduce, box.w, t]);
+
+  // cover the box at ZOOM, then drift across the spare width (and a little of the spare height)
+  const h = Math.max(box.h, box.w / ASPECT) * ZOOM;
+  const w = h * ASPECT;
+  const spareX = Math.max(0, w - box.w);
+  const spareY = Math.max(0, h - box.h);
+  const translateX = t.interpolate({ inputRange: [0, 1], outputRange: [0, -spareX] });
+  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [-spareY * 0.25, -spareY * 0.75] });
+
   return (
-    // measure the outer box: on web the repeating floor image reports its own (natural) size
     <View style={[styles.box, style]} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
-      <ImageBackground source={scene.floor} resizeMode="repeat" style={StyleSheet.absoluteFill} imageStyle={styles.floor} />
-      <View style={styles.shade} />
-      {box.w > 0 &&
-        scene.props.map((p, i) => {
-          const h = p.h * box.h;
-          const w = h * p.aspect;
-          const left = Math.max(0, Math.min(box.w - w, p.x * box.w - w / 2));
-          return <Image key={i} source={p.src} resizeMode="contain" style={[styles.prop, { left, width: w, height: h }]} />;
-        })}
+      {box.w > 0 && (
+        <Animated.View style={{ width: w, height: h, transform: [{ translateX }, { translateY }] }}>
+          <Image source={PREVIEWS[id]} style={{ width: w, height: h }} resizeMode="cover" />
+        </Animated.View>
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   box: { overflow: 'hidden', borderRadius: 16, backgroundColor: '#0d1220' },
-  floor: { opacity: 0.85 },
-  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(5,8,18,0.25)' },
-  prop: { position: 'absolute', bottom: '6%' },
 });

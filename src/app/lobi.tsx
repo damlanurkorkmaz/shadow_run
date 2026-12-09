@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect } from 'react';
-import { Image, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MapCards } from '../components/MapCards';
 import { MapPreview } from '../components/MapPreview';
 import { RadioCard } from '../components/RadioCard';
 import { Btn } from '../components/ui';
 import { charById } from '../characters';
-import { MAP_LIST } from '../game/map';
+import { mapById } from '../game/map';
 import { inviteLink } from '../net/api';
 import { matchFromDraw } from '../net/match';
 import { radio, useRadio } from '../net/radio';
@@ -18,12 +19,14 @@ import { C, F } from '../theme';
 
 export default function Lobby() {
   const voice = useRadio();
+  const [picking, setPicking] = useState(false);
   const insets = useSafeAreaInsets();
   const net = useSession();
   const { profile } = useStore();
   const room = net.room;
   const me = room?.players.find((p) => p.id === profile?.id);
   const isHost = !!me?.host;
+  const map = mapById(room?.map);
   const connected = room?.players.filter((p) => p.connected).length ?? 0;
 
   useEffect(
@@ -67,34 +70,42 @@ export default function Lobby() {
       ]}
     >
       <View style={styles.left}>
-        <View style={styles.codeBox}>
-          <Text style={styles.small}>Oda kodu</Text>
-          <Text style={styles.code} accessibilityLabel={`Oda kodu ${room.code.split('').join(' ')}`}>
-            {room.code}
-          </Text>
+        <View style={styles.codeRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.small}>Oda kodu</Text>
+            <Text style={styles.code} accessibilityLabel={`Oda kodu ${room.code.split('').join(' ')}`}>
+              {room.code}
+            </Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Arkadaşlarını çağır" onPress={share} style={styles.shareBtn}>
+            <Ionicons name="share-social" size={22} color={C.goldInk} />
+          </Pressable>
         </View>
-        <Btn kind="dark" icon="share-social" label="Arkadaşlarını çağır" onPress={share} />
-        <View style={styles.maps} accessibilityRole="radiogroup" accessibilityLabel="Harita">
-          {MAP_LIST.map((m) => {
-            const on = room.map === m.id;
-            return (
-              <Pressable
-                key={m.id}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on, disabled: !isHost }}
-                disabled={!isHost}
-                onPress={() => session.send({ t: 'map', id: m.id })}
-                style={[styles.mapChip, on && styles.mapChipOn]}
-              >
-                <MapPreview id={m.id} style={styles.mapThumb} />
-                <Text style={[styles.mapName, on && { color: C.ink }]} numberOfLines={1}>
-                  {m.name}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={{ flex: 1 }} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Harita: ${map.name}. ${isHost ? 'Değiştirmek için dokun.' : 'Haritayı ev sahibi seçer.'}`}
+          disabled={!isHost}
+          onPress={() => setPicking(true)}
+          style={({ pressed }) => [styles.mapCard, pressed && { transform: [{ scale: 0.98 }] }]}
+        >
+          <MapPreview id={map.id} style={StyleSheet.absoluteFill} />
+          <View style={styles.mapTag}>
+            <Text style={styles.mapTagTxt}>{map.feature}</Text>
+          </View>
+          <View style={styles.mapFoot}>
+            <Text style={styles.mapName} numberOfLines={1}>
+              {map.name}
+            </Text>
+            {isHost ? (
+              <View style={styles.change}>
+                <Ionicons name="swap-horizontal" size={14} color={C.ink} />
+                <Text style={styles.changeTxt}>Değiştir</Text>
+              </View>
+            ) : (
+              <Text style={styles.mapHint}>Ev sahibi seçer</Text>
+            )}
+          </View>
+        </Pressable>
         {isHost ? (
           <Btn
             kind="gold"
@@ -110,12 +121,54 @@ export default function Lobby() {
           kind="ghost"
           icon="exit-outline"
           label="Odadan çık"
+          style={styles.leave}
           onPress={() => {
             session.leaveRoom();
             router.dismissTo('/');
           }}
         />
       </View>
+
+      <Modal
+        visible={picking}
+        transparent
+        animationType="fade"
+        supportedOrientations={['landscape']}
+        onRequestClose={() => setPicking(false)}
+      >
+        <View
+          style={[
+            styles.sheet,
+            {
+              paddingTop: insets.top + 12,
+              paddingBottom: insets.bottom + 14,
+              paddingLeft: insets.left + 18,
+              paddingRight: insets.right + 18,
+            },
+          ]}
+        >
+          <View style={styles.sheetHead}>
+            <Text style={styles.sheetTitle}>Harita seç</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Kapat"
+              onPress={() => setPicking(false)}
+              hitSlop={10}
+              style={styles.close}
+            >
+              <Ionicons name="close" size={24} color={C.ink} />
+            </Pressable>
+          </View>
+          <MapCards
+            selected={room.map}
+            action="check"
+            onPick={(id) => {
+              session.send({ t: 'map', id });
+              setPicking(false);
+            }}
+          />
+        </View>
+      </Modal>
 
       <View style={styles.right}>
         <View style={styles.head}>
@@ -193,20 +246,55 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night, flexDirection: 'row', gap: 18 },
   left: { width: 270, gap: 10 },
   right: { flex: 1, gap: 10 },
-  codeBox: {
-    backgroundColor: C.panel,
-    borderRadius: 22,
-    paddingVertical: 10,
+  codeRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 12,
+    backgroundColor: C.panel,
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingLeft: 16,
+    paddingRight: 10,
   },
+  shareBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },
+  mapCard: { flex: 1, minHeight: 110, borderRadius: 20, overflow: 'hidden', backgroundColor: C.panel, justifyContent: 'flex-end' },
+  mapTag: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    backgroundColor: 'rgba(11,15,26,0.8)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  mapTagTxt: { color: C.gold, fontFamily: F.bold, fontSize: 12 },
+  mapFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(11,15,26,0.78)',
+  },
+  mapName: { flex: 1, color: C.ink, fontFamily: F.display, fontSize: 17 },
+  mapHint: { color: C.muted, fontFamily: F.body, fontSize: 12 },
+  change: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: C.panel2,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    minHeight: 30,
+  },
+  changeTxt: { color: C.ink, fontFamily: F.medium, fontSize: 12 },
+  leave: { minHeight: 46 },
+  sheet: { flex: 1, backgroundColor: 'rgba(5,7,13,0.96)', gap: 12 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  sheetTitle: { flex: 1, color: C.gold, fontFamily: F.logo, fontSize: 30 },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   small: { color: C.muted, fontFamily: F.body, fontSize: 13 },
-  code: {
-    color: C.gold,
-    fontFamily: F.display,
-    fontSize: 50,
-    letterSpacing: 10,
-    marginRight: -10,
-  },
+  code: { color: C.gold, fontFamily: F.display, fontSize: 30, letterSpacing: 6 },
   head: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -237,20 +325,6 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44 },
   name: { color: C.ink, fontFamily: F.medium, fontSize: 15 },
   sub: { color: C.muted, fontFamily: F.body, fontSize: 12 },
-  maps: { flexDirection: 'row', gap: 6 },
-  mapChip: {
-    flex: 1,
-    backgroundColor: C.panel,
-    borderRadius: 14,
-    padding: 5,
-    gap: 4,
-    borderWidth: 2,
-    borderColor: 'transparent',
-    alignItems: 'center',
-  },
-  mapChipOn: { borderColor: C.gold },
-  mapThumb: { alignSelf: 'stretch', height: 40, borderRadius: 10 },
-  mapName: { color: C.muted, fontFamily: F.medium, fontSize: 11 },
   bottom: { flexDirection: 'row', gap: 10 },
   tileTalking: { borderWidth: 2, borderColor: C.gold },
   muteBtn: {
