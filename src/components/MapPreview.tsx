@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { MapId } from '../game/map';
 
-/** A painted scene of each map (tools/process_assets.py makes these from the Higgsfield art). */
+/** A moment from each map, drawn with the game's own art and lighting (tools/make_map_cards.py). */
 const PREVIEWS: Record<MapId, number> = {
   kosk: require('../../assets/harita/kapak/kosk.jpg'),
   sera: require('../../assets/harita/kapak/sera.jpg'),
   kutuphane: require('../../assets/harita/kapak/kutuphane.jpg'),
 };
-const ASPECT = 1024 / 688;
+const ASPECT = 1080 / 800;
 /** A little larger than the box, so the scene can drift gently without showing an edge. */
 const ZOOM = 1.12;
 const DRIFT_MS = 16000;
