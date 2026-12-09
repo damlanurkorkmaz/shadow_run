@@ -20,15 +20,15 @@ import React from 'react';
 import { CHARACTERS, FX_SPRITES, PROP_SPRITES } from '../characters';
 import { golgeOf, golgeVisibleTo, isBlackout, isBreathing } from './engine';
 import { dist } from './geom';
-import type { Prop } from './map';
+import type { MapTheme, Prop } from './map';
 import { TUNING } from './tuning';
 import type { Actor, GameState } from './types';
 
 type Images = {
   chars: Record<string, { idle: SkImage | null; move: SkImage | null; scared: SkImage | null }>;
   props: Record<Prop['kind'], SkImage | null>;
-  floor: SkImage | null;
-  rug: SkImage | null;
+  floors: Record<MapTheme['floor'], SkImage | null>;
+  rugs: Record<MapTheme['rug'], SkImage | null>;
   orb: SkImage | null;
   print: SkImage | null;
   little: SkImage | null;
@@ -55,9 +55,16 @@ export const useGameImages = (): Images => {
       kutu: useImage(PROP_SPRITES.kutu),
       lamba: useImage(PROP_SPRITES.lamba),
       bitki: useImage(PROP_SPRITES.bitki),
+      cesme: useImage(PROP_SPRITES.cesme),
+      bank: useImage(PROP_SPRITES.bank),
+      palmiye: useImage(PROP_SPRITES.palmiye),
+      monstera: useImage(PROP_SPRITES.monstera),
+      raf: useImage(PROP_SPRITES.raf),
+      fener_direk: useImage(PROP_SPRITES.fener_direk),
+      el_arabasi: useImage(PROP_SPRITES.el_arabasi),
     },
-    floor: useImage(FX_SPRITES.zemin),
-    rug: useImage(FX_SPRITES.hali),
+    floors: { zemin: useImage(FX_SPRITES.zemin), zemin_sera: useImage(FX_SPRITES.zemin_sera) },
+    rugs: { hali: useImage(FX_SPRITES.hali), yosun: useImage(FX_SPRITES.yosun) },
     orb: useImage(FX_SPRITES.isik),
     print: useImage(FX_SPRITES.iz),
     little: useImage(FX_SPRITES.kucuk),
@@ -171,7 +178,7 @@ export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
   }
   drawables.sort((x, y) => x.y - y.y);
 
-  const vision = blackout ? 70 : viewerIsGolge ? TUNING.visionGolge : TUNING.visionKacak;
+  const vision = blackout ? 70 : viewerIsGolge ? TUNING.visionGolge * map.vision.golge : TUNING.visionKacak * map.vision.kacak;
   const cut = ['#000000ff', '#000000e6', '#00000000'];
 
   return (
@@ -180,16 +187,17 @@ export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
       <Group transform={[{ translateX: width / 2 - camX * scale }, { translateY: height / 2 - camY * scale }, { scale }]}>
         {/* floor */}
         <Rect x={0} y={0} width={map.w} height={map.h}>
-          <ImageShader image={img.floor} tx="repeat" ty="repeat" fit="none" transform={[{ scale: 0.5 }]} />
+          <ImageShader image={img.floors[map.theme.floor]} tx="repeat" ty="repeat" fit="none" transform={[{ scale: map.theme.floorScale }]} />
         </Rect>
         {map.rugs.map((r) => {
-          const h = r.w / aspect(img.rug);
-          return <Image key={`r${r.x}`} image={img.rug} x={r.x - r.w / 2} y={r.y - h / 2} width={r.w} height={h} />;
+          const rug = img.rugs[map.theme.rug];
+          const h = r.w / aspect(rug);
+          return <Image key={`r${r.x}`} image={rug} x={r.x - r.w / 2} y={r.y - h / 2} width={r.w} height={h} />;
         })}
         {map.walls.map((w, i) => (
           <Group key={`w${i}`}>
-            <Rect x={w.x} y={w.y} width={w.w} height={w.h} color="#1c130d" />
-            <Rect x={w.x} y={w.y} width={w.w} height={Math.min(6, w.h)} color="#3b2a1d" />
+            <Rect x={w.x} y={w.y} width={w.w} height={w.h} color={map.theme.wall} />
+            <Rect x={w.x} y={w.y} width={w.w} height={Math.min(6, w.h)} color={map.theme.wallTop} />
           </Group>
         ))}
         {/* the shadow's footprints: its only tell */}

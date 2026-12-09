@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createGame, step, type Seat } from '../src/game/engine';
+import { MAP_LIST, type GameMap, KIS_BAHCESI, mapById } from '../src/game/map';
 import { EMPTY_INPUT } from '../src/game/types';
 
 const insideWall = (x: number, y: number, r: number, rects: { x: number; y: number; w: number; h: number }[]) =>
@@ -19,8 +20,8 @@ const seats = (playerSide: 'kacak' | 'golge'): Seat[] => [
   { id: 'c', name: 'Selin', side: playerSide === 'golge' ? 'kacak' : 'golge', charId: 'perde', isPlayer: false },
 ];
 
-const run = (seed: number) => {
-  const s = createGame(seats('kacak'), { rand: seeded(seed) });
+const run = (seed: number, map?: GameMap) => {
+  const s = createGame(seats('kacak'), { rand: seeded(seed), map });
   const dt = 1 / 60;
   let maxSteps = 60 * 200;
   while (s.phase === 'play' && maxSteps-- > 0) {
@@ -109,4 +110,34 @@ test('online: every human seat moves by its own input', () => {
   for (let i = 0; i < 30; i++) step(s, { a: { ...EMPTY_INPUT, mx: 1 }, b: { ...EMPTY_INPUT, mx: -1 } }, 1 / 60);
   assert.ok(a.x > ax + 20, 'A sağa gitmeli');
   assert.ok(b.x < bx - 20, 'B sola gitmeli');
+});
+
+test('every map: spawns are clear of walls and props, all inside the map', () => {
+  for (const m of MAP_LIST) {
+    for (const p of [...m.kacakSpawns, m.golgeSpawn]) {
+      assert.ok(p.x > 0 && p.x < m.w && p.y > 0 && p.y < m.h, `${m.name}: başlangıç harita dışında ${p.x},${p.y}`);
+      assert.ok(!insideWall(p.x, p.y, 20, m.colliders), `${m.name}: başlangıç bir engelin içinde ${p.x},${p.y}`);
+    }
+  }
+});
+
+test('Kış Bahçesi: bot rounds end with a winner, never clip, and orbs get collected', () => {
+  const tally = { kacak: 0, golge: 0 };
+  let orbs = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = run(seed, KIS_BAHCESI);
+    assert.equal(s.map.id, 'sera');
+    assert.equal(s.phase, 'end');
+    tally[s.winner!] += 1;
+    orbs += s.collected;
+  }
+  console.log('sera kazananlar', tally, 'ortalama ışık', (orbs / 12).toFixed(1));
+  assert.ok(orbs > 0);
+});
+
+test('map ids: unknown or prototype keys fall back to the old house', () => {
+  assert.equal(mapById('sera').id, 'sera');
+  assert.equal(mapById('__proto__').id, 'kosk');
+  assert.equal(mapById('toString').id, 'kosk');
+  assert.equal(mapById(42).id, 'kosk');
 });

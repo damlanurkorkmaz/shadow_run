@@ -1,4 +1,7 @@
-"""Ham Higgsfield görsellerini oyuna hazırlar: kırpar, küçültür, yarı saydam kenar kirini temizler."""
+"""Ham Higgsfield görsellerini oyuna hazırlar: kırpar, küçültür, yarı saydam kenar kirini temizler.
+
+    python3 tools/process_assets.py <ham klasör> assets
+"""
 import os, sys
 from PIL import Image
 
@@ -43,3 +46,12 @@ z = Image.open(os.path.join(SRC, 'zemin.png')).convert('RGB').resize((512, 512),
 save(z, f'{OUT}/harita/zemin.png')
 for name, size in FX.items():
     save(clean(Image.open(os.path.join(SRC, name + '.png')), size), f'{OUT}/efekt/{name}.png')
+
+# Kış Bahçesi (sera) – processed only when its raw files are in SRC
+SERA_PROPS = {'cesme': 420, 'bank': 400, 'palmiye': 420, 'monstera': 400, 'raf': 400, 'fener_direk': 400, 'el_arabasi': 400}
+if os.path.exists(os.path.join(SRC, 'cesme.png')):
+    for name, size in SERA_PROPS.items():
+        save(clean(Image.open(os.path.join(SRC, name + '.png')), size), f'{OUT}/harita/sera/{name}.png')
+    save(clean(Image.open(os.path.join(SRC, 'yosun.png')), 480), f'{OUT}/harita/sera/yosun.png')
+    zs = Image.open(os.path.join(SRC, 'zemin_sera.png')).convert('RGB').resize((512, 512), Image.LANCZOS)
+    save(zs, f'{OUT}/harita/sera/zemin_sera.png')

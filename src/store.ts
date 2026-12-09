@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { charsOf } from './characters';
 import type { ResultRow, Seat } from './game/engine';
+import { type MapId, mapById } from './game/map';
 import type { Side } from './game/types';
 import type { Profile } from './net/protocol';
 import { setSoundEnabled } from './sound';
 
-export type Match = { seats: Seat[]; playerSide: Side; golgeName: string };
+export type Match = { seats: Seat[]; playerSide: Side; golgeName: string; mapId: MapId };
 
 export type LastResult = {
   winner: Side;
@@ -25,6 +26,8 @@ type State = {
   rounds: number;
   sound: boolean;
   tutorialDone: boolean;
+  /** Map for single-player rounds, picked on the map screen. */
+  mapId: MapId;
   /** Online account, when there is one. The token itself is kept in the keychain (account.ts). */
   profile: Profile | null;
   /** The current round is an online one. */
@@ -42,6 +45,7 @@ let state: State = {
   rounds: 0,
   sound: true,
   tutorialDone: false,
+  mapId: 'kosk',
   profile: null,
   online: false,
   match: null,
@@ -52,10 +56,10 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 const persist = () => {
-  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, profile } = state;
+  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, profile } = state;
   AsyncStorage.setItem(
     KEY,
-    JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone, profile }),
+    JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, profile }),
   ).catch(() => {});
 };
 
@@ -90,6 +94,7 @@ export const loadProfile = async () => {
       rounds: typeof saved.rounds === 'number' ? saved.rounds : 0,
       sound: typeof saved.sound === 'boolean' ? saved.sound : true,
       tutorialDone: typeof saved.tutorialDone === 'boolean' ? saved.tutorialDone : false,
+      mapId: mapById(saved.mapId).id,
       profile: saved.profile && typeof saved.profile === 'object' ? (saved.profile as Profile) : null,
     };
     setSoundEnabled(state.sound);
@@ -125,5 +130,5 @@ export const drawMatch = (): Match => {
     seats.push({ id: `bot${i}`, name, side, charId: pick(others.length ? others : kacakPool), isPlayer: false });
   });
   const golge = seats.find((s) => s.side === 'golge')!;
-  return { seats, playerSide, golgeName: golge.name };
+  return { seats, playerSide, golgeName: golge.name, mapId: state.mapId };
 };

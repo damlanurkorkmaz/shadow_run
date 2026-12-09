@@ -5,6 +5,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { charById } from '../characters';
 import { play } from '../sound';
+import { mapById } from '../game/map';
 import { drawMatch, getStore, setStore } from '../store';
 import { C, F } from '../theme';
 
@@ -102,7 +103,7 @@ export default function Draw() {
 
       <View style={styles.side}>
       <Text style={styles.small}>
-        Eski köşk · {match.seats.length} oyuncu{online ? ' · online' : ''}
+        {mapById(match.mapId).name} · {match.seats.length} oyuncu{online ? ' · online' : ''}
       </Text>
       <Text style={styles.title}>{done ? 'Kura çekildi' : 'Kura çekiliyor'}</Text>
       <View style={styles.card}>

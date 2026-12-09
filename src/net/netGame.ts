@@ -1,5 +1,6 @@
 import { createGame, type Seat, speedOf } from '../game/engine';
 import { collide } from '../game/geom';
+import type { GameMap } from '../game/map';
 import type { GameEvent, GameState, Input } from '../game/types';
 import type { Snapshot } from './protocol';
 
@@ -23,11 +24,11 @@ export class NetGame {
   private events: GameEvent[] = [];
   private ended = false;
 
-  constructor(seats: Seat[], meId: string) {
+  constructor(seats: Seat[], meId: string, map: GameMap) {
     this.meId = meId;
     this.state = createGame(
       seats.map((s) => ({ ...s, isPlayer: s.id === meId, human: false })),
-      { activeOrbs: 0, noCatch: true },
+      { activeOrbs: 0, noCatch: true, map },
     );
   }
 

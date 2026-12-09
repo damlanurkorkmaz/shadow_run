@@ -88,7 +88,7 @@ const open = () => {
         set({ room: null, draw: null });
         break;
       case 'draw': {
-        const d: DrawInfo = { seats: msg.seats, golgeId: msg.golgeId, startsIn: msg.startsIn };
+        const d: DrawInfo = { seats: msg.seats, golgeId: msg.golgeId, startsIn: msg.startsIn, map: msg.map };
         set({ draw: d });
         drawListeners.forEach((l) => l(d));
         break;

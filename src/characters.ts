@@ -96,11 +96,20 @@ export const PROP_SPRITES = {
   kutu: require('../assets/harita/kutu.png'),
   lamba: require('../assets/harita/lamba.png'),
   bitki: require('../assets/harita/bitki.png'),
+  cesme: require('../assets/harita/sera/cesme.png'),
+  bank: require('../assets/harita/sera/bank.png'),
+  palmiye: require('../assets/harita/sera/palmiye.png'),
+  monstera: require('../assets/harita/sera/monstera.png'),
+  raf: require('../assets/harita/sera/raf.png'),
+  fener_direk: require('../assets/harita/sera/fener_direk.png'),
+  el_arabasi: require('../assets/harita/sera/el_arabasi.png'),
 } as const;
 
 export const FX_SPRITES = {
   zemin: require('../assets/harita/zemin.png'),
   hali: require('../assets/harita/hali.png'),
+  zemin_sera: require('../assets/harita/sera/zemin_sera.png'),
+  yosun: require('../assets/harita/sera/yosun.png'),
   isik: require('../assets/efekt/isik.png'),
   iz: require('../assets/efekt/iz.png'),
   kucuk: require('../assets/efekt/kucuk_golge.png'),

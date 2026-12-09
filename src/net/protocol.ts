@@ -2,11 +2,12 @@
  * Messages between the app and the game server. Shared by both sides, so it must not import
  * anything from React Native.
  */
+import type { MapId } from '../game/map';
 import type { ResultRow, Seat } from '../game/engine';
 import type { ActorRole, GameEvent, GameState, Side } from '../game/types';
 
 /** Bump when the map or the messages change: older apps are asked to update. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 export const KACAK_IDS = ['fener', 'mumkedi', 'bocu', 'kurbaga'] as const;
 export const GOLGE_IDS = ['murekkep', 'perde', 'dolap'] as const;
@@ -37,6 +38,8 @@ export type RoomInfo = {
   players: LobbyPlayer[];
   phase: RoomPhase;
   fillBots: boolean;
+  /** Map the host picked for the next round. */
+  map: MapId;
   round: number;
 };
 
@@ -46,12 +49,13 @@ export type ClientMsg =
   | { t: 'join'; code: string }
   | { t: 'leave' }
   | { t: 'bots'; on: boolean }
+  | { t: 'map'; id: MapId }
   | { t: 'start' }
   /** Stick vector plus one-shot buttons: l = lantern toggle, d = dash, b = blackout. */
   | { t: 'in'; mx: number; my: number; l?: 1; d?: 1; b?: 1 }
   | { t: 'ping'; n: number };
 
-export type DrawInfo = { seats: Seat[]; golgeId: string; startsIn: number };
+export type DrawInfo = { seats: Seat[]; golgeId: string; startsIn: number; map: MapId };
 
 export type EndInfo = {
   winner: Side;

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loadAccount } from '../account';
 import { GameView } from '../game/GameView';
 import type { Input } from '../game/types';
+import { mapById } from '../game/map';
 import { NetGame } from '../net/netGame';
 import type { EndInfo } from '../net/protocol';
 import { session } from '../net/session';
@@ -16,7 +17,7 @@ const SEND_EVERY = 50;
 export default function OnlineGame() {
   const [net] = useState(() => {
     const { match, profile } = getStore();
-    return new NetGame(match?.seats ?? [], profile?.id ?? '');
+    return new NetGame(match?.seats ?? [], profile?.id ?? '', mapById(match?.mapId));
   });
   const endInfo = useRef<EndInfo | null>(null);
   const lastSent = useRef({ at: 0, mx: 0, my: 0 });

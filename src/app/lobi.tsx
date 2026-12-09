@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Image, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MapPreview } from '../components/MapPreview';
 import { Btn } from '../components/ui';
 import { charById } from '../characters';
+import { MAP_LIST } from '../game/map';
 import { inviteLink } from '../net/api';
 import { matchFromDraw } from '../net/match';
 import { session } from '../net/session';
@@ -66,6 +68,26 @@ export default function Lobby() {
           </Text>
         </View>
         <Btn kind="dark" icon="share-social" label="Arkadaşlarını çağır" onPress={share} />
+        <View style={styles.maps} accessibilityRole="radiogroup" accessibilityLabel="Harita">
+          {MAP_LIST.map((m) => {
+            const on = room.map === m.id;
+            return (
+              <Pressable
+                key={m.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on, disabled: !isHost }}
+                disabled={!isHost}
+                onPress={() => session.send({ t: 'map', id: m.id })}
+                style={[styles.mapChip, on && styles.mapChipOn]}
+              >
+                <MapPreview id={m.id} style={styles.mapThumb} />
+                <Text style={[styles.mapName, on && { color: C.ink }]} numberOfLines={1}>
+                  {m.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
         <View style={{ flex: 1 }} />
         {isHost ? (
           <Btn
@@ -150,5 +172,10 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44 },
   name: { color: C.ink, fontFamily: F.medium, fontSize: 15 },
   sub: { color: C.muted, fontFamily: F.body, fontSize: 12 },
+  maps: { flexDirection: 'row', gap: 8 },
+  mapChip: { flex: 1, backgroundColor: C.panel, borderRadius: 14, padding: 5, gap: 4, borderWidth: 2, borderColor: 'transparent', alignItems: 'center' },
+  mapChipOn: { borderColor: C.gold },
+  mapThumb: { alignSelf: 'stretch', height: 40, borderRadius: 10 },
+  mapName: { color: C.muted, fontFamily: F.medium, fontSize: 12 },
   botRow: { backgroundColor: C.panel, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

@@ -75,7 +75,7 @@ const golgeBot = (s: GameState, a: Actor, dt: number): Input => {
     (k) =>
       k.role === 'kacak' &&
       (k.lanternOn ||
-        dist(a.x, a.y, k.x, k.y) < TUNING.visionGolge ||
+        dist(a.x, a.y, k.x, k.y) < TUNING.visionGolge * s.map.vision.golge ||
         (isBreathing(k) && dist(a.x, a.y, k.x, k.y) < 480)),
   );
   const target = nearest(a, sensed);

@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import WebSocket from 'ws';
-import type { ServerMsg } from '../../src/net/protocol';
+import { mapById } from '../../src/game/map';
+import { PROTOCOL_VERSION, type ServerMsg } from '../../src/net/protocol';
 
 process.env.SHADOWRUN_NO_AUTOSTART = '1';
 process.env.ROUND_SECONDS = '3';
@@ -50,7 +51,7 @@ const client = (token: string) =>
       });
     ws.on('open', async () => {
       const hi = next('hi');
-      ws.send(JSON.stringify({ t: 'hello', token, v: 2 }));
+      ws.send(JSON.stringify({ t: 'hello', token, v: PROTOCOL_VERSION }));
       await hi;
       resolve({ ws, got, next });
     });
@@ -166,7 +167,7 @@ test('the app-side view follows server snapshots and predicts its own player', a
   const drawMsg = c.next('draw');
   c.ws.send(JSON.stringify({ t: 'start' }));
   const draw = await drawMsg;
-  const net = new NetGame(draw.seats, p.profile.id);
+  const net = new NetGame(draw.seats, p.profile.id, mapById(draw.map));
   let t0 = 0;
   const first = await c.next('s', 4000);
   net.apply(first, (t0 = performance.now()));
@@ -184,4 +185,40 @@ test('the app-side view follows server snapshots and predicts its own player', a
   assert.ok(performance.now() - t0 > 0);
   assert.ok(net.state.orbs.length > 0, 'ışıklar sunucudan gelmeli');
   c.ws.close();
+});
+
+test('the host picks the map; others and bad ids cannot change it; the round uses it', async () => {
+  const { NetGame } = await import('../../src/net/netGame');
+  const a = (await api('POST', '/v1/hesap', { name: 'Harita' })).body;
+  const b = (await api('POST', '/v1/hesap', { name: 'Misafir' })).body;
+  const ca = await client(a.token);
+  const cb = await client(b.token);
+  const made = ca.next('room');
+  ca.ws.send(JSON.stringify({ t: 'create' }));
+  const { room } = await made;
+  assert.equal(room.map, 'kosk', 'oda eski köşkle başlamalı');
+  const joined = ca.next('room');
+  cb.ws.send(JSON.stringify({ t: 'join', code: room.code }));
+  await joined;
+
+  // a guest and a prototype key are both ignored
+  cb.ws.send(JSON.stringify({ t: 'map', id: 'sera' }));
+  ca.ws.send(JSON.stringify({ t: 'map', id: '__proto__' }));
+  await new Promise((r) => setTimeout(r, 150));
+  const still = ca.got.filter((m) => m.t === 'room').at(-1) as any;
+  assert.equal(still.room.map, 'kosk');
+
+  const changed = cb.next('room');
+  ca.ws.send(JSON.stringify({ t: 'map', id: 'sera' }));
+  assert.equal((await changed).room.map, 'sera', 'misafir de yeni haritayı görmeli');
+
+  const drawB = cb.next('draw');
+  ca.ws.send(JSON.stringify({ t: 'start' }));
+  const draw = await drawB;
+  assert.equal(draw.map, 'sera');
+  const net = new NetGame(draw.seats, b.profile.id, mapById(draw.map));
+  assert.equal(net.state.map.id, 'sera');
+  await ca.next('end', 8000);
+  ca.ws.close();
+  cb.ws.close();
 });

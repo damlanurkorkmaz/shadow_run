@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HelpModal } from '../components/HelpModal';
 import { Btn } from '../components/ui';
 import { charById, charsOf } from '../characters';
-import { drawMatch, setStore, useStore } from '../store';
+import { setStore, useStore } from '../store';
 import { C, F } from '../theme';
 
 /** menu_arka.jpg is 752x1344; the rug sits at about 44% of its height. */
@@ -52,8 +52,7 @@ export default function Menu() {
       router.push('/egitim');
       return;
     }
-    setStore({ match: drawMatch(), online: false });
-    router.push('/kura');
+    router.push('/harita');
   };
 
   return (

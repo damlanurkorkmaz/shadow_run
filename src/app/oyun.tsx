@@ -1,13 +1,17 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { createGame, playerOf, results } from '../game/engine';
+import { mapById } from '../game/map';
 import { GameView } from '../game/GameView';
 import type { GameState } from '../game/types';
 import { syncOfflineRound } from '../account';
 import { drawMatch, getStore, setStore } from '../store';
 
 export default function Game() {
-  const [game] = useState(() => createGame((getStore().match ?? drawMatch()).seats));
+  const [game] = useState(() => {
+    const m = getStore().match ?? drawMatch();
+    return createGame(m.seats, { map: mapById(m.mapId) });
+  });
 
   const onEnd = (s: GameState) => {
     const store = getStore();
