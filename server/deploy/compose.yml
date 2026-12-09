@@ -1,4 +1,4 @@
-# Shadow Run oyun sunucusu · Hostinger VPS (Docker Manager, proje adı: shadowrun)
+# Gölge Ebe / Hide & Glow oyun sunucusu · Hostinger VPS (Docker Manager, proje adı: shadowrun)
 #
 # Sunucu kodu GitHub'daki sabit bir commit'ten indirilir ve SHA-256 ile doğrulanır.
 # Güncellemek için: server/ içinde `npm run build`, commit + push, sonra aşağıdaki
