@@ -53,6 +53,12 @@ export type GameOptions = {
   noCatch?: boolean;
 };
 
+/** How many lights a runner team of this size has to collect (see TUNING.goalByRunners). */
+export const goalFor = (runners: number) => {
+  const table = TUNING.goalByRunners;
+  return table[Math.max(0, Math.min(table.length - 1, runners))] ?? TUNING.goal;
+};
+
 export const createGame = (seats: Seat[], opts: GameOptions = {}): GameState => {
   const map = opts.map ?? ESKI_KOSK;
   const rand = opts.rand ?? Math.random;
@@ -64,7 +70,7 @@ export const createGame = (seats: Seat[], opts: GameOptions = {}): GameState => 
   const s: GameState = {
     t: 0,
     duration: opts.duration ?? TUNING.duration,
-    goal: opts.goal ?? TUNING.goal,
+    goal: opts.goal ?? goalFor(seats.filter((x) => x.side === 'kacak').length),
     collected: 0,
     activeOrbs: opts.activeOrbs ?? TUNING.activeOrbs,
     noCatch: opts.noCatch ?? false,

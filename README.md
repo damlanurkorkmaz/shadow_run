@@ -117,7 +117,7 @@ tools/make_music.py      iki fon müziğini besteler: menü valsi ve oyun kovala
 
 ### Denge
 
-Bütün sayılar `src/game/tuning.ts` içinde. `npm test` 12 tam bot turu oynatıp kimin kaç kez kazandığını yazar. Şu anki ayarlarla (3 küre, hedef 15, Gölge görüşü 200) 30 bot turunda sonuç yaklaşık yarı yarıya, bir tur ortalama 1,5 dakika sürüyor.
+Bütün sayılar `src/game/tuning.ts` içinde. `npm test` 12 tam bot turu oynatıp kimin kaç kez kazandığını yazar. Toplanacak ışık kaçak sayısına göre değişir (`goalByRunners`: 1→6, 2→11, 3→15, 4→22, 5→26). Bu değerler üç haritada her takım boyu için 120 bot turuyla, kazanma oranı yaklaşık yarı yarıya olacak şekilde seçildi; bir tur 1-1,5 dakika sürüyor.
 
 ## Sıradaki işler
 

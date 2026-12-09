@@ -1,7 +1,14 @@
 /** Every number that shapes how a round feels, in one place. Units: world px and seconds. */
 export const TUNING = {
   duration: 180,
+  /** Lights to collect when the size of the runner team is not known (a fallback). */
   goal: 15,
+  /**
+   * Lights to collect by the number of runners (index = runners). Tuned with bot rounds on all
+   * three maps (120 rounds each) so each size wins about half the time: 1→6, 2→11, 3→15, 4→22, 5→26.
+   * More runners collect faster, so the goal grows with the team.
+   */
+  goalByRunners: [6, 6, 11, 15, 22, 26] as readonly number[],
   activeOrbs: 3,
 
   kacakSpeed: 160,

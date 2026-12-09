@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createGame, speedOf, step, type Seat } from '../src/game/engine';
+import { createGame, goalFor, speedOf, step, type Seat } from '../src/game/engine';
 import { MAP_LIST, type GameMap, KIS_BAHCESI, KUTUPHANE, mapById } from '../src/game/map';
 import { EMPTY_INPUT } from '../src/game/types';
 
@@ -170,4 +170,16 @@ test('Kütüphane: a candlelight pool shows and slows the shadow; outside it sta
   g.y = 110;
   step(s, EMPTY_INPUT, 1 / 60);
   assert.equal(g.revealed, false);
+});
+
+test('the light goal grows with the runner team', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(goalFor), [6, 11, 15, 22, 26]);
+  assert.equal(goalFor(9), 26, 'tablonun dışı son değere sabitlenir');
+  const five: Seat[] = [
+    ...['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id, side: 'kacak' as const, charId: 'fener', isPlayer: false })),
+    { id: 'g', name: 'G', side: 'golge' as const, charId: 'perde', isPlayer: false },
+  ];
+  assert.equal(createGame(five, { rand: seeded(1) }).goal, 26);
+  assert.equal(createGame(seats('kacak'), { rand: seeded(1) }).goal, 15, '3 kaçaklı tur eskisi gibi 15');
+  assert.equal(createGame(five, { rand: seeded(1), goal: 99 }).goal, 99, 'açık hedef (eğitim) korunur');
 });
