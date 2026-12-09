@@ -29,9 +29,9 @@ const SCENES: Record<MapId, { floor: number; props: SceneProp[] }> = {
   kutuphane: {
     floor: FX_SPRITES.zemin_kutuphane,
     props: [
-      { src: PROP_SPRITES.raf_uzun, x: 0.32, h: 0.6, aspect: 1.8 },
-      { src: PROP_SPRITES.kure, x: 0.7, h: 0.58, aspect: 0.6 },
-      { src: PROP_SPRITES.samdan, x: 0.88, h: 0.86, aspect: 0.4 },
+      { src: PROP_SPRITES.raf_uzun, x: 0.3, h: 0.42, aspect: 1.8 },
+      { src: PROP_SPRITES.kure, x: 0.7, h: 0.55, aspect: 0.68 },
+      { src: PROP_SPRITES.samdan, x: 0.9, h: 0.84, aspect: 0.41 },
     ],
   },
 };

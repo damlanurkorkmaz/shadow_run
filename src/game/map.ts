@@ -279,7 +279,7 @@ const libProps: Prop[] = [
   prop('samdan', 550, 300, 170, 24, 18),
   prop('samdan', 1050, 690, 170, 24, 18),
   prop('samdan', 80, 880, 170, 24, 18),
-  prop('samdan', 1520, 110, 170, 24, 18),
+  prop('samdan', 1532, 300, 170, 24, 18),
 ];
 
 export const KUTUPHANE: GameMap = {
@@ -288,22 +288,23 @@ export const KUTUPHANE: GameMap = {
   blurb: 'Raf raf koridorlar. Şamdan ışığına basan Gölge görünür.',
   feature: 'Işık halkaları',
   theme: { floor: 'zemin_kutuphane', floorScale: 0.4, rug: 'hali_kutuphane', wall: '#1a120c', wallTop: '#4a3423' },
-  vision: { kacak: 1, golge: 1 },
+  // the candle pools hem the shadow in, so it sees a little further between the shelves
+  vision: { kacak: 1, golge: 1.05 },
   w: LW,
   h: LH,
   walls: libWalls,
   props: libProps,
   rugs: [
     { x: 800, y: 470, w: 330 },
-    { x: 300, y: 490, w: 220 },
-    { x: 1300, y: 490, w: 220 },
+    { x: 190, y: 490, w: 180 },
+    { x: 1410, y: 490, w: 180 },
   ],
   lights: [
     { x: 800, y: 600, r: 95 },
     { x: 550, y: 290, r: 85 },
     { x: 1050, y: 680, r: 85 },
     { x: 80, y: 870, r: 80 },
-    { x: 1520, y: 100, r: 80 },
+    { x: 1532, y: 290, r: 80 },
   ],
   colliders: [...libWalls, ...libProps.map((p) => p.collider)],
   kacakSpawns: [

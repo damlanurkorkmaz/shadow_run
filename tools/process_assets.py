@@ -66,4 +66,5 @@ if os.path.exists(os.path.join(SRC, 'raf_uzun.png')):
         save(clean(Image.open(os.path.join(SRC, name + '.png')), size), f'{OUT}/harita/kutuphane/{name}.png')
     save(clean(Image.open(os.path.join(SRC, 'hali_kutuphane.png')), 560), f'{OUT}/harita/kutuphane/hali_kutuphane.png')
     zk = Image.open(os.path.join(SRC, 'zemin_kutuphane.png')).convert('RGB').resize((512, 512), Image.LANCZOS)
+    zk = zk.point(lambda v: int(v * 0.7))  # candlelit, not daylight
     save(zk, f'{OUT}/harita/kutuphane/zemin_kutuphane.png')
