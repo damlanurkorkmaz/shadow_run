@@ -132,6 +132,33 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
 <p><a href="/gizlilik">Türkçe</a></p>
 </main></body></html>`;
 
+  const SUPPORT_EMAIL = 'damlanrkorkmaz@gmail.com';
+  const mail = `<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`;
+
+  const supportTr = `${pageHead('tr', 'Gölge Ebe · Destek')}
+<body><main><h1>Gölge Ebe destek</h1>
+<p>Bir sorun mu yaşadın, bir önerin mi var? Bize e-postayla yaz: ${mail}. Genellikle birkaç gün içinde cevap veririz.</p>
+<p>Yazarken telefonunun modelini, iOS sürümünü ve sorunun ne zaman olduğunu eklersen daha hızlı yardımcı olabiliriz.</p>
+<h2>Sık sorulanlar</h2>
+<p><b>Arkadaşımın odasına nasıl girerim?</b><br>Ana sayfada “Arkadaşlarla oyna”ya dokun, bir takma ad seç ve arkadaşının paylaştığı 4 karakterlik kodu yaz. Davet linkine dokunarak da girebilirsin.</p>
+<p><b>Telsizde sesim gitmiyor.</b><br>Telsize “Katıl” ile girip mikrofon düğmesini aç. İzin daha önce reddedildiyse iPhone’da Ayarlar → Gölge Ebe → Mikrofon’u aç. Tur sırasında yalnızca yakalanmamış Kaçaklar konuşabilir.</p>
+<p><b>Oyunun dilini nasıl değiştiririm?</b><br>Ana sayfada ses düğmesinin yanındaki dünya düğmesine dokun ve Türkçe ya da English’i seç.</p>
+<p><b>Hesabımı nasıl silerim?</b><br>Profil → Hesabımı sil. Hesabın ve sunucudaki bütün bilgilerin hemen ve kalıcı olarak silinir.</p>
+<p><a href="/gizlilik">Gizlilik politikası</a> · <a href="/support">English</a></p>
+</main></body></html>`;
+
+  const supportEn = `${pageHead('en', 'Hide &amp; Glow · Support')}
+<body><main><h1>Hide &amp; Glow support</h1>
+<p>Having a problem or got an idea? Email us at ${mail}. We usually reply within a few days.</p>
+<p>It helps if you include your phone model, iOS version and when the problem happened.</p>
+<h2>Frequently asked questions</h2>
+<p><b>How do I join my friend’s room?</b><br>On the home screen tap “Play with friends”, choose a nickname and type the 4-character code your friend shared. You can also tap their invite link.</p>
+<p><b>Nobody can hear me on the radio.</b><br>Join the radio with “Join” and turn on the mic button. If you denied permission earlier, go to Settings → Hide &amp; Glow → Microphone on your iPhone. During a round only Runners who haven’t been caught can talk.</p>
+<p><b>How do I change the game’s language?</b><br>On the home screen tap the globe button next to the sound button and choose English or Türkçe.</p>
+<p><b>How do I delete my account?</b><br>Profile → Delete my account. Your account and all your information on the server are deleted immediately and permanently.</p>
+<p><a href="/privacy">Privacy policy</a> · <a href="/destek">Türkçe</a></p>
+</main></body></html>`;
+
   const server = createServer(async (req, res) => {
     if (signalTarget && isSignalPath(req.url)) return proxySignalHttp(signalTarget, req, res);
     try {
@@ -139,6 +166,11 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
       const path = url.pathname.replace(/\/+$/, '') || '/';
 
       if (req.method === 'GET' && path === '/v1/saglik') return json(res, 200, { ok: true, rooms: rooms.roomCount(), voice: !!voiceCfg });
+
+      if (req.method === 'GET' && (path === '/destek' || path === '/support')) {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+        return res.end(path === '/destek' ? supportTr : supportEn);
+      }
 
       if (req.method === 'GET' && (path === '/gizlilik' || path === '/privacy')) {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });

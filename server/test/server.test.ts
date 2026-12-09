@@ -182,6 +182,14 @@ test('privacy page is served', async () => {
   assert.match(await res.text(), /Hesabımı sil/);
 });
 
+test('support pages show the contact email in both languages', async () => {
+  for (const path of ['/destek', '/support']) {
+    const res = await fetch(`${base}${path}`);
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /mailto:damlanrkorkmaz@gmail\.com/);
+  }
+});
+
 test('invite page links into the app', async () => {
   const res = await fetch(`${base}/oda/ab2c`);
   assert.equal(res.status, 200);
