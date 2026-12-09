@@ -62,9 +62,19 @@ export const useGameImages = (): Images => {
       raf: useImage(PROP_SPRITES.raf),
       fener_direk: useImage(PROP_SPRITES.fener_direk),
       el_arabasi: useImage(PROP_SPRITES.el_arabasi),
+      raf_uzun: useImage(PROP_SPRITES.raf_uzun),
+      okuma_masasi: useImage(PROP_SPRITES.okuma_masasi),
+      merdiven: useImage(PROP_SPRITES.merdiven),
+      kure: useImage(PROP_SPRITES.kure),
+      kitap_yigini: useImage(PROP_SPRITES.kitap_yigini),
+      samdan: useImage(PROP_SPRITES.samdan),
     },
-    floors: { zemin: useImage(FX_SPRITES.zemin), zemin_sera: useImage(FX_SPRITES.zemin_sera) },
-    rugs: { hali: useImage(FX_SPRITES.hali), yosun: useImage(FX_SPRITES.yosun) },
+    floors: {
+      zemin: useImage(FX_SPRITES.zemin),
+      zemin_sera: useImage(FX_SPRITES.zemin_sera),
+      zemin_kutuphane: useImage(FX_SPRITES.zemin_kutuphane),
+    },
+    rugs: { hali: useImage(FX_SPRITES.hali), yosun: useImage(FX_SPRITES.yosun), hali_kutuphane: useImage(FX_SPRITES.hali_kutuphane) },
     orb: useImage(FX_SPRITES.isik),
     print: useImage(FX_SPRITES.iz),
     little: useImage(FX_SPRITES.kucuk),
@@ -149,13 +159,14 @@ export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
   for (const p of map.props) {
     const pi = img.props[p.kind];
     const w = p.h * aspect(pi);
+    const behind = viewer.y < p.y - 8 && viewer.y > p.y - p.h && Math.abs(viewer.x - p.x) < w / 2;
     drawables.push({
       y: p.y,
       key: `p${p.x}-${p.y}`,
       node: (
         <Group key={`p${p.x}-${p.y}`}>
           <Oval x={p.x - w * 0.42} y={p.y - 10} width={w * 0.84} height={18} color="rgba(0,0,0,0.4)" />
-          <Image image={pi} x={p.x - w / 2} y={p.y - p.h} width={w} height={p.h} fit="contain" />
+          <Image image={pi} x={p.x - w / 2} y={p.y - p.h} width={w} height={p.h} fit="contain" opacity={behind ? 0.45 : 1} />
         </Group>
       ),
     });
@@ -234,6 +245,11 @@ export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
                 <RadialGradient c={vec(a.x, a.y - 20)} r={46} colors={['#000000aa', '#00000000']} />
               </Circle>
             ))}
+          {map.lights.map((l) => (
+            <Circle key={`lc${l.x}-${l.y}`} cx={l.x} cy={l.y} r={l.r * 1.25} blendMode="dstOut">
+              <RadialGradient c={vec(l.x, l.y)} r={l.r * 1.25} colors={['#000000ee', '#000000aa', '#00000000']} />
+            </Circle>
+          ))}
           {s.orbs.map((o) => (
             <Circle key={`oc${o.id}`} cx={o.x} cy={o.y - 22} r={64} blendMode="dstOut">
               <RadialGradient c={vec(o.x, o.y - 22)} r={64} colors={['#000000cc', '#00000000']} />
@@ -242,6 +258,15 @@ export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
         </Group>
 
         {/* warm light on top of the dark */}
+        {map.lights.map((l) => (
+          <Group key={`lw${l.x}-${l.y}`}>
+            <Circle cx={l.x} cy={l.y} r={l.r} blendMode="screen">
+              <RadialGradient c={vec(l.x, l.y)} r={l.r} colors={['rgba(255,190,90,0.3)', 'rgba(255,190,90,0.12)', 'rgba(255,190,90,0)']} />
+            </Circle>
+            {/* the edge of the pool, so players can see where it starts */}
+            <Circle cx={l.x} cy={l.y} r={l.r} style="stroke" strokeWidth={2} color="rgba(255,207,107,0.22)" />
+          </Group>
+        ))}
         {lit.map((a) => (
           <Path key={`w${a.id}`} path={conePath(a)} blendMode="screen">
             <RadialGradient c={vec(a.x, a.y)} r={TUNING.lanternRange} colors={['rgba(255,207,107,0.32)', 'rgba(255,207,107,0)']} />

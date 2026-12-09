@@ -26,6 +26,14 @@ const SCENES: Record<MapId, { floor: number; props: SceneProp[] }> = {
       { src: PROP_SPRITES.fener_direk, x: 0.86, h: 0.86, aspect: 0.27 },
     ],
   },
+  kutuphane: {
+    floor: FX_SPRITES.zemin_kutuphane,
+    props: [
+      { src: PROP_SPRITES.raf_uzun, x: 0.32, h: 0.6, aspect: 1.8 },
+      { src: PROP_SPRITES.kure, x: 0.7, h: 0.58, aspect: 0.6 },
+      { src: PROP_SPRITES.samdan, x: 0.88, h: 0.86, aspect: 0.4 },
+    ],
+  },
 };
 
 export const MapPreview = ({ id, style }: { id: MapId; style?: StyleProp<ViewStyle> }) => {

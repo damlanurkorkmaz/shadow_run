@@ -58,3 +58,12 @@ if os.path.exists(os.path.join(SRC, 'cesme.png')):
     r, g, b = zs.split()
     zs = Image.merge('RGB', (r.point(lambda v: int(v * 0.62)), g.point(lambda v: int(v * 0.68)), b.point(lambda v: int(v * 0.8))))
     save(zs, f'{OUT}/harita/sera/zemin_sera.png')
+
+# Kütüphane – processed only when its raw files are in SRC
+LIB_PROPS = {'raf_uzun': 480, 'okuma_masasi': 420, 'merdiven': 420, 'kure': 400, 'kitap_yigini': 360, 'samdan': 420}
+if os.path.exists(os.path.join(SRC, 'raf_uzun.png')):
+    for name, size in LIB_PROPS.items():
+        save(clean(Image.open(os.path.join(SRC, name + '.png')), size), f'{OUT}/harita/kutuphane/{name}.png')
+    save(clean(Image.open(os.path.join(SRC, 'hali_kutuphane.png')), 560), f'{OUT}/harita/kutuphane/hali_kutuphane.png')
+    zk = Image.open(os.path.join(SRC, 'zemin_kutuphane.png')).convert('RGB').resize((512, 512), Image.LANCZOS)
+    save(zk, f'{OUT}/harita/kutuphane/zemin_kutuphane.png')

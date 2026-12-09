@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createGame, step, type Seat } from '../src/game/engine';
-import { MAP_LIST, type GameMap, KIS_BAHCESI, mapById } from '../src/game/map';
+import { createGame, speedOf, step, type Seat } from '../src/game/engine';
+import { MAP_LIST, type GameMap, KIS_BAHCESI, KUTUPHANE, mapById } from '../src/game/map';
 import { EMPTY_INPUT } from '../src/game/types';
 
 const insideWall = (x: number, y: number, r: number, rects: { x: number; y: number; w: number; h: number }[]) =>
@@ -140,4 +140,34 @@ test('map ids: unknown or prototype keys fall back to the old house', () => {
   assert.equal(mapById('__proto__').id, 'kosk');
   assert.equal(mapById('toString').id, 'kosk');
   assert.equal(mapById(42).id, 'kosk');
+});
+
+test('Kütüphane: bot rounds end, never clip, and orbs get collected', () => {
+  const tally = { kacak: 0, golge: 0 };
+  let orbs = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = run(seed, KUTUPHANE);
+    assert.equal(s.phase, 'end');
+    tally[s.winner!] += 1;
+    orbs += s.collected;
+  }
+  console.log('kutuphane kazananlar', tally, 'ortalama ışık', (orbs / 12).toFixed(1));
+  assert.ok(orbs > 0);
+});
+
+test('Kütüphane: a candlelight pool shows and slows the shadow; outside it stays hidden', () => {
+  const s = createGame(seats('kacak'), { rand: seeded(4), map: KUTUPHANE });
+  const g = s.actors.find((a) => a.role === 'golge')!;
+  const pool = KUTUPHANE.lights[0];
+  for (const k of s.actors) if (k.role === 'kacak') k.lanternOn = false;
+  const freeSpeed = speedOf(s, g);
+  g.x = pool.x + 30;
+  g.y = pool.y - 50;
+  step(s, EMPTY_INPUT, 1 / 60);
+  assert.equal(g.revealed, true, 'ışık halkasındaki Gölge görünmeli');
+  assert.ok(speedOf(s, g) < freeSpeed, 'ışık halkasındaki Gölge yavaşlamalı');
+  g.x = 1300;
+  g.y = 110;
+  step(s, EMPTY_INPUT, 1 / 60);
+  assert.equal(g.revealed, false);
 });

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapPreview } from '../components/MapPreview';
 import { MAP_LIST, type MapId } from '../game/map';
@@ -11,6 +11,9 @@ import { C, F } from '../theme';
 export default function MapPicker() {
   const insets = useSafeAreaInsets();
   const { mapId } = useStore();
+  const { width } = useWindowDimensions();
+  // three cards side by side on a phone; wider screens keep them at a comfortable size
+  const cardW = Math.max(230, Math.min(340, (width - insets.left - insets.right - 36 - 2 * 14) / MAP_LIST.length));
 
   const choose = (id: MapId) => {
     setStore({ mapId: id });
@@ -45,13 +48,16 @@ export default function MapPicker() {
               accessibilityRole="button"
               accessibilityLabel={`${m.name}. ${m.blurb}`}
               onPress={() => choose(m.id)}
-              style={({ pressed }) => [styles.card, last && styles.cardLast, pressed && { transform: [{ scale: 0.98 }] }]}
+              style={({ pressed }) => [styles.card, { width: cardW }, last && styles.cardLast, pressed && { transform: [{ scale: 0.98 }] }]}
             >
               <MapPreview id={m.id} style={styles.preview} />
+              <View style={styles.tag}>
+                <Text style={styles.tagTxt}>{m.feature}</Text>
+              </View>
               <View style={styles.info}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.name}>{m.name}</Text>
-                  <Text style={styles.blurb} numberOfLines={2}>
+                  <Text style={styles.blurb} numberOfLines={3}>
                     {m.blurb}
                   </Text>
                 </View>
@@ -72,12 +78,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   back: { width: 32, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
   title: { color: C.gold, fontFamily: F.logo, fontSize: 30 },
-  row: { gap: 16, alignItems: 'stretch' },
-  card: { width: 360, backgroundColor: C.panel, borderRadius: 22, padding: 10, gap: 10, borderWidth: 2, borderColor: 'transparent' },
+  row: { gap: 14, alignItems: 'stretch' },
+  card: { backgroundColor: C.panel, borderRadius: 22, padding: 10, gap: 10, borderWidth: 2, borderColor: 'transparent' },
   cardLast: { borderColor: 'rgba(255,207,107,0.45)' },
-  preview: { flex: 1, minHeight: 150 },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, paddingBottom: 4, minHeight: 64 },
-  name: { color: C.ink, fontFamily: F.display, fontSize: 20 },
-  blurb: { color: C.muted, fontFamily: F.body, fontSize: 13, lineHeight: 18 },
-  go: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },
+  preview: { flex: 1, minHeight: 130 },
+  tag: { position: 'absolute', top: 18, left: 18, backgroundColor: 'rgba(11,15,26,0.8)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  tagTxt: { color: C.gold, fontFamily: F.bold, fontSize: 12 },
+  info: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4, paddingBottom: 2, minHeight: 70 },
+  name: { color: C.ink, fontFamily: F.display, fontSize: 18 },
+  blurb: { color: C.muted, fontFamily: F.body, fontSize: 12, lineHeight: 16 },
+  go: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },
 });

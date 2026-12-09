@@ -1,6 +1,6 @@
 import { botInput } from './ai';
 import { collide, dist, inCone, isBreathing, randFree } from './geom';
-import { ESKI_KOSK, type GameMap } from './map';
+import { ESKI_KOSK, type GameMap, inLightPool } from './map';
 import { TUNING } from './tuning';
 import { type Actor, EMPTY_INPUT, type GameState, type Input, type Side } from './types';
 
@@ -182,7 +182,8 @@ const updateLanterns = (s: GameState, dt: number) => {
   }
   for (const g of s.actors) {
     if (g.role !== 'golge') continue;
-    g.revealed = s.actors.some((k) => k.role === 'kacak' && inCone(k, g.x, g.y));
+    // a runner's lantern or a candlelight pool on the floor shows the shadow (and slows it)
+    g.revealed = inLightPool(s.map, g.x, g.y) || s.actors.some((k) => k.role === 'kacak' && inCone(k, g.x, g.y));
   }
 };
 

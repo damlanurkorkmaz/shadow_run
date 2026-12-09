@@ -103,6 +103,12 @@ export const PROP_SPRITES = {
   raf: require('../assets/harita/sera/raf.png'),
   fener_direk: require('../assets/harita/sera/fener_direk.png'),
   el_arabasi: require('../assets/harita/sera/el_arabasi.png'),
+  raf_uzun: require('../assets/harita/kutuphane/raf_uzun.png'),
+  okuma_masasi: require('../assets/harita/kutuphane/okuma_masasi.png'),
+  merdiven: require('../assets/harita/kutuphane/merdiven.png'),
+  kure: require('../assets/harita/kutuphane/kure.png'),
+  kitap_yigini: require('../assets/harita/kutuphane/kitap_yigini.png'),
+  samdan: require('../assets/harita/kutuphane/samdan.png'),
 } as const;
 
 export const FX_SPRITES = {
@@ -110,6 +116,8 @@ export const FX_SPRITES = {
   hali: require('../assets/harita/hali.png'),
   zemin_sera: require('../assets/harita/sera/zemin_sera.png'),
   yosun: require('../assets/harita/sera/yosun.png'),
+  zemin_kutuphane: require('../assets/harita/kutuphane/zemin_kutuphane.png'),
+  hali_kutuphane: require('../assets/harita/kutuphane/hali_kutuphane.png'),
   isik: require('../assets/efekt/isik.png'),
   iz: require('../assets/efekt/iz.png'),
   kucuk: require('../assets/efekt/kucuk_golge.png'),

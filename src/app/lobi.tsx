@@ -172,10 +172,10 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44 },
   name: { color: C.ink, fontFamily: F.medium, fontSize: 15 },
   sub: { color: C.muted, fontFamily: F.body, fontSize: 12 },
-  maps: { flexDirection: 'row', gap: 8 },
+  maps: { flexDirection: 'row', gap: 6 },
   mapChip: { flex: 1, backgroundColor: C.panel, borderRadius: 14, padding: 5, gap: 4, borderWidth: 2, borderColor: 'transparent', alignItems: 'center' },
   mapChipOn: { borderColor: C.gold },
   mapThumb: { alignSelf: 'stretch', height: 40, borderRadius: 10 },
-  mapName: { color: C.muted, fontFamily: F.medium, fontSize: 12 },
+  mapName: { color: C.muted, fontFamily: F.medium, fontSize: 11 },
   botRow: { backgroundColor: C.panel, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12 },
 });
