@@ -37,6 +37,8 @@ const listeners = new Set<Listener>();
 const snapListeners = new Set<(s: Snapshot) => void>();
 const endListeners = new Set<(e: EndInfo) => void>();
 const drawListeners = new Set<(d: DrawInfo) => void>();
+export type VoiceReply = { url: string; token: string } | { error: string };
+const voiceListeners = new Set<(v: VoiceReply) => void>();
 
 const emit = () => listeners.forEach((l) => l());
 const set = (patch: Partial<State>) => {
@@ -99,7 +101,14 @@ const open = () => {
       case 'end':
         endListeners.forEach((l) => l(msg));
         break;
+      case 'voice':
+        voiceListeners.forEach((l) => l({ url: msg.url, token: msg.token }));
+        break;
       case 'err':
+        if (msg.code === 'no-voice') {
+          voiceListeners.forEach((l) => l({ error: msg.msg }));
+          break;
+        }
         if (msg.code === 'no-room' || msg.code === 'started' || msg.code === 'full') rejoinCode = null;
         set({ error: msg.msg });
         break;
@@ -145,6 +154,13 @@ export const session = {
     drawListeners.add(l);
     return () => {
       drawListeners.delete(l);
+    };
+  },
+  /** Replies to a team radio token request. */
+  onVoice(l: (v: VoiceReply) => void) {
+    voiceListeners.add(l);
+    return () => {
+      voiceListeners.delete(l);
     };
   },
   connect() {

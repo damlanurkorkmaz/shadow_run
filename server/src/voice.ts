@@ -42,19 +42,30 @@ export const signJwt = (secret: string, claims: Record<string, unknown>) => {
 /** LiveKit room for a game room code. */
 export const voiceRoomName = (code: string) => `sr-${code}`;
 
-type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean; status: number }>;
+type FetchLike = (
+  url: string,
+  init: { method: string; headers: Record<string, string>; body: string },
+) => Promise<{ ok: boolean; status: number }>;
 
 export const createVoice = (cfg: VoiceConfig, fetchImpl: FetchLike = fetch) => {
   const now = () => Math.floor(Date.now() / 1000);
 
   const adminToken = (room: string) =>
-    signJwt(cfg.secret, { iss: cfg.key, nbf: now() - 5, exp: now() + ADMIN_TTL_SECONDS, video: { room, roomAdmin: true } });
+    signJwt(cfg.secret, {
+      iss: cfg.key,
+      nbf: now() - 5,
+      exp: now() + ADMIN_TTL_SECONDS,
+      video: { room, roomAdmin: true },
+    });
 
   const call = async (method: string, room: string, body: Record<string, unknown>) => {
     try {
       const res = await fetchImpl(`${cfg.apiUrl}/twirp/livekit.RoomService/${method}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken(room)}` },
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${adminToken(room)}`,
+        },
         body: JSON.stringify(body),
       });
       // 404: the person has not joined the voice room (yet); nothing to change
@@ -93,7 +104,12 @@ export const createVoice = (cfg: VoiceConfig, fetchImpl: FetchLike = fetch) => {
         room,
         identity,
         // the API speaks protobuf JSON: track sources are enum names here, unlike the token's lower-case strings
-        permission: { canSubscribe: allowed, canPublish: allowed, canPublishData: false, canPublishSources: ['MICROPHONE'] },
+        permission: {
+          canSubscribe: allowed,
+          canPublish: allowed,
+          canPublishData: false,
+          canPublishSources: ['MICROPHONE'],
+        },
       });
     },
 

@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { loadAccount } from '../account';
+import { RadioHud } from '../components/RadioHud';
 import { GameView } from '../game/GameView';
 import type { Input } from '../game/types';
 import { mapById } from '../game/map';
@@ -79,6 +80,7 @@ export default function OnlineGame() {
       game={net.state}
       driver={driver}
       onEnd={onEnd}
+      hud={<RadioHud />}
       onQuit={() => {
         session.leaveRoom();
         router.dismissTo('/');

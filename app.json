@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.damlanurkorkmaz.shadowrun",
       "requireFullScreen": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Shadow Run kamerayı kullanmaz. Bu açıklama yalnızca telsizin kullandığı ses kitaplığı gerektirdiği için vardır."
       }
     },
     "android": {
@@ -22,7 +23,16 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.damlanurkorkmaz.shadowrun"
+      "package": "com.damlanurkorkmaz.shadowrun",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.ACCESS_NETWORK_STATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -42,8 +52,8 @@
       [
         "expo-audio",
         {
-          "microphonePermission": false,
-          "recordAudioAndroid": false,
+          "microphonePermission": "Takım telsiziyle arkadaşlarınla konuşabilmen için mikrofon gerekir. Mikrofon yalnızca telsizde sen açtığında çalışır.",
+          "recordAudioAndroid": true,
           "enableBackgroundPlayback": false
         }
       ],
@@ -51,6 +61,14 @@
         "expo-secure-store",
         {
           "faceIDPermission": false
+        }
+      ],
+      [
+        "@livekit/react-native-expo-plugin",
+        {
+          "android": {
+            "audioType": "communication"
+          }
         }
       ]
     ],

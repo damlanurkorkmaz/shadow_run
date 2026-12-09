@@ -47,12 +47,14 @@ type Props = {
   driver?: (input: Input, dt: number) => void;
   /** Replaces the default "leave the round" action of the pause menu. */
   onQuit?: () => void;
+  /** Extra controls at the right of the top bar, before the pause button (online: team radio). */
+  hud?: ReactNode;
 };
 
 /** Heartbeat range: the same distance within which the server shares the hidden shadow's position online. */
 const HEART_RANGE = HINT_RANGE;
 
-export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, onQuit }: Props) => {
+export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, onQuit, hud }: Props) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const soundOn = useStore().sound;
@@ -312,6 +314,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
             </>
           )}
         </View>
+        {hud}
         <Pressable accessibilityRole="button" accessibilityLabel="Duraklat" onPress={() => setPause(true)} style={styles.pause}>
           <View style={styles.pauseBar} />
           <View style={styles.pauseBar} />
