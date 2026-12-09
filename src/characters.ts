@@ -55,6 +55,39 @@ export const CHARACTERS: CharacterDef[] = [
     },
   },
   {
+    id: 'baykus',
+    name: 'Gözlük Baykuş',
+    side: 'kacak',
+    blurb: 'Kitabının sayfaları parlar; okumadan uyuyamaz.',
+    sprites: {
+      idle: require('../assets/karakter/baykus/idle.png'),
+      move: require('../assets/karakter/baykus/kos.png'),
+      scared: require('../assets/karakter/baykus/korku.png'),
+    },
+  },
+  {
+    id: 'mantar',
+    name: 'Işıl Mantar',
+    side: 'kacak',
+    blurb: 'Şapkasındaki benekler karanlıkta yol gösterir.',
+    sprites: {
+      idle: require('../assets/karakter/mantar/idle.png'),
+      move: require('../assets/karakter/mantar/kos.png'),
+      scared: require('../assets/karakter/mantar/korku.png'),
+    },
+  },
+  {
+    id: 'kivilcim',
+    name: 'Kıvılcım',
+    side: 'kacak',
+    blurb: 'Kuyruğundaki alev küçük ama cesareti kocaman.',
+    sprites: {
+      idle: require('../assets/karakter/kivilcim/idle.png'),
+      move: require('../assets/karakter/kivilcim/kos.png'),
+      scared: require('../assets/karakter/kivilcim/korku.png'),
+    },
+  },
+  {
     id: 'murekkep',
     name: 'Mürekkep',
     side: 'golge',
