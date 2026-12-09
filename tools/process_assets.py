@@ -54,4 +54,7 @@ if os.path.exists(os.path.join(SRC, 'cesme.png')):
         save(clean(Image.open(os.path.join(SRC, name + '.png')), size), f'{OUT}/harita/sera/{name}.png')
     save(clean(Image.open(os.path.join(SRC, 'yosun.png')), 480), f'{OUT}/harita/sera/yosun.png')
     zs = Image.open(os.path.join(SRC, 'zemin_sera.png')).convert('RGB').resize((512, 512), Image.LANCZOS)
+    # moonlit: darker and a touch cooler than the raw terracotta
+    r, g, b = zs.split()
+    zs = Image.merge('RGB', (r.point(lambda v: int(v * 0.62)), g.point(lambda v: int(v * 0.68)), b.point(lambda v: int(v * 0.8))))
     save(zs, f'{OUT}/harita/sera/zemin_sera.png')

@@ -176,13 +176,13 @@ const seraProps: Prop[] = [
   prop('monstera', 470, 860, 150, 90, 40),
   prop('monstera', 1130, 860, 150, 90, 40),
   // benches facing the fountain
-  prop('bank', 800, 300, 105, 150, 40),
-  prop('bank', 800, 930, 105, 150, 40),
+  prop('bank', 800, 300, 120, 100, 36),
+  prop('bank', 800, 930, 120, 100, 36),
   // shelves in the planter beds, wheelbarrows by the paths
   prop('raf', 130, 600, 165, 110, 40),
   prop('raf', 1470, 600, 165, 110, 40),
-  prop('el_arabasi', 330, 470, 95, 110, 40),
-  prop('el_arabasi', 1270, 700, 95, 110, 40),
+  prop('el_arabasi', 370, 500, 95, 95, 36),
+  prop('el_arabasi', 1230, 740, 95, 95, 36),
 ];
 
 export const KIS_BAHCESI: GameMap = {

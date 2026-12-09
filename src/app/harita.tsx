@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   card: { width: 360, backgroundColor: C.panel, borderRadius: 22, padding: 10, gap: 10, borderWidth: 2, borderColor: 'transparent' },
   cardLast: { borderColor: 'rgba(255,207,107,0.45)' },
   preview: { flex: 1, minHeight: 150 },
-  info: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, paddingBottom: 4 },
+  info: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6, paddingBottom: 4, minHeight: 64 },
   name: { color: C.ink, fontFamily: F.display, fontSize: 20 },
   blurb: { color: C.muted, fontFamily: F.body, fontSize: 13, lineHeight: 18 },
   go: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },
