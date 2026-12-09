@@ -13,9 +13,13 @@ export type CharacterDef = {
 export const CHARACTERS: CharacterDef[] = [
   {
     id: 'fener',
-    name: L('Fener Tüyü', 'Lantern Fluff'),
+    get name() {
+      return L('Fener Tüyü', 'Lantern Fluff');
+    },
     side: 'kacak',
-    blurb: L('Pirinç fenerini hiç bırakmayan tüy yumağı.', 'A ball of fluff that never lets go of its brass lantern.'),
+    get blurb() {
+      return L('Pirinç fenerini hiç bırakmayan tüy yumağı.', 'A ball of fluff that never lets go of its brass lantern.');
+    },
     sprites: {
       idle: require('../assets/karakter/fener/idle.png'),
       move: require('../assets/karakter/fener/kos.png'),
@@ -24,9 +28,13 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'mumkedi',
-    name: L('Mum Kedi', 'Candle Cat'),
+    get name() {
+      return L('Mum Kedi', 'Candle Cat');
+    },
     side: 'kacak',
-    blurb: L('Başındaki mum söndü mü, bir daha yanmaz sanır.', 'Worries that once the candle on its head goes out, it will never light again.'),
+    get blurb() {
+      return L('Başındaki mum söndü mü, bir daha yanmaz sanır.', 'Worries that if the candle on its head goes out, it will never light again.');
+    },
     sprites: {
       idle: require('../assets/karakter/mumkedi/idle.png'),
       move: require('../assets/karakter/mumkedi/kos.png'),
@@ -35,9 +43,13 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'bocu',
-    name: L('Böcü', 'Buzz'),
+    get name() {
+      return L('Böcü', 'Buzz');
+    },
     side: 'kacak',
-    blurb: L('Kuyruğu parlar, kanatları vızıldar, durmayı bilmez.', 'Glowing tail, buzzing wings, never stops moving.'),
+    get blurb() {
+      return L('Kuyruğu parlar, kanatları vızıldar, durmayı bilmez.', 'Glowing tail, buzzing wings, never stops moving.');
+    },
     sprites: {
       idle: require('../assets/karakter/bocu/idle.png'),
       move: require('../assets/karakter/bocu/kos.png'),
@@ -46,9 +58,13 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'kurbaga',
-    name: L('Kavanoz Kurbağa', 'Jar Frog'),
+    get name() {
+      return L('Kavanoz Kurbağa', 'Jar Frog');
+    },
     side: 'kacak',
-    blurb: L('Kavanozundaki ateşböcekleri onun en iyi arkadaşı.', 'The fireflies in its jar are its best friends.'),
+    get blurb() {
+      return L('Kavanozundaki ateşböcekleri onun en iyi arkadaşı.', 'The fireflies in its jar are its best friends.');
+    },
     sprites: {
       idle: require('../assets/karakter/kurbaga/idle.png'),
       move: require('../assets/karakter/kurbaga/kos.png'),
@@ -57,9 +73,13 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'baykus',
-    name: L('Gözlük Baykuş', 'Specs Owl'),
+    get name() {
+      return L('Gözlük Baykuş', 'Specs Owl');
+    },
     side: 'kacak',
-    blurb: L('Kitabının sayfaları parlar; okumadan uyuyamaz.', 'The pages of its book glow; it can’t sleep without reading.'),
+    get blurb() {
+      return L('Kitabının sayfaları parlar; okumadan uyuyamaz.', 'The pages of its book glow; it can’t sleep without reading.');
+    },
     sprites: {
       idle: require('../assets/karakter/baykus/idle.png'),
       move: require('../assets/karakter/baykus/kos.png'),
@@ -68,9 +88,13 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'mantar',
-    name: L('Işıl Mantar', 'Glow Shroom'),
+    get name() {
+      return L('Işıl Mantar', 'Glow Shroom');
+    },
     side: 'kacak',
-    blurb: L('Şapkasındaki benekler karanlıkta yol gösterir.', 'The spots on its cap light the way in the dark.'),
+    get blurb() {
+      return L('Şapkasındaki benekler karanlıkta yol gösterir.', 'The spots on its cap light the way in the dark.');
+    },
     sprites: {
       idle: require('../assets/karakter/mantar/idle.png'),
       move: require('../assets/karakter/mantar/kos.png'),
@@ -79,9 +103,13 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'kivilcim',
-    name: L('Kıvılcım', 'Sparky'),
+    get name() {
+      return L('Kıvılcım', 'Sparky');
+    },
     side: 'kacak',
-    blurb: L('Kuyruğundaki alev küçük ama cesareti kocaman.', 'The flame on its tail is small, but its courage is huge.'),
+    get blurb() {
+      return L('Kuyruğundaki alev küçük ama cesareti kocaman.', 'The flame on its tail is small, but its courage is huge.');
+    },
     sprites: {
       idle: require('../assets/karakter/kivilcim/idle.png'),
       move: require('../assets/karakter/kivilcim/kos.png'),
@@ -90,9 +118,13 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'murekkep',
-    name: L('Mürekkep', 'Inky'),
+    get name() {
+      return L('Mürekkep', 'Inky');
+    },
     side: 'golge',
-    blurb: L('Dumandan bir gölge. Işıktan kaçar, kahkahası kalır.', 'A shadow made of smoke. It flees the light, but its laugh lingers.'),
+    get blurb() {
+      return L('Dumandan bir gölge. Işıktan kaçar, kahkahası kalır.', 'A shadow made of smoke. It flees the light, but its laugh lingers.');
+    },
     sprites: {
       idle: require('../assets/karakter/murekkep/idle.png'),
       move: require('../assets/karakter/murekkep/atil.png'),
@@ -100,9 +132,13 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'perde',
-    name: L('Perde Hayaleti', 'Curtain Ghost'),
+    get name() {
+      return L('Perde Hayaleti', 'Curtain Ghost');
+    },
     side: 'golge',
-    blurb: L('Pencere perdesinden süzülür, kıvrımlarında saklanır.', 'Drifts out of the window curtain and hides in its folds.'),
+    get blurb() {
+      return L('Pencere perdesinden süzülür, kıvrımlarında saklanır.', 'Drifts out of the window curtain and hides in its folds.');
+    },
     sprites: {
       idle: require('../assets/karakter/perde/idle.png'),
       move: require('../assets/karakter/perde/atil.png'),
@@ -110,9 +146,13 @@ export const CHARACTERS: CharacterDef[] = [
   },
   {
     id: 'dolap',
-    name: L('Dolap Canavarı', 'Closet Monster'),
+    get name() {
+      return L('Dolap Canavarı', 'Closet Monster');
+    },
     side: 'golge',
-    blurb: L('Kocaman, tüylü ve kahkahası dolabın dibinden gelir.', 'Huge and furry; its laugh comes from the back of the closet.'),
+    get blurb() {
+      return L('Kocaman, tüylü ve kahkahası dolabın dibinden gelir.', 'Huge and furry; its laugh comes from the back of the closet.');
+    },
     sprites: {
       idle: require('../assets/karakter/dolap/idle.png'),
       move: require('../assets/karakter/dolap/atil.png'),

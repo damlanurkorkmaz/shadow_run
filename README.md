@@ -1,6 +1,6 @@
 # Gölge Ebe · Hide & Glow
 
-Türkçe adı **Gölge Ebe**, İngilizce adı **Hide & Glow**. Oyun telefonun diline göre Türkçe ya da İngilizce açılır (iOS'ta Ayarlar'dan uygulamaya ayrı dil de seçilebilir); bütün metinler `src/i18n.ts` içinde, uygulama adı ve izin metinleri `locales/` klasöründe.
+Türkçe adı **Gölge Ebe**, İngilizce adı **Hide & Glow**. İlk açılışta telefonun dili Türkçeyse Türkçe, değilse İngilizce açılır; ana sayfadaki dünya düğmesiyle dil değiştirilebilir ve seçim telefonda saklanır. Botların adları da seçili dilde görünür; bütün metinler `src/i18n.ts` içinde, uygulama adı ve izin metinleri `locales/` klasöründe.
 
 Karanlık bir köşkte geçen, telefonda oynanan bir kaçma kovalama oyunu. Her turda kura çekilir: biri **Gölge**, gerisi **Kaçak** olur.
 

@@ -7,6 +7,7 @@ import { RadioHud } from '../components/RadioHud';
 import { GameView } from '../game/GameView';
 import type { Input } from '../game/types';
 import { mapById } from '../game/map';
+import { localBotNames } from '../net/match';
 import { NetGame } from '../net/netGame';
 import type { EndInfo } from '../net/protocol';
 import { session } from '../net/session';
@@ -63,7 +64,7 @@ export default function OnlineGame() {
           winner: e.winner,
           playerSide: match?.playerSide ?? 'kacak',
           playerCaught: net.me.role === 'kucuk',
-          rows: e.rows.map((r) => ({ ...r, isPlayer: r.id === net.meId })),
+          rows: localBotNames(e.rows).map((r) => ({ ...r, isPlayer: r.id === net.meId })),
           collected: e.collected,
           goal: e.goal,
           seconds: e.seconds,

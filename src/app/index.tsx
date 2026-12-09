@@ -2,14 +2,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HelpModal } from '../components/HelpModal';
 import { Btn } from '../components/ui';
 import { charById, charsOf } from '../characters';
 import { setStore, useStore } from '../store';
 import { C, F } from '../theme';
-import { num, t } from '../i18n';
+import { getLang, type Lang, setLang, t } from '../i18n';
+
+const LANGS: { id: Lang; label: string }[] = [
+  { id: 'tr', label: 'Türkçe' },
+  { id: 'en', label: 'English' },
+];
 
 /** menu_arka.jpg is 752x1344; the rug sits at about 44% of its height. */
 const ROOM_ASPECT = 1344 / 752;
@@ -38,6 +43,7 @@ export default function Menu() {
   const roomTop = Math.min(0, Math.max(height - roomH, height / 2 - roomH * ROOM_FOCUS));
   const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, profile } = useStore();
   const [help, setHelp] = useState(false);
+  const [langMenu, setLangMenu] = useState(false);
   const kacak = charById(kacakChar);
   const golge = charById(golgeChar);
   // a second runner on the Characters button, so it reads as "a cast to choose from"
@@ -108,7 +114,7 @@ export default function Menu() {
               <Text style={styles.profileName} numberOfLines={1}>
                 {profile ? profile.name : t.roundsPlayed(rounds)}
               </Text>
-              <Text style={styles.profileLights}>{t.lightsCount(num(profile?.lights ?? lights))}</Text>
+              <Text style={styles.profileLights}>{t.lightsCount(profile?.lights ?? lights)}</Text>
             </View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={t.howToPlay} onPress={() => setHelp(true)} style={styles.iconBtn}>
@@ -122,6 +128,15 @@ export default function Menu() {
             style={styles.iconBtn}
           >
             <Ionicons name={sound ? 'volume-high' : 'volume-mute'} size={24} color={sound ? C.gold : C.muted} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t.language}: ${getLang() === 'tr' ? 'Türkçe' : 'English'}`}
+            onPress={() => setLangMenu(true)}
+            style={styles.iconBtn}
+          >
+            <Ionicons name="globe-outline" size={22} color={C.gold} style={{ marginTop: -8 }} />
+            <Text style={styles.langCode}>{getLang().toUpperCase()}</Text>
           </Pressable>
         </View>
 
@@ -144,6 +159,30 @@ export default function Menu() {
         </View>
       </View>
 
+      <Modal visible={langMenu} transparent animationType="fade" supportedOrientations={['landscape']} onRequestClose={() => setLangMenu(false)}>
+        <Pressable style={styles.langBackdrop} onPress={() => setLangMenu(false)} accessibilityLabel={t.close}>
+          <View style={[styles.langCard, { top: insets.top + 76, right: insets.right + 22 }]}>
+            {LANGS.map((l) => {
+              const on = getLang() === l.id;
+              return (
+                <Pressable
+                  key={l.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => {
+                    setLangMenu(false);
+                    setLang(l.id);
+                  }}
+                  style={({ pressed }) => [styles.langRow, on && styles.langRowOn, pressed && { opacity: 0.8 }]}
+                >
+                  <Text style={[styles.langTxt, on && { color: C.gold }]}>{l.label}</Text>
+                  {on && <Ionicons name="checkmark" size={20} color={C.gold} />}
+                </Pressable>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Modal>
       <HelpModal
         visible={help}
         onClose={() => setHelp(false)}
@@ -211,6 +250,20 @@ const styles = StyleSheet.create({
   },
   // the buttons sit low, their bottom edge level with the runner's feet on the left
   buttons: { flex: 1, justifyContent: 'flex-end', gap: 12, paddingBottom: 20 },
+  langCode: { position: 'absolute', bottom: 3, color: C.soft, fontFamily: F.bold, fontSize: 9, letterSpacing: 0.5 },
+  langBackdrop: { flex: 1, backgroundColor: 'rgba(3,5,10,0.45)' },
+  langCard: {
+    position: 'absolute',
+    width: 200,
+    backgroundColor: C.panel,
+    borderRadius: 16,
+    padding: 6,
+    borderWidth: 1,
+    borderColor: C.line,
+  },
+  langRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, minHeight: 48, borderRadius: 12 },
+  langRowOn: { backgroundColor: 'rgba(255,207,107,0.1)' },
+  langTxt: { color: C.ink, fontFamily: F.bold, fontSize: 16 },
   helpMark: { color: C.gold, fontFamily: F.logo, fontSize: 28, lineHeight: 32, marginTop: 2 },
   glass: { backgroundColor: 'rgba(24,33,54,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
 });

@@ -1,37 +1,69 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
+import { useSyncExternalStore } from 'react';
 import type { MapId } from './game/map';
 
 /*
- * The game speaks Turkish and English. The phone's language picks one when the app starts
- * (on iOS each app can also have its own language in Settings); anything else gets English.
+ * The game speaks Turkish and English. On first start a Turkish phone gets Turkish and every
+ * other phone gets English; after that the globe button on the home screen decides, and the
+ * choice is kept on the phone.
  */
 export type Lang = 'tr' | 'en';
 
-const detect = (): Lang => {
+const LANG_KEY = 'golge-ebe/dil';
+
+const phoneLang = (): Lang => {
   try {
-    for (const l of getLocales()) {
-      if (l.languageCode === 'tr') return 'tr';
-      if (l.languageCode === 'en') return 'en';
-    }
+    return getLocales()[0]?.languageCode === 'tr' ? 'tr' : 'en';
   } catch {
-    // no locale info: fall through to English
+    return 'en';
   }
-  return 'en';
 };
 
-export const LANG: Lang = detect();
-export const LOCALE = LANG === 'tr' ? 'tr-TR' : 'en-US';
+let lang: Lang = phoneLang();
+const langListeners = new Set<() => void>();
+
+export const getLang = () => lang;
+
+/** Reads the language saved by the globe button, if there is one. Call before the first screen. */
+export const loadLang = async () => {
+  try {
+    const saved = await AsyncStorage.getItem(LANG_KEY);
+    if (saved === 'tr' || saved === 'en') lang = saved;
+  } catch {
+    // keep the phone's language
+  }
+};
+
+export const setLang = (next: Lang) => {
+  if (next === lang) return;
+  lang = next;
+  AsyncStorage.setItem(LANG_KEY, next).catch(() => {});
+  langListeners.forEach((l) => l());
+};
+
+/** The current language; screens re-render (the root remounts) when it changes. */
+export const useLang = () =>
+  useSyncExternalStore(
+    (l) => {
+      langListeners.add(l);
+      return () => langListeners.delete(l);
+    },
+    () => lang,
+  );
 
 /** Picks the Turkish or English text; handy inside data tables such as the character list. */
-export const L = (tr: string, en: string) => (LANG === 'tr' ? tr : en);
+export const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
 
 /** Formats a count the way the reader expects (1.250 in Turkish, 1,250 in English). */
-export const num = (n: number) => n.toLocaleString(LOCALE);
+export const num = (n: number) => n.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US');
 
 type MapText = { name: string; blurb: string; feature: string };
 
 const tr = {
   brand: 'Gölge Ebe',
+  language: 'Dil',
+  botNames: ['Deniz', 'Ali', 'Selin', 'Mert', 'Ece', 'Kerem'],
   logo1: 'GÖLGE',
   logo2: 'EBE',
   tagline: 'Fenerini yak. Ama dikkat, o da seni görür.',
@@ -56,7 +88,7 @@ const tr = {
   playWithFriends: 'Arkadaşlarla oyna',
   characters: 'Karakterler',
   roundsPlayed: (n: number) => `${n} tur`,
-  lightsCount: (n: string) => `${n} ışık`,
+  lightsCount: (n: number) => `${num(n)} ışık`,
 
   // help
   help: [
@@ -215,8 +247,8 @@ const tr = {
   deleteAccount: 'Hesabı sil',
   deleteAccountBody: 'Sunucudaki her şey silinir. Bu telefondaki çevrimdışı ilerlemen kalır.',
   deleteMyAccount: 'Hesabımı sil',
-  noAccount: (rounds: number, lights: string) =>
-    `Henüz online hesabın yok. Bu telefonda ${rounds} tur oynadın, ${lights} ışık topladın.`,
+  noAccount: (rounds: number, lights: number) =>
+    `Henüz online hesabın yok. Bu telefonda ${rounds} tur oynadın, ${num(lights)} ışık topladın.`,
   pickNickname: 'Takma ad seç',
   needNickname: 'Önce bir takma ad seçmelisin.',
 
@@ -239,9 +271,11 @@ type Dict = typeof tr;
 
 const en: Dict = {
   brand: 'Hide & Glow',
+  language: 'Language',
+  botNames: ['Sam', 'Max', 'Lily', 'Ben', 'Zoe', 'Leo'],
   logo1: 'HIDE &',
   logo2: 'GLOW',
-  tagline: 'Light your lantern. But careful, it sees you too.',
+  tagline: 'Light your lantern. But careful: it sees you too.',
 
   back: 'Back',
   close: 'Close',
@@ -262,13 +296,13 @@ const en: Dict = {
   playWithFriends: 'Play with friends',
   characters: 'Characters',
   roundsPlayed: (n) => `${n} ${n === 1 ? 'round' : 'rounds'}`,
-  lightsCount: (n) => `${n} lights`,
+  lightsCount: (n) => `${num(n)} ${n === 1 ? 'light' : 'lights'}`,
 
   help: [
     { title: 'The draw', body: 'Each round one player becomes the Shadow, the rest are Runners.' },
     { title: 'Runners', body: 'Collect lights as a team. Your lantern reveals and slows the Shadow, but its battery runs out.' },
-    { title: 'Shadow', body: 'You’re invisible; only your footprints show. Touch the Runners. Dash to speed up, Blackout to put out every lantern.' },
-    { title: 'Hiding', body: 'Stand still and they hear you breathe. If your heartbeat speeds up, the Shadow is close.' },
+    { title: 'Shadow', body: 'You’re invisible; only your footprints show. Touch the Runners to catch them. Dash for a burst of speed, Blackout to put out every lantern.' },
+    { title: 'Hiding', body: 'Stand still too long and your breathing gives you away. If your heartbeat speeds up, the Shadow is close.' },
   ],
   playTutorial: 'Play the tutorial',
   gotIt: 'Got it',
@@ -277,7 +311,7 @@ const en: Dict = {
   kacaklar: 'Runners',
   golge: 'Shadow',
 
-  charactersHint: 'You play the character of whichever role the draw gives you.',
+  charactersHint: 'Pick one character for each role. The draw decides which one you play.',
   selected: 'Selected',
   select: 'Select',
 
@@ -285,7 +319,7 @@ const en: Dict = {
   maps: {
     kosk: { name: 'Old Mansion', blurb: 'Three rooms, narrow doors, dark corners.', feature: 'Narrow doors' },
     sera: { name: 'Winter Garden', blurb: 'An open greenhouse under the moon. You see far, but hiding is hard.', feature: 'Wide view' },
-    kutuphane: { name: 'Library', blurb: 'Row after row of shelves. A Shadow in candlelight shows itself.', feature: 'Pools of light' },
+    kutuphane: { name: 'Library', blurb: 'Row after row of shelves. A Shadow that steps into candlelight is revealed.', feature: 'Pools of light' },
   },
 
   drawInfo: (map, players, online) => `${map} · ${players} players${online ? ' · online' : ''}`,
@@ -294,19 +328,19 @@ const en: Dict = {
   thisRoundsShadow: 'This round’s Shadow',
   itsYou: 'It’s you',
   youAreShadow: 'You’re invisible. Keep out of lantern light and catch the Runners.',
-  youAreRunner: (char, goal) => `You’re a Runner as ${char}. Collect ${goal} lights with your team.`,
-  whoIsShadow: 'Wherever the light stops, that’s the Shadow…',
+  youAreRunner: (char, goal) => `You’re a Runner, playing as ${char}. Collect ${goal} lights with your team.`,
+  whoIsShadow: 'Whoever the light stops on is the Shadow…',
   startsIn: (n) => `Starting · ${n}`,
 
   tutorialSteps: [
-    { title: 'Move', body: 'Touch anywhere on the screen and drag. Go to the glowing orb of light.' },
-    { title: 'Light your lantern', body: 'Tap the Lantern button at the bottom right. It lights the way ahead but uses battery.' },
+    { title: 'Move', body: 'Touch anywhere on the screen and drag. Head for the glowing orb.' },
+    { title: 'Light your lantern', body: 'Tap the Lantern button at the bottom right. It lights the way ahead but drains its battery.' },
     {
       title: 'The Shadow is coming',
-      body: 'Follow the blue footprints and your heartbeat. Turn to the Shadow and shine your lantern on it: in the light it shows up and slows down.',
+      body: 'Follow the blue footprints and listen to your heartbeat. Turn toward the Shadow and shine your lantern on it: in the light it shows up and slows down.',
     },
-    { title: 'Hide', body: 'Put out your lantern and get away from the Shadow. With the lantern on, the Shadow sees you from afar.' },
-    { title: 'Collect the lights', body: 'Finally, collect 2 more lights. In a real round you collect lights together with your team.' },
+    { title: 'Hide', body: 'Turn off your lantern and get away from the Shadow. While your lantern is on, the Shadow can see you from far away.' },
+    { title: 'Collect the lights', body: 'Finally, collect 2 more lights. In a real round, you and your team collect lights together.' },
   ],
   ready: 'You’re ready',
   readyBody:
@@ -317,11 +351,11 @@ const en: Dict = {
   caughtLabel: 'Caught',
   lightProgress: (n, goal) => `Lights ${n}/${goal}`,
   pause: 'Pause',
-  blackoutWarn: 'Blackout! Lanterns are out',
+  blackoutWarn: 'Blackout! The lanterns are out',
   shadowNear: 'The Shadow is very close',
-  lanternSeesYou: 'A lantern sees you, you’re slowed',
+  lanternSeesYou: 'A lantern has spotted you. You’re slowed down',
   invisible: 'You’re invisible',
-  youWereCaught: 'You were caught. Touch the Runners to slow them down',
+  youWereCaught: 'You’ve been caught. Touch the Runners to slow them down',
   lantern: 'Lantern',
   lanternOff: 'Turn off',
   used: 'Used',
@@ -337,7 +371,7 @@ const en: Dict = {
   kacakWon: 'The Runners win',
   golgeWon: 'The Shadow wins',
   yourTeamWon: 'Your team won.',
-  caughtButOver: 'You were caught, but the round is over.',
+  caughtButOver: 'You got caught, but the round is over.',
   notThisTime: 'Not this time.',
   backToLobby: 'Back to lobby',
   nextRound: 'Next round',
@@ -356,7 +390,7 @@ const en: Dict = {
   nicknamePlaceholder: 'e.g. Night Owl',
   nicknameLabel: 'Nickname',
   createRoom: 'Create a room',
-  createRoomBody: 'You get a code to send to your friends. Bots can fill any empty seats if you like.',
+  createRoomBody: 'You get a code to send to your friends. If you like, bots fill any empty seats.',
   joinRoom: 'Join a room',
   codePlaceholder: 'CODE',
   roomCode: 'Room code',
@@ -388,7 +422,7 @@ const en: Dict = {
   radio: 'Team radio',
   micOn: 'Your mic is on.',
   listening: 'You’re listening. Turn on the mic to talk.',
-  radioRule: 'During a round only Runners can talk.',
+  radioRule: 'During a round, only Runners can talk.',
   mic: 'Microphone',
   leaveRadio: 'Leave the radio',
   radioQuiet: 'Radio off',
@@ -407,10 +441,10 @@ const en: Dict = {
   statWins: 'Wins',
   save: 'Save',
   deleteAccount: 'Delete account',
-  deleteAccountBody: 'Everything on the server is deleted. Your offline progress on this phone stays.',
+  deleteAccountBody: 'Everything on the server is deleted. Your offline progress stays on this phone.',
   deleteMyAccount: 'Delete my account',
   noAccount: (rounds, lights) =>
-    `You don’t have an online account yet. On this phone you’ve played ${rounds} ${rounds === 1 ? 'round' : 'rounds'} and collected ${lights} lights.`,
+    `You don’t have an online account yet. On this phone you’ve played ${rounds} ${rounds === 1 ? 'round' : 'rounds'} and collected ${num(lights)} ${lights === 1 ? 'light' : 'lights'}.`,
   pickNickname: 'Choose a nickname',
   needNickname: 'Choose a nickname first.',
 
@@ -428,7 +462,8 @@ const en: Dict = {
   },
 };
 
-export const t: Dict = LANG === 'tr' ? tr : en;
+/** Always the current language's texts: `t.play`, `t.startsIn(3)` and so on. */
+export const t: Dict = new Proxy({} as Dict, { get: (_, key) => (lang === 'tr' ? tr : en)[key as keyof Dict] });
 
 /** The message for an error code from the server, or the server's own text for codes we don't know. */
 export const serverError = (code: string | undefined, fallback?: string) =>

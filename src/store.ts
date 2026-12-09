@@ -105,15 +105,12 @@ export const loadProfile = async () => {
   }
 };
 
-// names that read naturally in both Turkish and English
-const BOT_NAMES = ['Ada', 'Can', 'Ela', 'Mia', 'Leo', 'Kai'];
-
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
 /** Draws roles for a new round: one shadow among four, the rest runners. */
 export const drawMatch = (): Match => {
   const playerSide: Side = Math.random() < 0.25 ? 'golge' : 'kacak';
-  const names = [...BOT_NAMES].sort(() => Math.random() - 0.5).slice(0, 3);
+  const names = [...t.botNames].sort(() => Math.random() - 0.5).slice(0, 3);
   const kacakPool = charsOf('kacak').map((c) => c.id);
   const golgePool = charsOf('golge').map((c) => c.id);
   const seats: Seat[] = [

@@ -5,7 +5,6 @@ import { Btn } from './ui';
 import { t } from '../i18n';
 
 const ICONS = ['shuffle', 'flashlight', 'eye-off', 'pulse'] as const;
-const RULES = t.help.map((r, i) => ({ ...r, icon: ICONS[i] }));
 
 type Props = { visible: boolean; onClose: () => void; onTutorial: () => void };
 
@@ -20,7 +19,7 @@ export const HelpModal = ({ visible, onClose, onTutorial }: Props) => (
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.grid}>
-          {RULES.map((r) => (
+          {t.help.map((r, i) => ({ ...r, icon: ICONS[i] })).map((r) => (
             <View key={r.title} style={styles.rule}>
               <View style={styles.iconWrap}>
                 <Ionicons name={r.icon} size={22} color={C.gold} />

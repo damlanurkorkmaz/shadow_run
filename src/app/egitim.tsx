@@ -14,9 +14,9 @@ import { drawMatch, getStore, setStore } from '../store';
 import { C, F } from '../theme';
 import { t } from '../i18n';
 
-const STEPS = t.tutorialSteps;
 
 export default function Tutorial() {
+  const STEPS = t.tutorialSteps;
   const insets = useSafeAreaInsets();
   const [game] = useState<GameState>(() => {
     const { kacakChar, golgeChar } = getStore();

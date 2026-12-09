@@ -118,7 +118,7 @@ export default function ProfileScreen() {
           <View style={[styles.card, styles.inline]}>
             <Ionicons name="person-circle" size={44} color={C.gold} />
             <Text style={[styles.body, { flex: 1 }]}>
-              {t.noAccount(rounds, num(lights))}
+              {t.noAccount(rounds, lights)}
             </Text>
             <Btn kind="gold" label={t.pickNickname} onPress={() => router.replace('/cevrimici')} style={{ width: 200 }} />
           </View>
