@@ -14,6 +14,10 @@ export type BotMemory = {
   stuck: number;
   lastX: number;
   lastY: number;
+  /** The light this runner is heading for, so runners spread over different lights. */
+  orbId?: number;
+  /** Seconds until the runner reconsiders which light to go for. */
+  orbCheck?: number;
 };
 
 export type Actor = {

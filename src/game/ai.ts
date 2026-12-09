@@ -43,6 +43,53 @@ const nearest = <T extends { x: number; y: number }>(a: Actor, list: T[]) => {
   return best ? { item: best, d: bd } : null;
 };
 
+/** Runners keep a little distance from each other instead of moving as one pack. */
+const SPREAD = 130;
+
+const spreadOut = (s: GameState, a: Actor, mx: number, my: number) => {
+  let px = 0;
+  let py = 0;
+  for (const o of s.actors) {
+    if (o === a || o.role !== 'kacak') continue;
+    const d = dist(a.x, a.y, o.x, o.y);
+    if (d >= SPREAD || d < 0.01) continue;
+    const push = (SPREAD - d) / SPREAD;
+    px += ((a.x - o.x) / d) * push;
+    py += ((a.y - o.y) / d) * push;
+  }
+  const x = mx + px * 0.9;
+  const y = my + py * 0.9;
+  const len = Math.hypot(x, y);
+  return len > 1 ? { mx: x / len, my: y / len } : { mx: x, my: y };
+};
+
+/**
+ * Picks a light for this runner: near is good, but a light another runner is already heading for,
+ * or one someone else is closer to, costs extra, so the team fans out over the map.
+ */
+const pickOrb = (s: GameState, a: Actor) => {
+  const m = a.bot;
+  const others = s.actors.filter((o) => o !== a && o.role === 'kacak');
+  let best: (typeof s.orbs)[number] | null = null;
+  let bestCost = Infinity;
+  for (const orb of s.orbs) {
+    const d = dist(a.x, a.y, orb.x, orb.y);
+    let cost = d;
+    for (const o of others) {
+      if (o.bot.orbId === orb.id) cost += 420;
+      else if (dist(o.x, o.y, orb.x, orb.y) < d) cost += 180;
+    }
+    if (orb.id === m.orbId) cost -= 60; // stick with the plan unless another light is clearly better
+    if (cost < bestCost) {
+      bestCost = cost;
+      best = orb;
+    }
+  }
+  m.orbId = best?.id;
+  m.orbCheck = 1.2 + s.rand() * 0.8;
+  return best;
+};
+
 const kacakBot = (s: GameState, a: Actor, dt: number): Input => {
   const input = idle();
   const g = s.actors.find((o) => o.role === 'golge');
@@ -56,7 +103,8 @@ const kacakBot = (s: GameState, a: Actor, dt: number): Input => {
     const away = Math.atan2(a.y - g.y, a.x - g.x);
     const fx = a.x + Math.cos(away) * 220;
     const fy = a.y + Math.sin(away) * 220;
-    Object.assign(input, seek(s, a, fx, fy, dt));
+    const flee = seek(s, a, fx, fy, dt);
+    Object.assign(input, spreadOut(s, a, flee.mx, flee.my));
     const wantLight = d < 210 && a.battery > 25;
     if (wantLight !== a.lanternOn) input.toggleLantern = true;
     input.aim = Math.atan2(g.y - a.y, g.x - a.x);
@@ -64,8 +112,14 @@ const kacakBot = (s: GameState, a: Actor, dt: number): Input => {
   }
 
   if (a.lanternOn && a.battery < 70) input.toggleLantern = true;
-  const orb = nearest(a, s.orbs);
-  if (orb) Object.assign(input, seek(s, a, orb.item.x, orb.item.y, dt));
+  const m = a.bot;
+  m.orbCheck = (m.orbCheck ?? 0) - dt;
+  let orb = s.orbs.find((o) => o.id === m.orbId);
+  if (!orb || m.orbCheck <= 0) orb = pickOrb(s, a) ?? undefined;
+  if (orb) {
+    const go = seek(s, a, orb.x, orb.y, dt);
+    Object.assign(input, spreadOut(s, a, go.mx, go.my));
+  }
   return input;
 };
 
