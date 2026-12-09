@@ -1,0 +1,33 @@
+{
+  "bundleId": "com.damlanurkorkmaz.shadowrun",
+  "version": "1.0.0",
+  "copyright": "2026 Damla Nur Korkmaz",
+  "categories": { "primary": "GAMES", "sub1": "GAMES_ACTION", "sub2": "GAMES_CASUAL" },
+  "previewPosterTime": "00:00:08:00",
+  "review": {
+    "firstName": "Damla Nur",
+    "lastName": "Korkmaz",
+    "email": "damlanrkorkmaz@gmail.com",
+    "notes": "No login needed. To test single player: tap Play, finish the short tutorial, pick a map.\nTo test online with one device: Play with friends → choose a nickname → Create a room → turn on \"Fill with bots\" → Start round.\nThe team radio (voice chat) is optional and the microphone starts off; audio is streamed live between players in the same room and is never recorded.\nThe game is available in Turkish and English (globe button on the home screen)."
+  },
+  "locales": {
+    "tr": {
+      "name": "Gölge Ebe: Online Saklambaç",
+      "subtitle": "Arkadaşlarla sesli korku oyunu",
+      "privacyPolicyUrl": "https://shadowrun.omergocmen.com/gizlilik",
+      "supportUrl": "https://shadowrun.omergocmen.com/destek",
+      "keywords": "kaç,kovala,ebelemece,hayalet,karanlık,fener,parti,takım,canavar,kaçış,telsiz,multiplayer",
+      "promotionalText": "Fenerini yak, ışıkları topla, Gölge'ye yakalanma! Arkadaşlarınla oda kur, telsizle sesli konuş. Eski Köşk, Kış Bahçesi ve Kütüphane seni bekliyor.",
+      "description": "Karanlıkta bir şey var. Fenerini yak, ışıkları topla ve Gölge'ye yakalanma!\n\nGölge Ebe, arkadaşlarınla ya da botlarla oynayabileceğin ürkütücü ama sevimli bir saklambaç ve kaç-kovala oyunu. Her turda kura çekilir: biri Gölge olur, diğerleri Kaçak.\n\nNASIL OYNANIR\n• Kaçaklar: Takım olarak haritadaki ışıkları toplayın. Hedefe ulaşırsanız kazanırsınız.\n• Gölge: Karanlıkta görünmezsin, yalnızca ayak izlerin belli olur. Kaçaklara dokun ve onları yakala.\n• Fener önünü aydınlatır ve Gölge'yi yavaşlatır. Ama dikkat: ışığını Gölge de görür.\n• Kalp atışın hızlanıyorsa Gölge yakında. Uzun süre kıpırdamazsan nefesin seni ele verir.\n\nÜÇ FARKLI HARİTA\n• Eski Köşk: Dar kapılar, karanlık köşeler, kadife koltuklar.\n• Kış Bahçesi: Ay ışığında açık bir sera. Uzağı görürsün ama saklanmak zor.\n• Kütüphane: Raf raf koridorlar. Şamdan ışığına basan Gölge kendini ele verir.\n\nARKADAŞLARINLA ONLINE OYNA\n• Oda kur, kodu ya da davet linkini paylaş, 6 kişiye kadar birlikte oyna.\n• Takım telsiziyle sesli konuş, kaçış planını birlikte yap.\n• Eksik oyuncu mu var? Botlar boş koltukları doldurur.\n• Tek başına da oynayabilirsin, hesap açmana gerek yok.\n\nSEVİMLİ KARAKTERLER\nFener Tüyü, Mum Kedi, Böcü, Kavanoz Kurbağa, Gözlük Baykuş, Işıl Mantar ve Kıvılcım ile kaç. Mürekkep, Perde Hayaleti ve Dolap Canavarı ile kovala.\n\nKısa bir eğitimle hemen öğren. Oyun Türkçe ve İngilizce oynanabilir.\n\nFenerini yak. Ama dikkat, o da seni görür."
+    },
+    "en-US": {
+      "name": "Hide & Glow: Spooky Tag",
+      "subtitle": "Escape the shadow with friends",
+      "privacyPolicyUrl": "https://shadowrun.omergocmen.com/privacy",
+      "supportUrl": "https://shadowrun.omergocmen.com/support",
+      "keywords": "seek,ghost,horror,dark,lantern,multiplayer,online,voice,chat,monster,coop,catch,party,run,haunted",
+      "promotionalText": "Light your lantern, grab the lights and don't get caught by the Shadow! Make a room, invite friends and talk on the team radio. Three spooky maps await.",
+      "description": "Something is out there in the dark. Light your lantern, grab the lights and don't get caught by the Shadow!\n\nHide & Glow is a spooky but cute game of hide and seek and tag that you play with friends or bots. Every round starts with a draw: one player becomes the Shadow, everyone else is a Runner.\n\nHOW TO PLAY\n• Runners: Collect the lights around the map as a team. Reach the goal and you win.\n• Shadow: You're invisible in the dark; only your footprints show. Touch the Runners to catch them.\n• Your lantern lights the way and slows the Shadow down. But careful: the Shadow sees your light too.\n• If your heartbeat speeds up, the Shadow is close. Stand still too long and your breathing gives you away.\n\nTHREE DIFFERENT MAPS\n• Old Mansion: Narrow doors, dark corners, velvet armchairs.\n• Winter Garden: An open greenhouse under the moon. You see far, but hiding is hard.\n• Library: Row after row of shelves. A Shadow that steps into candlelight is revealed.\n\nPLAY ONLINE WITH FRIENDS\n• Create a room, share the code or invite link, and play with up to 6 people.\n• Talk on the team radio and plan your escape together.\n• Not enough players? Bots fill the empty seats.\n• You can also play on your own, no account needed.\n\nCUTE CHARACTERS\nRun as Lantern Fluff, Candle Cat, Buzz, Jar Frog, Specs Owl, Glow Shroom or Sparky. Chase as Inky, Curtain Ghost or Closet Monster.\n\nLearn in a quick tutorial. Play in English or Turkish.\n\nLight your lantern. But careful: it sees you too."
+    }
+  }
+}

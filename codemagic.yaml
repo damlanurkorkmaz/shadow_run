@@ -1,8 +1,11 @@
 # Gölge Ebe (Hide & Glow) · Codemagic derlemeleri
 #
-# İki iş akışı var:
+# Üç iş akışı var:
 #   ios-testflight      → iOS derler, imzalar ve TestFlight'a yükler
 #   android-play-test   → Android App Bundle derler, imzalar ve Google Play iç test kanalına yükler
+#   ios-store-listing   → App Store sayfasını doldurur: metinler, kategori, yaş derecelendirmesi,
+#                         ekran görüntüleri ve tanıtım videoları (store/ klasöründen; "magaza" dalına
+#                         her gönderimde kendiliğinden çalışır, elle de başlatılabilir)
 #
 # İlk kurulumda Codemagic arayüzünde yapılacaklar (bkz. README, "Codemagic" bölümü):
 #   1. Team settings → Integrations → Developer Portal: App Store Connect API anahtarı "GunNotuASC" adıyla ekli
@@ -85,6 +88,24 @@ workflows:
       # email:
       #   recipients:
       #     - sen@ornek.com
+
+  ios-store-listing:
+    name: iOS · App Store sayfası
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: GunNotuASC
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: magaza
+          include: true
+    scripts:
+      - name: Python paketleri
+        script: python3 -m pip install --user --quiet pyjwt cryptography requests
+      - name: App Store sayfasını doldur
+        script: python3 tools/store/upload_listing.py
 
   android-play-test:
     name: Android · Google Play iç test
