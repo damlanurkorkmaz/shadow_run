@@ -51,6 +51,8 @@ export type ClientMsg =
   | { t: 'bots'; on: boolean }
   | { t: 'map'; id: MapId }
   | { t: 'start' }
+  /** Asks for a token to join this room's team radio. */
+  | { t: 'voice' }
   /** Stick vector plus one-shot buttons: l = lantern toggle, d = dash, b = blackout. */
   | { t: 'in'; mx: number; my: number; l?: 1; d?: 1; b?: 1 }
   | { t: 'ping'; n: number };
@@ -101,6 +103,8 @@ export type Snapshot = {
 
 export type ServerMsg =
   | { t: 'hi'; profile: Profile }
+  /** Team radio: where to connect and a short-lived token for it. */
+  | { t: 'voice'; url: string; token: string }
   | { t: 'room'; room: RoomInfo }
   | { t: 'left' }
   | ({ t: 'draw' } & DrawInfo)

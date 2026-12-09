@@ -17,6 +17,7 @@ import {
   snapshotFor,
 } from '../../src/net/protocol';
 import type { Db } from './db';
+import type { Voice } from './voice';
 
 const TICK_HZ = 30;
 const SNAP_EVERY = 2; // 15 snapshots a second
@@ -35,6 +36,8 @@ type Member = {
   profile: Profile;
   conn: Conn | null;
   joinedAt: number;
+  /** Last radio permission sent to the voice server, so unchanged states are not re-sent. */
+  radio?: boolean;
 };
 
 type Room = {
@@ -60,7 +63,10 @@ export type Conn = {
   windowStart: number;
 };
 
-export const createRooms = (db: Db) => {
+/** Re-sends the radio bans this often during a round, in case someone joined late with an older token. */
+const RADIO_REFRESH_TICKS = TICK_HZ * 5;
+
+export const createRooms = (db: Db, voice: Voice | null = null) => {
   const rooms = new Map<string, Room>();
 
   const send = (c: Conn | null, msg: ServerMsg) => {
@@ -90,6 +96,25 @@ export const createRooms = (db: Db) => {
     for (const m of r.members.values()) send(m.conn, msg);
   };
 
+  /**
+   * Team radio rule: in the lobby everyone talks; once roles are drawn only runners who are
+   * still free may talk and listen. The shadow and caught runners are silent and deaf.
+   */
+  const radioAllowed = (r: Room, id: string) => {
+    if (r.phase === 'lobby' || !r.game) return true;
+    return r.game.actors.find((a) => a.id === id)?.role === 'kacak';
+  };
+
+  const applyRadio = (r: Room, force = false) => {
+    if (!voice) return;
+    for (const m of r.members.values()) {
+      const allowed = radioAllowed(r, m.profile.id);
+      if (!force && m.radio === allowed) continue;
+      m.radio = allowed;
+      void voice.setAllowed(r.code, m.profile.id, allowed);
+    }
+  };
+
   const stopLoop = (r: Room) => {
     if (r.timer) clearInterval(r.timer);
     r.timer = null;
@@ -116,6 +141,7 @@ export const createRooms = (db: Db) => {
     for (const m of r.members.values()) send(m.conn, msg);
     r.game = null;
     r.phase = 'lobby';
+    applyRadio(r);
     broadcastRoom(r);
   };
 
@@ -129,6 +155,7 @@ export const createRooms = (db: Db) => {
       r.inputs[id] = { ...i, toggleLantern: false, dash: false, blackout: false };
     }
     r.pending.push(...s.events);
+    if (s.events.some((e) => e.type === 'caught') || tick % RADIO_REFRESH_TICKS === 0) applyRadio(r, tick % RADIO_REFRESH_TICKS === 0);
     if (tick % SNAP_EVERY === 0 || s.phase === 'end') {
       for (const m of r.members.values()) {
         if (!m.conn) continue;
@@ -173,6 +200,7 @@ export const createRooms = (db: Db) => {
     r.inputs = Object.fromEntries(humans.map((m) => [m.profile.id, { ...EMPTY_INPUT }]));
     r.pending = [];
     r.game = createGame(seats, { rand, duration: ROUND_SECONDS, map: mapById(r.map) });
+    applyRadio(r);
     const draw: ServerMsg = { t: 'draw', seats, golgeId: golge.profile.id, startsIn: DRAW_SECONDS, map: r.map };
     for (const m of r.members.values()) send(m.conn, draw);
     broadcastRoom(r);
@@ -203,6 +231,7 @@ export const createRooms = (db: Db) => {
     } else {
       r.members.delete(c.profile.id);
       setControl(r, c.profile.id, false);
+      void voice?.remove(r.code, c.profile.id);
     }
     if (r.hostId === c.profile.id) {
       const next = [...r.members.values()].filter((x) => x.conn).sort((a, b) => a.joinedAt - b.joinedAt)[0];
@@ -332,6 +361,17 @@ export const createRooms = (db: Db) => {
           broadcastRoom(r);
         }
         return;
+      case 'voice':
+        if (!voice) {
+          send(c, { t: 'err', code: 'no-voice', msg: 'Telsiz şu an kullanılamıyor.' });
+          return;
+        }
+        send(c, {
+          t: 'voice',
+          url: voice.url,
+          token: voice.token(r.code, c.profile.id, c.profile.name, radioAllowed(r, c.profile.id)),
+        });
+        return;
       case 'map':
         if (r.hostId === c.profile.id && r.phase === 'lobby' && isMapId(msg.id)) {
           r.map = msg.id;
@@ -391,6 +431,7 @@ export const createRooms = (db: Db) => {
           leave(m.conn, false);
         } else if (m) {
           r.members.delete(playerId);
+          void voice?.remove(r.code, playerId);
           broadcastRoom(r);
         }
       }

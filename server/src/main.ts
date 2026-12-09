@@ -3,6 +3,7 @@ import { WebSocketServer } from 'ws';
 import { cleanName, GOLGE_IDS, isRoomCode, KACAK_IDS, type Profile } from '../../src/net/protocol';
 import { openDb } from './db';
 import { type Conn, createRooms } from './rooms';
+import { createVoice, voiceFromEnv } from './voice';
 
 const PORT = Number(process.env.PORT ?? 2567);
 const DB_FILE = process.env.DB_FILE ?? './data/shadowrun.db';
@@ -10,7 +11,8 @@ const APP_SCHEME = 'shadowrun';
 
 export const startServer = (port = PORT, dbFile = DB_FILE) => {
   const db = openDb(dbFile);
-  const rooms = createRooms(db);
+  const voiceCfg = voiceFromEnv();
+  const rooms = createRooms(db, voiceCfg ? createVoice(voiceCfg) : null);
 
   const json = (res: ServerResponse, status: number, body: unknown) => {
     res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -79,6 +81,7 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
 </ul>
 <p>Ad, e-posta, telefon numarası, konum, kişiler ya da reklam kimliği toplanmaz. Bilgilerin kimseyle paylaşılmaz ve satılmaz. Sunucu, bağlantı sırasında güvenlik için IP adresini geçici olarak kullanır; kalıcı olarak saklamaz.</p>
 <h2>Odalarda görünenler</h2><p>Aynı odadaki oyuncular takma adını ve karakterini görür.</p>
+<h2>Takım telsizi (sesli konuşma)</h2><p>Telsiz isteğe bağlıdır ve mikrofonun kapalı başlar. Açarsan sesin yalnızca aynı odadaki oyunculara canlı olarak iletilir; kaydedilmez, saklanmaz ve dinlenmez. Ses, kendi sunucumuzda çalışan bir ses sunucusu üzerinden geçer. Tur sırasında yalnızca yakalanmamış Kaçaklar birbirini duyar. İstediğin oyuncuyu sessize alabilirsin.</p>
 <h2>Hesabını silmek</h2><p>Uygulamada Profil → Hesabımı sil adımıyla hesabın ve sunucudaki bütün bilgilerin hemen ve kalıcı olarak silinir.</p>
 <h2>Çocuklar</h2><p>Oyun 13 yaş altındaki çocuklardan bilerek kişisel bilgi toplamaz; takma ad dışında kişisel bilgi istenmez.</p>
 </main></body></html>`;
@@ -88,7 +91,7 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
       const url = new URL(req.url ?? '/', 'http://x');
       const path = url.pathname.replace(/\/+$/, '') || '/';
 
-      if (req.method === 'GET' && path === '/v1/saglik') return json(res, 200, { ok: true, rooms: rooms.roomCount() });
+      if (req.method === 'GET' && path === '/v1/saglik') return json(res, 200, { ok: true, rooms: rooms.roomCount(), voice: !!voiceCfg });
 
       if (req.method === 'GET' && path === '/gizlilik') {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { createHmac } from 'node:crypto';
+import { createServer as createHttpServer } from 'node:http';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import WebSocket from 'ws';
@@ -11,15 +13,36 @@ process.env.SHADOWRUN_NO_AUTOSTART = '1';
 process.env.ROUND_SECONDS = '3';
 process.env.DRAW_SECONDS = '0.3';
 
+// a stand-in LiveKit API that records what the game server asks of it
+const FAKE_LK_PORT = 26700 + Math.floor(Math.random() * 1000);
+const lkCalls: { method: string; auth: string; body: any }[] = [];
+const fakeLk = createHttpServer((req, res) => {
+  let data = '';
+  req.on('data', (c) => (data += c));
+  req.on('end', () => {
+    lkCalls.push({ method: String(req.url).split('/').pop()!, auth: String(req.headers.authorization), body: JSON.parse(data || '{}') });
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end('{}');
+  });
+});
+process.env.LIVEKIT_API_KEY = 'testkey';
+process.env.LIVEKIT_API_SECRET = 'testsecret-0123456789';
+process.env.LIVEKIT_PUBLIC_URL = 'wss://ses.example';
+process.env.LIVEKIT_API_URL = `http://127.0.0.1:${FAKE_LK_PORT}`;
+
 const PORT = 25670 + Math.floor(Math.random() * 1000);
 const base = `http://127.0.0.1:${PORT}`;
 let app: { close: () => Promise<void> };
 
 before(async () => {
+  await new Promise<void>((r) => fakeLk.listen(FAKE_LK_PORT, '127.0.0.1', () => r()));
   const { startServer } = await import('../src/main');
   app = startServer(PORT, join(mkdtempSync(join(tmpdir(), 'sr-')), 'test.db'));
 });
-after(async () => app.close());
+after(async () => {
+  await app.close();
+  fakeLk.close();
+});
 
 const api = async (method: string, path: string, body?: unknown, token?: string) => {
   const res = await fetch(base + path, {
@@ -219,6 +242,74 @@ test('the host picks the map; others and bad ids cannot change it; the round use
   const net = new NetGame(draw.seats, b.profile.id, mapById(draw.map));
   assert.equal(net.state.map.id, 'sera');
   await ca.next('end', 8000);
+  ca.ws.close();
+  cb.ws.close();
+});
+
+const decodeJwt = (token: string) => {
+  const [h, b, sig] = token.split('.');
+  const good = createHmac('sha256', process.env.LIVEKIT_API_SECRET!).update(`${h}.${b}`).digest('base64url');
+  assert.equal(sig, good, 'jeton imzası doğru olmalı');
+  return JSON.parse(Buffer.from(b, 'base64url').toString());
+};
+
+test('team radio: lobby open, shadow silenced and deafened in the round, restored after, removed on leave', async () => {
+  const a = (await api('POST', '/v1/hesap', { name: 'Telsiz A' })).body;
+  const b = (await api('POST', '/v1/hesap', { name: 'Telsiz B' })).body;
+  const ca = await client(a.token);
+  const cb = await client(b.token);
+  const made = ca.next('room');
+  ca.ws.send(JSON.stringify({ t: 'create' }));
+  const { room } = await made;
+  const joined = ca.next('room');
+  cb.ws.send(JSON.stringify({ t: 'join', code: room.code }));
+  await joined;
+
+  // in the lobby everyone may talk and listen
+  const v = cb.next('voice');
+  cb.ws.send(JSON.stringify({ t: 'voice' }));
+  const voice = await v;
+  assert.equal(voice.url, 'wss://ses.example');
+  const claims = decodeJwt(voice.token);
+  assert.equal(claims.iss, 'testkey');
+  assert.equal(claims.sub, b.profile.id);
+  assert.equal(claims.video.room, `sr-${room.code}`);
+  assert.equal(claims.video.canPublish, true);
+  assert.equal(claims.video.canSubscribe, true);
+  assert.deepEqual(claims.video.canPublishSources, ['microphone']);
+  assert.ok(claims.exp - claims.nbf <= 200, 'katılım jetonu kısa ömürlü olmalı');
+
+  lkCalls.length = 0;
+  const drawn = ca.next('draw');
+  ca.ws.send(JSON.stringify({ t: 'start' }));
+  const draw = await drawn;
+  await new Promise((r) => setTimeout(r, 100));
+  const golgeId = draw.golgeId;
+  const runnerId = golgeId === a.profile.id ? b.profile.id : a.profile.id;
+  const byId = (id: string) => lkCalls.filter((x) => x.method === 'UpdateParticipant' && x.body.identity === id).at(-1);
+  assert.equal(byId(golgeId)?.body.permission.canSubscribe, false, 'Gölge turda duymamalı');
+  assert.equal(byId(golgeId)?.body.permission.canPublish, false, 'Gölge turda konuşmamalı');
+  assert.equal(byId(runnerId)?.body.permission.canPublish, true, 'kaçak konuşabilmeli');
+  const admin = decodeJwt(byId(golgeId)!.auth.replace('Bearer ', ''));
+  assert.equal(admin.video.roomAdmin, true);
+  assert.equal(admin.video.room, `sr-${room.code}`);
+
+  // a token asked for during the round already carries the ban
+  const golgeConn = golgeId === a.profile.id ? ca : cb;
+  const gv = golgeConn.next('voice');
+  golgeConn.ws.send(JSON.stringify({ t: 'voice' }));
+  const gclaims = decodeJwt((await gv).token);
+  assert.equal(gclaims.video.canSubscribe, false);
+  assert.equal(gclaims.video.canPublish, false);
+
+  await ca.next('end', 8000);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(byId(golgeId)?.body.permission.canSubscribe, true, 'tur bitince Gölge yeniden duymalı');
+
+  lkCalls.length = 0;
+  cb.ws.send(JSON.stringify({ t: 'leave' }));
+  await new Promise((r) => setTimeout(r, 150));
+  assert.ok(lkCalls.some((x) => x.method === 'RemoveParticipant' && x.body.identity === b.profile.id), 'odadan çıkan telsizden de çıkmalı');
   ca.ws.close();
   cb.ws.close();
 });
