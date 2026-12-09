@@ -159,8 +159,9 @@ def render(m, scene):
         cut = paste_mask(cut, radial(2 * rr, [(0, 238), (0.5, 170), (1, 0)]), l['x'] * S, l['y'] * S)
     for (ox, oy) in scene.get('orbs', []):
         cut = paste_mask(cut, radial(128 * S, [(0, 204), (1, 0)]), ox * S, (oy - 22) * S)
-    dark = Image.new('RGBA', img.size, (2, 3, 9, 245))
-    dark.putalpha(ImageChops.subtract(Image.new('L', img.size, 245), cut))
+    night = scene.get('dark', 245)
+    dark = Image.new('RGBA', img.size, (2, 3, 9, night))
+    dark.putalpha(ImageChops.subtract(Image.new('L', img.size, night), cut))
     img.alpha_composite(dark)
 
     # warm light on top of the dark
@@ -215,7 +216,8 @@ def trail(x0, y0, x1, y1, n):
 SCENES = {
     # Eski Köşk: through the door between two rooms, lantern in hand, something following
     'kosk': {
-        'crop': (590, 370, 540, 400),
+        'crop': (470, 340, 860, 637),
+        'dark': 120,
         'actors': [
             {'role': 'kacak', 'char': 'fener', 'x': 600, 'y': 395, 'dir': math.pi, 'lantern': True, 'pose': 'kos', 'flip': True, 'viewer': True},
             {'role': 'kacak', 'char': 'mumkedi', 'x': 330, 'y': 430},
@@ -226,7 +228,8 @@ SCENES = {
     },
     # Kış Bahçesi: open ground round the fountain, two runners after the lights
     'sera': {
-        'crop': (780, 620, 540, 400),
+        'crop': (800, 590, 860, 637),
+        'dark': 120,
         'actors': [
             {'role': 'kacak', 'char': 'bocu', 'x': 640, 'y': 650, 'dir': -0.35, 'lantern': True, 'pose': 'kos', 'viewer': True},
             {'role': 'kacak', 'char': 'kurbaga', 'x': 850, 'y': 730, 'pose': 'kos'},
@@ -237,7 +240,8 @@ SCENES = {
     },
     # Kütüphane: the shadow steps into a candle pool and shows itself
     'kutuphane': {
-        'crop': (725, 560, 540, 400),
+        'crop': (740, 560, 860, 637),
+        'dark': 120,
         'actors': [
             {'role': 'kacak', 'char': 'baykus', 'x': 600, 'y': 600, 'dir': 0.35, 'lantern': True, 'pose': 'korku', 'viewer': True},
             {'role': 'kacak', 'char': 'mantar', 'x': 540, 'y': 470, 'pose': 'kos'},
