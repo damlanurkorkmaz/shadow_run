@@ -3,6 +3,7 @@ import { WebSocketServer } from 'ws';
 import { cleanName, GOLGE_IDS, isRoomCode, KACAK_IDS, type Profile } from '../../src/net/protocol';
 import { openDb } from './db';
 import { type Conn, createRooms } from './rooms';
+import { isSignalPath, proxySignalHttp, proxySignalUpgrade } from './signalProxy';
 import { createVoice, voiceFromEnv } from './voice';
 
 const PORT = Number(process.env.PORT ?? 2567);
@@ -12,6 +13,7 @@ const APP_SCHEME = 'shadowrun';
 export const startServer = (port = PORT, dbFile = DB_FILE) => {
   const db = openDb(dbFile);
   const voiceCfg = voiceFromEnv();
+  const signalTarget = voiceCfg ? new URL(voiceCfg.apiUrl) : null;
   const rooms = createRooms(db, voiceCfg ? createVoice(voiceCfg) : null);
 
   const json = (res: ServerResponse, status: number, body: unknown) => {
@@ -87,6 +89,7 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
 </main></body></html>`;
 
   const server = createServer(async (req, res) => {
+    if (signalTarget && isSignalPath(req.url)) return proxySignalHttp(signalTarget, req, res);
     try {
       const url = new URL(req.url ?? '/', 'http://x');
       const path = url.pathname.replace(/\/+$/, '') || '/';
@@ -160,6 +163,10 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   server.on('upgrade', (req, socket, head) => {
+    if (signalTarget && isSignalPath(req.url)) {
+      proxySignalUpgrade(signalTarget, req, socket, head);
+      return;
+    }
     if (!req.url?.startsWith('/v1/ws')) {
       socket.destroy();
       return;

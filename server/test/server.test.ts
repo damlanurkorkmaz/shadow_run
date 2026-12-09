@@ -5,7 +5,7 @@ import { createHmac } from 'node:crypto';
 import { createServer as createHttpServer } from 'node:http';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import WebSocket from 'ws';
+import WebSocket, { WebSocketServer } from 'ws';
 import { mapById } from '../../src/game/map';
 import { PROTOCOL_VERSION, type ServerMsg } from '../../src/net/protocol';
 
@@ -23,6 +23,14 @@ const fakeLk = createHttpServer((req, res) => {
     lkCalls.push({ method: String(req.url).split('/').pop()!, auth: String(req.headers.authorization), body: JSON.parse(data || '{}') });
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end('{}');
+  });
+});
+// the fake LiveKit also answers signalling: an echo WebSocket on /rtc
+const fakeLkWs = new WebSocketServer({ noServer: true });
+fakeLk.on('upgrade', (req, socket, head) => {
+  fakeLkWs.handleUpgrade(req, socket, head, (ws) => {
+    ws.send(`hello ${new URL(req.url!, 'http://x').searchParams.get('access_token')}`);
+    ws.on('message', (m) => ws.send(`echo ${m}`));
   });
 });
 process.env.LIVEKIT_API_KEY = 'testkey';
@@ -312,4 +320,28 @@ test('team radio: lobby open, shadow silenced and deafened in the round, restore
   assert.ok(lkCalls.some((x) => x.method === 'RemoveParticipant' && x.body.identity === b.profile.id), 'odadan çıkan telsizden de çıkmalı');
   ca.ws.close();
   cb.ws.close();
+});
+
+test('radio signalling is passed through to LiveKit (HTTP and WebSocket)', async () => {
+  lkCalls.length = 0;
+  const res = await fetch(`${base}/rtc/validate?access_token=abc`);
+  assert.equal(res.status, 200);
+  assert.ok(lkCalls.some((x) => x.method.startsWith('validate')), 'HTTP /rtc isteği LiveKit’e gitmeli');
+
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/rtc?access_token=tok123`);
+  const got: string[] = [];
+  await new Promise<void>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('sinyal bağlantısı kurulamadı')), 4000);
+    ws.on('message', (m) => {
+      got.push(m.toString());
+      if (got.length === 1) ws.send('ping');
+      if (got.length === 2) {
+        clearTimeout(t);
+        resolve();
+      }
+    });
+    ws.on('error', reject);
+  });
+  assert.deepEqual(got, ['hello tok123', 'echo ping']);
+  ws.close();
 });

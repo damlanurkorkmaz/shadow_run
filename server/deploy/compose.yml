@@ -4,8 +4,14 @@
 # Güncellemek için: server/ içinde `npm run build`, commit + push, sonra aşağıdaki
 # SERVER_COMMIT ve SERVER_SHA256 değerlerini yenileyip projeyi yeniden kur.
 #
-# Dışarıya port açılmaz: HTTPS'i VPS'teki Caddy (omergocmen projesi) karşılar ve
-# shadowrun-net ağı üzerinden shadowrun-game-1:2567'ye yönlendirir.
+# HTTPS'i VPS'teki Caddy (omergocmen projesi) karşılar ve shadowrun-net ağı üzerinden
+# shadowrun-game-1:2567'ye yönlendirir. Telsizin sinyali (/rtc) oyun sunucusundan LiveKit'e
+# aktarılır, yani Caddy'de ek bir ayar gerekmez. Dışarıya yalnızca LiveKit'in ses portları
+# açılır: 7881/tcp ve 7882/udp.
+#
+# Gizli bilgiler depoda durmaz: LIVEKIT_API_KEY ve LIVEKIT_API_SECRET (en az 32 karakter)
+# projeyi kurarken ortam değişkeni olarak verilir. Yeniden kurarken yeni bir çift üretmek
+# sorun değildir; telsiz jetonları zaten iki dakikalıktır.
 services:
   game:
     image: node:24-alpine
@@ -14,6 +20,10 @@ services:
       PORT: "2567"
       DB_FILE: /data/shadowrun.db
       NODE_NO_WARNINGS: "1"
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      LIVEKIT_PUBLIC_URL: wss://shadowrun.omergocmen.com
+      LIVEKIT_API_URL: http://livekit:7880
       SERVER_COMMIT: "f2c060caa1e4ea6ea9d8c1341beff776908336da"
       SERVER_SHA256: "140d1eb517e6baf117bddba4a492af2c33a86f49a870fd13259063c4bc6cf41f"
     command:
@@ -33,6 +43,29 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  # takım telsizi: LiveKit ses sunucusu
+  livekit:
+    image: livekit/livekit-server:v1.13.10
+    restart: unless-stopped
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        log_level: warn
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: true
+        room:
+          empty_timeout: 120
+          max_participants: 6
+        keys:
+          ${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}
+    ports:
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+    networks:
+      - shadowrun
 
 networks:
   shadowrun:
