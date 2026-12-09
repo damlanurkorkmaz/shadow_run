@@ -89,9 +89,6 @@ export default function Lobby() {
           style={({ pressed }) => [styles.mapCard, pressed && { transform: [{ scale: 0.98 }] }]}
         >
           <MapPreview id={map.id} style={StyleSheet.absoluteFill} />
-          <View style={styles.mapTag}>
-            <Text style={styles.mapTagTxt}>{map.feature}</Text>
-          </View>
           <View style={styles.mapFoot}>
             <Text style={styles.mapName} numberOfLines={1}>
               {map.name}
@@ -258,16 +255,6 @@ const styles = StyleSheet.create({
   },
   shareBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },
   mapCard: { flex: 1, minHeight: 110, borderRadius: 20, overflow: 'hidden', backgroundColor: C.panel, justifyContent: 'flex-end' },
-  mapTag: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-    backgroundColor: 'rgba(11,15,26,0.8)',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  mapTagTxt: { color: C.gold, fontFamily: F.bold, fontSize: 12 },
   mapFoot: {
     flexDirection: 'row',
     alignItems: 'center',
