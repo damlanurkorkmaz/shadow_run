@@ -71,3 +71,10 @@ if os.path.exists(os.path.join(SRC, 'raf_uzun.png')):
     zk = Image.open(os.path.join(SRC, 'zemin_kutuphane.png')).convert('RGB').resize((512, 512), Image.LANCZOS)
     zk = zk.point(lambda v: int(v * 0.7))  # candlelit, not daylight
     save(zk, f'{OUT}/harita/kutuphane/zemin_kutuphane.png')
+
+# Harita kapakları (harita seçimi ve lobi kartları) – SRC'de varsa işlenir
+for mid in ('kosk', 'sera', 'kutuphane'):
+    src = os.path.join(SRC, f'kapak_{mid}.png')
+    if os.path.exists(src):
+        os.makedirs(f'{OUT}/harita/kapak', exist_ok=True)
+        Image.open(src).convert('RGB').resize((1024, 688), Image.LANCZOS).save(f'{OUT}/harita/kapak/{mid}.jpg', quality=84, optimize=True, progressive=True)
