@@ -11,6 +11,7 @@ import { session } from '../net/session';
 import { useSession } from '../net/useSession';
 import { useStore } from '../store';
 import { C, F } from '../theme';
+import { t } from '../i18n';
 
 export default function Online() {
   const insets = useSafeAreaInsets();
@@ -49,7 +50,7 @@ export default function Online() {
     try {
       await signUp(name);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Bir şeyler ters gitti.');
+      setError(e instanceof ApiError ? e.message : t.somethingWrong);
     } finally {
       setBusy(false);
     }
@@ -65,7 +66,7 @@ export default function Online() {
   const join = () => {
     const c = code.trim().toUpperCase();
     if (!isRoomCode(c)) {
-      setError('Oda kodu 4 karakter olmalı.');
+      setError(t.codeLength);
       return;
     }
     setError(null);
@@ -78,7 +79,7 @@ export default function Online() {
   const shownError = error ?? net.error;
 
   const statusText =
-    net.status === 'online' ? 'Bağlı' : net.status === 'connecting' ? 'Bağlanıyor…' : 'Bağlantı yok, deneniyor';
+    net.status === 'online' ? t.connected : net.status === 'connecting' ? t.connecting : t.offline;
   const statusColor = net.status === 'online' ? '#7be0a0' : net.status === 'connecting' ? C.gold : C.danger;
 
   return (
@@ -95,10 +96,10 @@ export default function Online() {
         }}
       >
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={() => router.back()} hitSlop={10} style={styles.back}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={() => router.back()} hitSlop={10} style={styles.back}>
             <Ionicons name="chevron-back" size={24} color={C.ink} />
           </Pressable>
-          <Text style={styles.title}>Arkadaşlarla oyna</Text>
+          <Text style={styles.title}>{t.playWithFriends}</Text>
           <View style={{ flex: 1 }} />
           {busy && <ActivityIndicator color={C.gold} />}
           {profile && (
@@ -117,23 +118,23 @@ export default function Online() {
           <View style={[styles.card, styles.signup]}>
             <View style={{ flex: 1, gap: 6 }}>
               <Ionicons name="person-circle" size={34} color={C.gold} />
-              <Text style={styles.h}>Takma adın</Text>
-              <Text style={styles.body}>Arkadaşların seni bu adla görecek. Şifre gerekmez, hesabın bu telefona kaydedilir.</Text>
+              <Text style={styles.h}>{t.nickname}</Text>
+              <Text style={styles.body}>{t.nicknameBody}</Text>
             </View>
             <View style={{ flex: 1, gap: 10 }}>
               <TextInput
                 value={name}
                 onChangeText={setName}
-                placeholder="Örn. Gece Kuşu"
+                placeholder={t.nicknamePlaceholder}
                 placeholderTextColor={C.muted}
                 maxLength={16}
                 autoCorrect={false}
                 style={styles.input}
                 returnKeyType="done"
                 onSubmitEditing={register}
-                accessibilityLabel="Takma ad"
+                accessibilityLabel={t.nicknameLabel}
               />
-              <Btn kind="gold" label="Devam" onPress={register} disabled={busy || name.trim().length < 2} />
+              <Btn kind="gold" label={t.continue} onPress={register} disabled={busy || name.trim().length < 2} />
             </View>
           </View>
         ) : (
@@ -141,20 +142,20 @@ export default function Online() {
             <View style={[styles.card, styles.half]}>
               <View style={styles.cardHead}>
                 <Ionicons name="add-circle" size={26} color={C.gold} />
-                <Text style={styles.h}>Oda kur</Text>
+                <Text style={styles.h}>{t.createRoom}</Text>
               </View>
-              <Text style={[styles.body, { flex: 1 }]}>Bir kod alırsın, arkadaşlarına gönderirsin. Eksik koltukları istersen botlar doldurur.</Text>
-              <Btn kind="gold" label="Oda kur" onPress={create} disabled={busy} />
+              <Text style={[styles.body, { flex: 1 }]}>{t.createRoomBody}</Text>
+              <Btn kind="gold" label={t.createRoom} onPress={create} disabled={busy} />
             </View>
             <View style={[styles.card, styles.half]}>
               <View style={styles.cardHead}>
                 <Ionicons name="key" size={24} color={C.shadow} />
-                <Text style={styles.h}>Odaya katıl</Text>
+                <Text style={styles.h}>{t.joinRoom}</Text>
               </View>
               <TextInput
                 value={code}
                 onChangeText={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                placeholder="KOD"
+                placeholder={t.codePlaceholder}
                 placeholderTextColor={C.muted}
                 maxLength={4}
                 autoCapitalize="characters"
@@ -162,9 +163,9 @@ export default function Online() {
                 style={[styles.input, styles.code]}
                 returnKeyType="go"
                 onSubmitEditing={join}
-                accessibilityLabel="Oda kodu"
+                accessibilityLabel={t.roomCode}
               />
-              <Btn label="Katıl" onPress={join} disabled={busy || code.length !== 4} />
+              <Btn label={t.join} onPress={join} disabled={busy || code.length !== 4} />
             </View>
           </View>
         )}

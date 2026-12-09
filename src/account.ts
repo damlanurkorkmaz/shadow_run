@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { ApiError, createAccount, deleteMe, fetchMe, reportOffline, updateMe } from './net/api';
 import type { Profile } from './net/protocol';
 import { getStore, setStore } from './store';
+import { t } from './i18n';
 
 /** The sign-in token lives in the keychain; only the public profile goes to the normal store. */
 const TOKEN_KEY = 'shadowrun.token';
@@ -43,7 +44,7 @@ export const signUp = async (name: string) => {
 };
 
 export const rename = async (name: string) => {
-  if (!token) throw new ApiError('Hesap yok.', 401);
+  if (!token) throw new ApiError(t.errors.auth, 401);
   const { profile } = await updateMe(token, { name });
   applyProfile(profile);
   return profile;

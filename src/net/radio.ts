@@ -3,6 +3,7 @@ import { type Participant, type RemoteParticipant, Room, RoomEvent } from 'livek
 import { useSyncExternalStore } from 'react';
 import type { RadioState } from './radioTypes';
 import { session } from './session';
+import { t } from '../i18n';
 
 export type { RadioState } from './radioTypes';
 
@@ -53,7 +54,7 @@ const syncMic = async () => {
     micWanted = false;
     set({
       micOn: false,
-      error: live ? 'Mikrofona izin verilmedi. Ayarlar’dan açabilirsin.' : null,
+      error: live ? t.micDenied : null,
     });
   }
 };
@@ -115,7 +116,7 @@ export const radio = {
       void AudioSession.stopAudioSession();
       set({
         status: 'off',
-        error: 'Telsize bağlanılamadı. Biraz sonra tekrar dene.',
+        error: t.radioFailed,
       });
     }
   },

@@ -1,4 +1,6 @@
-# Shadow Run
+# Gölge Ebe · Hide & Glow
+
+Türkçe adı **Gölge Ebe**, İngilizce adı **Hide & Glow**. Oyun telefonun diline göre Türkçe ya da İngilizce açılır (iOS'ta Ayarlar'dan uygulamaya ayrı dil de seçilebilir); bütün metinler `src/i18n.ts` içinde, uygulama adı ve izin metinleri `locales/` klasöründe.
 
 Karanlık bir köşkte geçen, telefonda oynanan bir kaçma kovalama oyunu. Her turda kura çekilir: biri **Gölge**, gerisi **Kaçak** olur.
 

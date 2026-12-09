@@ -9,6 +9,7 @@ import { charById, charsOf } from '../characters';
 import type { Side } from '../game/types';
 import { getStore, setStore, useStore } from '../store';
 import { C, F } from '../theme';
+import { t } from '../i18n';
 
 // Landscape: the chosen character is shown big on the left, the choices run in one row on the right.
 export default function Characters() {
@@ -38,10 +39,10 @@ export default function Characters() {
     >
       <View style={styles.left}>
         <View style={styles.topRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={() => router.back()} hitSlop={10} style={styles.back}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={() => router.back()} hitSlop={10} style={styles.back}>
             <Ionicons name="chevron-back" size={24} color={C.ink} />
           </Pressable>
-          <Text style={styles.title}>Karakterler</Text>
+          <Text style={styles.title}>{t.characters}</Text>
         </View>
         <View style={styles.tabs}>
           {(['kacak', 'golge'] as const).map((s) => (
@@ -52,7 +53,7 @@ export default function Characters() {
               onPress={() => setSide(s)}
               style={[styles.tab, side === s && styles.tabOn]}
             >
-              <Text style={[styles.tabTxt, side === s && styles.tabTxtOn]}>{s === 'kacak' ? 'Kaçak' : 'Gölge'}</Text>
+              <Text style={[styles.tabTxt, side === s && styles.tabTxtOn]}>{s === 'kacak' ? t.kacak : t.golge}</Text>
             </Pressable>
           ))}
         </View>
@@ -65,8 +66,8 @@ export default function Characters() {
             </Text>
           </View>
         </View>
-        <Text style={styles.sub}>Kurada hangi rol çıkarsa o rolün karakteriyle oynarsın.</Text>
-        <Btn kind="gold" label="Tamam" onPress={() => router.back()} />
+        <Text style={styles.sub}>{t.charactersHint}</Text>
+        <Btn kind="gold" label={t.ok} onPress={() => router.back()} />
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.row}>
@@ -89,7 +90,7 @@ export default function Characters() {
               </Text>
               <View style={[styles.pick, on && { backgroundColor: accent }]}>
                 {on && <Ionicons name="checkmark" size={14} color={C.goldInk} />}
-                <Text style={[styles.pickTxt, on && { color: C.goldInk }]}>{on ? 'Seçili' : 'Seç'}</Text>
+                <Text style={[styles.pickTxt, on && { color: C.goldInk }]}>{on ? t.selected : t.select}</Text>
               </View>
             </Pressable>
           );

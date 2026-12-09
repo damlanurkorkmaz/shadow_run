@@ -4,10 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { charById } from '../characters';
+import { goalFor } from '../game/engine';
 import { play } from '../sound';
 import { mapById } from '../game/map';
 import { drawMatch, getStore, setStore } from '../store';
 import { C, F } from '../theme';
+import { t } from '../i18n';
 
 /** Radius of the seat circle. */
 const R = 105;
@@ -103,27 +105,27 @@ export default function Draw() {
 
       <View style={styles.side}>
       <Text style={styles.small}>
-        {mapById(match.mapId).name} · {match.seats.length} oyuncu{online ? ' · online' : ''}
+        {t.drawInfo(t.maps[mapById(match.mapId).id].name, match.seats.length, online)}
       </Text>
-      <Text style={styles.title}>{done ? 'Kura çekildi' : 'Kura çekiliyor'}</Text>
+      <Text style={styles.title}>{done ? t.drawn : t.drawing}</Text>
       <View style={styles.card}>
         {done ? (
           <>
-            <Text style={styles.cardSmall}>Bu turun Gölge’si</Text>
-            <Text style={[styles.cardBig, { color: youGolge ? C.shadow : C.gold }]}>{youGolge ? 'Sensin' : match.golgeName}</Text>
+            <Text style={styles.cardSmall}>{t.thisRoundsShadow}</Text>
+            <Text style={[styles.cardBig, { color: youGolge ? C.shadow : C.gold }]}>{youGolge ? t.itsYou : match.golgeName}</Text>
             <Text style={styles.cardBody}>
               {youGolge
-                ? 'Görünmezsin. Fener ışığından uzak dur, Kaçakları yakala.'
-                : `Sen ${charById(you.charId).name} ile Kaçak’sın. Takımınla 15 ışık topla.`}
+                ? t.youAreShadow
+                : t.youAreRunner(charById(you.charId).name, goalFor(n - 1))}
             </Text>
           </>
         ) : (
-          <Text style={styles.cardBody}>Işık kimde durursa Gölge o…</Text>
+          <Text style={styles.cardBody}>{t.whoIsShadow}</Text>
         )}
       </View>
 
       <View style={styles.count}>
-        <Text style={styles.countTxt}>{done ? `Başlıyor · ${count}` : ' '}</Text>
+        <Text style={styles.countTxt}>{done ? t.startsIn(count) : ' '}</Text>
       </View>
       </View>
     </View>

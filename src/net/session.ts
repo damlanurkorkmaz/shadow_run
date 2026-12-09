@@ -10,6 +10,7 @@ import {
   type ServerMsg,
   type Snapshot,
 } from './protocol';
+import { serverError, t } from '../i18n';
 
 export type SessionStatus = 'idle' | 'connecting' | 'online' | 'offline';
 
@@ -57,7 +58,7 @@ const rawSend = (msg: ClientMsg) => {
 const open = () => {
   const token = getToken();
   if (!token) {
-    set({ status: 'offline', error: 'Önce bir takma ad seçmelisin.' });
+    set({ status: 'offline', error: t.needNickname });
     return;
   }
   set({ status: 'connecting' });
@@ -106,11 +107,11 @@ const open = () => {
         break;
       case 'err':
         if (msg.code === 'no-voice') {
-          voiceListeners.forEach((l) => l({ error: msg.msg }));
+          voiceListeners.forEach((l) => l({ error: serverError(msg.code, msg.msg) }));
           break;
         }
         if (msg.code === 'no-room' || msg.code === 'started' || msg.code === 'full') rejoinCode = null;
-        set({ error: msg.msg });
+        set({ error: serverError(msg.code, msg.msg) });
         break;
     }
   };

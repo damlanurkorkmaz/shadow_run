@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { radio, useRadio } from '../net/radio';
 import { useSession } from '../net/useSession';
 import { C, F } from '../theme';
+import { t } from '../i18n';
 
 /** In-round radio control: the mic button, or a note that the radio has gone quiet for you. */
 export const RadioHud = () => {
@@ -11,9 +12,9 @@ export const RadioHud = () => {
   if (r.status !== 'on') return null;
   if (!r.allowed) {
     return (
-      <View style={[styles.pill, styles.quiet]} accessibilityLabel="Telsiz sustu">
+      <View style={[styles.pill, styles.quiet]} accessibilityLabel={t.radioQuiet}>
         <Ionicons name="radio-outline" size={16} color={C.muted} />
-        <Text style={styles.quietTxt}>Telsiz sustu</Text>
+        <Text style={styles.quietTxt}>{t.radioQuiet}</Text>
       </View>
     );
   }
@@ -30,7 +31,7 @@ export const RadioHud = () => {
       )}
       <Pressable
         accessibilityRole="switch"
-        accessibilityLabel="Mikrofon"
+        accessibilityLabel={t.mic}
         accessibilityState={{ checked: r.micOn }}
         onPress={() => radio.setMic(!r.micOn)}
         style={[styles.mic, r.micOn && styles.micOn]}

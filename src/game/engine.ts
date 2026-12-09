@@ -283,7 +283,11 @@ export type ResultRow = {
   name: string;
   charId: string;
   isPlayer: boolean;
+  /** Turkish summary kept for older apps; newer ones build their own text from kind and count. */
   role: string;
+  kind?: 'golge' | 'kucuk' | 'kacak';
+  /** Catches for the shadow, lights for everyone else. */
+  count?: number;
   points: number;
 };
 
@@ -303,6 +307,8 @@ export const results = (s: GameState): ResultRow[] =>
         points = a.orbs * 100 + (a.survived ? 200 : 0) + (won ? 200 : 0);
         role = `Kaçak · ${a.orbs} ışık`;
       }
-      return { id: a.id, name: a.name, charId: a.charId, isPlayer: a.isPlayer, role, points };
+      const kind: ResultRow['kind'] = a.role === 'golge' ? 'golge' : a.role === 'kucuk' ? 'kucuk' : 'kacak';
+      const count = a.role === 'golge' ? a.caught : a.orbs;
+      return { id: a.id, name: a.name, charId: a.charId, isPlayer: a.isPlayer, role, kind, count, points };
     })
     .sort((x, y) => y.points - x.points);

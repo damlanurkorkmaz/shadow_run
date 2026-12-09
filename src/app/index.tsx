@@ -9,6 +9,7 @@ import { Btn } from '../components/ui';
 import { charById, charsOf } from '../characters';
 import { setStore, useStore } from '../store';
 import { C, F } from '../theme';
+import { num, t } from '../i18n';
 
 /** menu_arka.jpg is 752x1344; the rug sits at about 44% of its height. */
 const ROOM_ASPECT = 1344 / 752;
@@ -94,28 +95,28 @@ export default function Menu() {
       </View>
 
       <View style={[styles.logoWrap, { top: insets.top + 18, left: insets.left + 30 }]} pointerEvents="none">
-        <Text style={styles.logo}>SHADOW</Text>
-        <Text style={[styles.logo, styles.logo2]}>RUN</Text>
-        <Text style={styles.tag}>Fenerini yak. Ama dikkat, o da seni görür.</Text>
+        <Text style={styles.logo}>{t.logo1}</Text>
+        <Text style={[styles.logo, styles.logo2]}>{t.logo2}</Text>
+        <Text style={styles.tag}>{t.tagline}</Text>
       </View>
 
       <View style={[styles.panel, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingRight: insets.right + 22 }]}>
         <View style={styles.topRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Profil" onPress={() => router.push('/profil')} style={styles.profile}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.profile} onPress={() => router.push('/profil')} style={styles.profile}>
             <Image source={kacak.sprites.idle} style={styles.avatar} resizeMode="contain" />
             <View style={{ flex: 1 }}>
               <Text style={styles.profileName} numberOfLines={1}>
-                {profile ? profile.name : `${rounds} tur`}
+                {profile ? profile.name : t.roundsPlayed(rounds)}
               </Text>
-              <Text style={styles.profileLights}>{(profile?.lights ?? lights).toLocaleString('tr-TR')} ışık</Text>
+              <Text style={styles.profileLights}>{t.lightsCount(num(profile?.lights ?? lights))}</Text>
             </View>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Nasıl oynanır" onPress={() => setHelp(true)} style={styles.iconBtn}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.howToPlay} onPress={() => setHelp(true)} style={styles.iconBtn}>
             <Text style={styles.helpMark}>?</Text>
           </Pressable>
           <Pressable
             accessibilityRole="switch"
-            accessibilityLabel="Ses"
+            accessibilityLabel={t.sound}
             accessibilityState={{ checked: sound }}
             onPress={() => setStore({ sound: !sound })}
             style={styles.iconBtn}
@@ -125,11 +126,11 @@ export default function Menu() {
         </View>
 
         <View style={styles.buttons}>
-          <Btn kind="gold" icon="play" align="left" label={tutorialDone ? 'Oyna' : 'Oynamayı öğren'} onPress={play} style={{ minHeight: 64 }} />
-          <Btn icon="people" align="left" label="Arkadaşlarla oyna" onPress={() => router.push('/cevrimici')} style={styles.glass} />
+          <Btn kind="gold" icon="play" align="left" label={tutorialDone ? t.play : t.learnToPlay} onPress={play} style={{ minHeight: 64 }} />
+          <Btn icon="people" align="left" label={t.playWithFriends} onPress={() => router.push('/cevrimici')} style={styles.glass} />
           <Btn
             align="left"
-            label="Karakterler"
+            label={t.characters}
             onPress={() => router.push('/karakterler')}
             style={styles.glass}
             leading={

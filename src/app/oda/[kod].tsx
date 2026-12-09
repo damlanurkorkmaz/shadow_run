@@ -7,6 +7,7 @@ import { session } from '../../net/session';
 import { useSession } from '../../net/useSession';
 import { useStore } from '../../store';
 import { C, F } from '../../theme';
+import { t } from '../../i18n';
 
 /** Opened from an invite link: shadowrun://oda/KOD */
 export default function JoinFromLink() {
@@ -34,13 +35,13 @@ export default function JoinFromLink() {
     if (net.room?.code === code) router.replace('/lobi');
   }, [net.room, code]);
 
-  const error = !isRoomCode(code) ? 'Bu davet linki geçersiz.' : net.error;
+  const error = !isRoomCode(code) ? '{t.badInvite}' : net.error;
 
   return (
     <View style={styles.root}>
       <Text style={styles.code}>{code}</Text>
       {error ? <Text style={styles.err}>{error}</Text> : <ActivityIndicator color={C.gold} />}
-      <Btn label="Menüye dön" onPress={() => router.dismissTo('/')} />
+      <Btn label={t.backToMenu} onPress={() => router.dismissTo('/')} />
     </View>
   );
 }

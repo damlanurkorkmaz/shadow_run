@@ -2,23 +2,20 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { C, F } from '../theme';
 import { Btn } from './ui';
+import { t } from '../i18n';
 
-const RULES = [
-  { icon: 'shuffle', title: 'Kura', body: 'Her turda biri Gölge, diğerleri Kaçak olur.' },
-  { icon: 'flashlight', title: 'Kaçaklar', body: 'Takımca 15 ışık topla. Fener Gölge’yi görünür yapar ve yavaşlatır, ama pili biter.' },
-  { icon: 'eye-off', title: 'Gölge', body: 'Görünmezsin, yalnızca izlerin belli. Kaçaklara dokun. Atıl ile hızlan, Karartma ile fenerleri söndür.' },
-  { icon: 'pulse', title: 'Saklanmak', body: 'Kıpırdamadan duranın nefesi duyulur. Kalp atışın hızlanıyorsa Gölge yakında.' },
-] as const;
+const ICONS = ['shuffle', 'flashlight', 'eye-off', 'pulse'] as const;
+const RULES = t.help.map((r, i) => ({ ...r, icon: ICONS[i] }));
 
 type Props = { visible: boolean; onClose: () => void; onTutorial: () => void };
 
 export const HelpModal = ({ visible, onClose, onTutorial }: Props) => (
   <Modal visible={visible} transparent animationType="fade" supportedOrientations={['landscape']} onRequestClose={onClose}>
-    <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Kapat">
+    <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t.close}>
       <Pressable style={styles.card} onPress={() => {}}>
         <View style={styles.head}>
-          <Text style={styles.title}>Nasıl oynanır</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Kapat" onPress={onClose} style={styles.close} hitSlop={8}>
+          <Text style={styles.title}>{t.howToPlay}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={onClose} style={styles.close} hitSlop={8}>
             <Ionicons name="close" size={24} color={C.soft} />
           </Pressable>
         </View>
@@ -36,8 +33,8 @@ export const HelpModal = ({ visible, onClose, onTutorial }: Props) => (
           ))}
         </ScrollView>
         <View style={styles.actions}>
-          <Btn label="Eğitimi oyna" icon="school" onPress={onTutorial} style={{ flex: 1, minHeight: 48 }} />
-          <Btn kind="gold" label="Anladım" onPress={onClose} style={{ flex: 1, minHeight: 48 }} />
+          <Btn label={t.playTutorial} icon="school" onPress={onTutorial} style={{ flex: 1, minHeight: 48 }} />
+          <Btn kind="gold" label={t.gotIt} onPress={onClose} style={{ flex: 1, minHeight: 48 }} />
         </View>
       </Pressable>
     </Pressable>

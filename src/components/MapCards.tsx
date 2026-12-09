@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAP_LIST, type MapId } from '../game/map';
 import { C, F } from '../theme';
 import { MapPreview } from './MapPreview';
+import { t } from '../i18n';
 
 /**
  * The three maps side by side, each with its picture and a line about it.
@@ -23,16 +24,16 @@ export const MapCards = ({ selected, onPick, action }: { selected: MapId; onPick
             key={m.id}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${m.name}. ${m.feature}. ${m.blurb}`}
+            accessibilityLabel={`${t.maps[m.id].name}. ${t.maps[m.id].feature}. ${t.maps[m.id].blurb}`}
             onPress={() => onPick(m.id)}
             style={({ pressed }) => [styles.card, { width: cardW }, on && styles.cardOn, pressed && { transform: [{ scale: 0.98 }] }]}
           >
             <MapPreview id={m.id} style={styles.preview} />
             <View style={styles.info}>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.name}>{m.name}</Text>
+                <Text style={styles.name}>{t.maps[m.id].name}</Text>
                 <Text style={styles.blurb} numberOfLines={3}>
-                  {m.blurb}
+                  {t.maps[m.id].blurb}
                 </Text>
               </View>
               <View style={[styles.go, action === 'check' && !on && styles.goIdle]}>

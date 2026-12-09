@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Hide & Glow",
+    "NSMicrophoneUsageDescription": "The microphone lets you talk to your friends on the team radio. It only works when you turn it on in the radio.",
+    "NSCameraUsageDescription": "Hide & Glow doesn't use the camera. This text is only here because the audio library used by the radio requires it."
+  },
+  "android": {
+    "app_name": "Hide & Glow"
+  }
+}

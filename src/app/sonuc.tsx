@@ -7,6 +7,8 @@ import { charById } from '../characters';
 import { session } from '../net/session';
 import { drawMatch, setStore, useStore } from '../store';
 import { C, F } from '../theme';
+import { t } from '../i18n';
+import { rowKind, rowLabel } from '../resultText';
 
 export default function Result() {
   const insets = useSafeAreaInsets();
@@ -15,16 +17,16 @@ export default function Result() {
   if (!last) {
     return (
       <View style={[styles.root, { paddingTop: insets.top + 40, paddingHorizontal: 24 }]}>
-        <Btn kind="gold" label="Menüye dön" onPress={() => router.dismissTo('/')} />
+        <Btn kind="gold" label={t.backToMenu} onPress={() => router.dismissTo('/')} />
       </View>
     );
   }
 
   const kacakWon = last.winner === 'kacak';
   const youWon = (last.playerSide === 'kacak') === kacakWon;
-  const best = last.rows.find((r) => r.role.startsWith('Kaçak') || r.role.startsWith('Avlandı'));
+  const best = last.rows.find((r) => rowKind(r) !== 'golge');
   // the winning side's top scorer stands in the hero card
-  const hero = last.rows.find((r) => (kacakWon ? !r.role.startsWith('Gölge') : r.role.startsWith('Gölge')));
+  const hero = last.rows.find((r) => (rowKind(r) === 'golge') !== kacakWon);
   const mins = Math.floor(last.seconds / 60);
   const secs = String(last.seconds % 60).padStart(2, '0');
 
@@ -58,18 +60,18 @@ export default function Result() {
           />
           {hero && <Image source={charById(hero.charId).sprites.idle} style={styles.heroSprite} resizeMode="contain" />}
           <Text style={[styles.small, { color: kacakWon ? '#d9c79a' : '#a9b8de' }]}>
-            {mins}:{secs} · {last.collected}/{last.goal} ışık
+            {t.timeAndLights(`${mins}:${secs}`, last.collected, last.goal)}
           </Text>
           <Text style={[styles.title, { color: kacakWon ? '#ffe6a8' : '#cfe3ff' }]}>
-            {kacakWon ? 'Kaçaklar kazandı' : 'Gölge kazandı'}
+            {kacakWon ? t.kacakWon : t.golgeWon}
           </Text>
-          <Text style={styles.sub}>{youWon ? 'Senin takımın kazandı.' : last.playerCaught ? 'Yakalandın, ama tur bitti.' : 'Bu sefer olmadı.'}</Text>
+          <Text style={styles.sub}>{youWon ? t.yourTeamWon : last.playerCaught ? t.caughtButOver : t.notThisTime}</Text>
         </View>
         <View style={styles.actions}>
-          <Btn kind="gold" icon={online ? 'people' : 'play'} label={online ? 'Lobiye dön' : 'Sonraki tur'} onPress={again} />
+          <Btn kind="gold" icon={online ? 'people' : 'play'} label={online ? t.backToLobby : t.nextRound} onPress={again} />
           <Btn
             icon={online ? 'exit-outline' : 'home'}
-            label={online ? 'Odadan çık' : 'Menüye dön'}
+            label={online ? t.leaveRoom : t.backToMenu}
             onPress={() => {
               if (online) session.leaveRoom();
               router.dismissTo('/');
@@ -80,10 +82,10 @@ export default function Result() {
 
       <View style={styles.right}>
         <View style={styles.tableHead}>
-          <Text style={styles.headTxt}>Skorlar</Text>
+          <Text style={styles.headTxt}>{t.scores}</Text>
           {best && (
             <Text style={styles.best} numberOfLines={1}>
-              En çok ışık: <Text style={{ color: C.gold }}>{best.name}</Text>
+              {t.mostLight}<Text style={{ color: C.gold }}>{best.name}</Text>
             </Text>
           )}
         </View>
@@ -95,9 +97,9 @@ export default function Result() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.name} numberOfLines={1}>
                   {r.name}
-                  {r.isPlayer ? ' (sen)' : ''}
+                  {r.isPlayer ? t.youTag : ''}
                 </Text>
-                <Text style={styles.role}>{r.role}</Text>
+                <Text style={styles.role}>{rowLabel(r)}</Text>
               </View>
               <Text style={styles.pts}>{r.points}</Text>
             </View>

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Shadow Run",
+    "name": "Hide & Glow",
     "slug": "shadow-run",
     "version": "1.0.0",
     "orientation": "landscape",
@@ -12,7 +12,8 @@
       "requireFullScreen": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "Shadow Run kamerayı kullanmaz. Bu açıklama yalnızca telsizin kullandığı ses kitaplığı gerektirdiği için vardır."
+        "NSCameraUsageDescription": "Hide & Glow doesn't use the camera. This text is only here because the audio library used by the radio requires it.",
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
@@ -52,7 +53,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Takım telsiziyle arkadaşlarınla konuşabilmen için mikrofon gerekir. Mikrofon yalnızca telsizde sen açtığında çalışır.",
+          "microphonePermission": "The microphone lets you talk to your friends on the team radio. It only works when you turn it on in the radio.",
           "recordAudioAndroid": true,
           "enableBackgroundPlayback": false
         }
@@ -70,9 +71,22 @@
             "audioType": "communication"
           }
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "en",
+            "tr"
+          ]
+        }
       ]
     ],
     "scheme": "shadowrun",
-    "backgroundColor": "#0b0f1a"
+    "backgroundColor": "#0b0f1a",
+    "locales": {
+      "en": "./locales/en.json",
+      "tr": "./locales/tr.json"
+    }
   }
 }

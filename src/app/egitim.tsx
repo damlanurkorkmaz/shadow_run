@@ -12,22 +12,9 @@ import type { GameState } from '../game/types';
 import { play } from '../sound';
 import { drawMatch, getStore, setStore } from '../store';
 import { C, F } from '../theme';
+import { t } from '../i18n';
 
-type Step = { title: string; body: string };
-
-const STEPS: Step[] = [
-  { title: 'Hareket et', body: 'Ekranın herhangi bir yerine dokun ve sürükle. Parlayan ışık küresine git.' },
-  { title: 'Fenerini yak', body: 'Sağ alttaki Fener butonuna bas. Fener önünü aydınlatır ama pil harcar.' },
-  {
-    title: 'Gölge geliyor',
-    body: 'Mavi ayak izlerini ve kalp atışını takip et. Gölge’ye dön ve fenerini ona tut: ışıkta görünür olur ve yavaşlar.',
-  },
-  {
-    title: 'Saklan',
-    body: 'Feneri söndür ve Gölge’den uzaklaş. Fener açıkken Gölge seni uzaktan görür.',
-  },
-  { title: 'Işıkları topla', body: 'Son olarak 2 ışık daha topla. Gerçek turda takımınla 15 ışık toplayacaksın.' },
-];
+const STEPS = t.tutorialSteps;
 
 export default function Tutorial() {
   const insets = useSafeAreaInsets();
@@ -35,8 +22,8 @@ export default function Tutorial() {
     const { kacakChar, golgeChar } = getStore();
     const s = createGame(
       [
-        { id: 'sen', name: 'Sen', side: 'kacak', charId: kacakChar, isPlayer: true },
-        { id: 'golge', name: 'Gölge', side: 'golge', charId: golgeChar, isPlayer: false },
+        { id: 'sen', name: t.you, side: 'kacak', charId: kacakChar, isPlayer: true },
+        { id: 'golge', name: t.golge, side: 'golge', charId: golgeChar, isPlayer: false },
       ],
       { activeOrbs: 0, noCatch: true, duration: 9999, goal: 99 },
     );
@@ -123,20 +110,17 @@ export default function Tutorial() {
       {done && (
         <View style={[styles.overlay, { paddingBottom: insets.bottom + 24 }]}>
           <View style={styles.doneCard}>
-            <Text style={styles.doneTitle}>Hazırsın</Text>
-            <Text style={styles.doneBody}>
-              Kurada Gölge çıkarsa görünmez olursun. Kaçaklara dokunarak onları yakalarsın. Atıl ile kısa süre hızlanır,
-              Karartma ile bütün fenerleri 5 saniye söndürürsün.
-            </Text>
+            <Text style={styles.doneTitle}>{t.ready}</Text>
+            <Text style={styles.doneBody}>{t.readyBody}</Text>
             <Btn
               kind="gold"
-              label="İlk turu oyna"
+              label={t.playFirstRound}
               onPress={() => {
                 setStore({ match: drawMatch(), online: false });
                 router.replace('/kura');
               }}
             />
-            <Btn label="Menüye dön" onPress={() => router.dismissTo('/')} />
+            <Btn label={t.backToMenu} onPress={() => router.dismissTo('/')} />
           </View>
         </View>
       )}

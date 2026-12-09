@@ -1,4 +1,4 @@
-# Gölge Kovalamaca · Codemagic derlemeleri
+# Gölge Ebe (Hide & Glow) · Codemagic derlemeleri
 #
 # İki iş akışı var:
 #   ios-testflight      → iOS derler, imzalar ve TestFlight'a yükler
@@ -63,7 +63,7 @@ workflows:
         script: xcode-project use-profiles
       - name: IPA derle
         script: |
-          # Xcode projesinin adı app.json'daki uygulama adından üretilir (şu an "ShadowRun").
+          # Xcode projesinin adı app.json'daki uygulama adından üretilir (şu an "HideGlow").
           # Ad değişse de derleme bozulmasın diye çalışma alanını klasörden buluyoruz.
           WORKSPACE=$(ls -d "$CM_BUILD_DIR"/ios/*.xcworkspace | head -n 1)
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)

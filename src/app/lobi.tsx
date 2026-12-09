@@ -16,6 +16,7 @@ import { session } from '../net/session';
 import { useSession } from '../net/useSession';
 import { getStore, setStore, useStore } from '../store';
 import { C, F } from '../theme';
+import { t } from '../i18n';
 
 export default function Lobby() {
   const voice = useRadio();
@@ -51,7 +52,7 @@ export default function Lobby() {
 
   const share = () => {
     Share.share({
-      message: `Shadow Run'da odama gel! Kod: ${room.code}\n${inviteLink(room.code)}`,
+      message: t.invite(room.code, inviteLink(room.code)),
     }).catch(() => {});
   };
 
@@ -72,18 +73,18 @@ export default function Lobby() {
       <View style={styles.left}>
         <View style={styles.codeRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.small}>Oda kodu</Text>
-            <Text style={styles.code} accessibilityLabel={`Oda kodu ${room.code.split('').join(' ')}`}>
+            <Text style={styles.small}>{t.roomCode}</Text>
+            <Text style={styles.code} accessibilityLabel={t.roomCodeSpoken(room.code.split('').join(' '))}>
               {room.code}
             </Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Arkadaşlarını çağır" onPress={share} style={styles.shareBtn}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.inviteFriends} onPress={share} style={styles.shareBtn}>
             <Ionicons name="share-social" size={22} color={C.goldInk} />
           </Pressable>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Harita: ${map.name}. ${isHost ? 'Değiştirmek için dokun.' : 'Haritayı ev sahibi seçer.'}`}
+          accessibilityLabel={t.mapSpoken(t.maps[map.id].name, isHost)}
           disabled={!isHost}
           onPress={() => setPicking(true)}
           style={({ pressed }) => [styles.mapCard, pressed && { transform: [{ scale: 0.98 }] }]}
@@ -91,15 +92,15 @@ export default function Lobby() {
           <MapPreview id={map.id} style={StyleSheet.absoluteFill} />
           <View style={styles.mapFoot}>
             <Text style={styles.mapName} numberOfLines={1}>
-              {map.name}
+              {t.maps[map.id].name}
             </Text>
             {isHost ? (
               <View style={styles.change}>
                 <Ionicons name="swap-horizontal" size={14} color={C.ink} />
-                <Text style={styles.changeTxt}>Değiştir</Text>
+                <Text style={styles.changeTxt}>{t.change}</Text>
               </View>
             ) : (
-              <Text style={styles.mapHint}>Ev sahibi seçer</Text>
+              <Text style={styles.mapHint}>{t.hostPicks}</Text>
             )}
           </View>
         </Pressable>
@@ -107,17 +108,17 @@ export default function Lobby() {
           <Btn
             kind="gold"
             icon="play"
-            label={room.phase === 'lobby' ? 'Turu başlat' : 'Tur sürüyor…'}
+            label={room.phase === 'lobby' ? t.startRound : t.roundRunning}
             onPress={() => session.send({ t: 'start' })}
             disabled={!canStart}
           />
         ) : (
-          <Text style={[styles.sub, { textAlign: 'center' }]}>Ev sahibinin turu başlatması bekleniyor.</Text>
+          <Text style={[styles.sub, { textAlign: 'center' }]}>{t.waitingHost}</Text>
         )}
         <Btn
           kind="ghost"
           icon="exit-outline"
-          label="Odadan çık"
+          label={t.leaveRoom}
           style={styles.leave}
           onPress={() => {
             session.leaveRoom();
@@ -145,10 +146,10 @@ export default function Lobby() {
           ]}
         >
           <View style={styles.sheetHead}>
-            <Text style={styles.sheetTitle}>Harita seç</Text>
+            <Text style={styles.sheetTitle}>{t.pickMap}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Kapat"
+              accessibilityLabel={t.close}
               onPress={() => setPicking(false)}
               hitSlop={10}
               style={styles.close}
@@ -169,10 +170,10 @@ export default function Lobby() {
 
       <View style={styles.right}>
         <View style={styles.head}>
-          <Text style={styles.title}>Oyuncular</Text>
+          <Text style={styles.title}>{t.players}</Text>
           <Text style={styles.sub}>{room.players.length}/6</Text>
         </View>
-        {net.status !== 'online' && <Text style={styles.warn}>Bağlantı koptu, yeniden bağlanılıyor…</Text>}
+        {net.status !== 'online' && <Text style={styles.warn}>{t.reconnecting}</Text>}
         {net.error && <Text style={styles.warn}>{net.error}</Text>}
         <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.grid}>
           {room.players.map((p) => (
@@ -188,16 +189,16 @@ export default function Lobby() {
               <View style={{ flex: 1 }}>
                 <Text style={[styles.name, !p.connected && { color: C.muted }]} numberOfLines={1}>
                   {p.name}
-                  {p.id === profile?.id ? ' (sen)' : ''}
+                  {p.id === profile?.id ? t.youTag : ''}
                 </Text>
                 <Text style={styles.sub}>
-                  {voice.speaking.includes(p.id) ? 'Konuşuyor' : p.host ? 'Ev sahibi' : p.connected ? 'Hazır' : 'Bağlantı koptu'}
+                  {voice.speaking.includes(p.id) ? t.talking : p.host ? t.host : p.connected ? t.readyState : t.disconnected}
                 </Text>
               </View>
               {voice.status === 'on' && p.id !== profile?.id && (
                 <Pressable
                   accessibilityRole="switch"
-                  accessibilityLabel={`${p.name} sesini duy`}
+                  accessibilityLabel={t.hearPlayer(p.name)}
                   accessibilityState={{ checked: !voice.muted.includes(p.id) }}
                   onPress={() => radio.setMuted(p.id, !voice.muted.includes(p.id))}
                   hitSlop={6}
@@ -214,7 +215,7 @@ export default function Lobby() {
           ))}
           {room.players.length < 2 && (
             <View style={[styles.tile, styles.empty]}>
-              <Text style={styles.sub}>Arkadaşların katıldıkça burada görünecek.</Text>
+              <Text style={styles.sub}>{t.friendsAppear}</Text>
             </View>
           )}
         </ScrollView>
@@ -222,15 +223,15 @@ export default function Lobby() {
           <RadioCard />
           <View style={styles.botRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.name}>Botlarla tamamla</Text>
-              <Text style={styles.sub}>{isHost ? 'Eksik Kaçakları botlar oynar.' : 'Bunu ev sahibi seçer.'}</Text>
+              <Text style={styles.name}>{t.fillBots}</Text>
+              <Text style={styles.sub}>{isHost ? t.fillBotsHost : t.fillBotsGuest}</Text>
             </View>
             <Switch
               value={room.fillBots}
               disabled={!isHost}
               onValueChange={(on) => session.send({ t: 'bots', on })}
               trackColor={{ true: C.gold, false: C.panel2 }}
-              accessibilityLabel="Botlarla tamamla"
+              accessibilityLabel={t.fillBots}
             />
           </View>
         </View>

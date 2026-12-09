@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Gölge Ebe",
+    "NSMicrophoneUsageDescription": "Takım telsiziyle arkadaşlarınla konuşabilmen için mikrofon gerekir. Mikrofon yalnızca telsizde sen açtığında çalışır.",
+    "NSCameraUsageDescription": "Gölge Ebe kamerayı kullanmaz. Bu açıklama yalnızca telsizin kullandığı ses kitaplığı gerektirdiği için vardır."
+  },
+  "android": {
+    "app_name": "Gölge Ebe"
+  }
+}

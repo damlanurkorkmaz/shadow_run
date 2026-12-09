@@ -6,6 +6,7 @@ import { MapCards } from '../components/MapCards';
 import type { MapId } from '../game/map';
 import { drawMatch, setStore, useStore } from '../store';
 import { C, F } from '../theme';
+import { t } from '../i18n';
 
 /** Single-player map picker: tap a map to start the draw on it. */
 export default function MapPicker() {
@@ -31,10 +32,10 @@ export default function MapPicker() {
       ]}
     >
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Geri" onPress={() => router.back()} hitSlop={10} style={styles.back}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={() => router.back()} hitSlop={10} style={styles.back}>
           <Ionicons name="chevron-back" size={24} color={C.ink} />
         </Pressable>
-        <Text style={styles.title}>Harita seç</Text>
+        <Text style={styles.title}>{t.pickMap}</Text>
       </View>
       <MapCards selected={mapId} onPick={choose} action="play" />
     </View>

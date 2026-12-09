@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { radio, useRadio } from '../net/radio';
 import { C, F } from '../theme';
+import { t } from '../i18n';
 
 /** Lobby card for the team radio: join (listening only), then turn the mic on when you want to talk. */
 export const RadioCard = () => {
@@ -10,27 +11,27 @@ export const RadioCard = () => {
     <View style={styles.card}>
       <Ionicons name="radio" size={22} color={r.status === 'on' ? C.gold : C.muted} />
       <View style={{ flex: 1 }}>
-        <Text style={styles.name}>Takım telsizi</Text>
+        <Text style={styles.name}>{t.radio}</Text>
         <Text style={styles.sub} numberOfLines={2}>
           {r.error ??
             (r.status === 'on'
               ? r.micOn
-                ? 'Mikrofonun açık.'
-                : 'Dinliyorsun. Konuşmak için mikrofonu aç.'
-              : 'Turda yalnızca Kaçaklar konuşur.')}
+                ? t.micOn
+                : t.listening
+              : t.radioRule)}
         </Text>
       </View>
       {r.status === 'connecting' && <ActivityIndicator color={C.gold} />}
       {r.status === 'off' && (
         <Pressable accessibilityRole="button" onPress={() => void radio.join()} style={styles.join}>
-          <Text style={styles.joinTxt}>Katıl</Text>
+          <Text style={styles.joinTxt}>{t.join}</Text>
         </Pressable>
       )}
       {r.status === 'on' && (
         <>
           <Pressable
             accessibilityRole="switch"
-            accessibilityLabel="Mikrofon"
+            accessibilityLabel={t.mic}
             accessibilityState={{ checked: r.micOn }}
             onPress={() => radio.setMic(!r.micOn)}
             style={[styles.mic, r.micOn && styles.micOn]}
@@ -39,7 +40,7 @@ export const RadioCard = () => {
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Telsizden çık"
+            accessibilityLabel={t.leaveRadio}
             onPress={() => radio.leave()}
             hitSlop={8}
             style={styles.out}

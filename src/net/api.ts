@@ -1,4 +1,5 @@
 import type { Profile } from './protocol';
+import { serverError, t } from '../i18n';
 
 export const SERVER = 'https://shadowrun.omergocmen.com';
 export const WS_URL = 'wss://shadowrun.omergocmen.com/v1/ws';
@@ -22,7 +23,7 @@ const call = async <T,>(method: string, path: string, body?: unknown, token?: st
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError('Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.', 0);
+    throw new ApiError(t.noServer, 0);
   }
   let data: unknown = null;
   try {
@@ -31,8 +32,9 @@ const call = async <T,>(method: string, path: string, body?: unknown, token?: st
     // empty or non-JSON body
   }
   if (!res.ok) {
-    const msg = (data as { error?: unknown } | null)?.error;
-    throw new ApiError(typeof msg === 'string' ? msg : 'Bir şeyler ters gitti.', res.status);
+    const body = data as { error?: unknown; code?: unknown } | null;
+    const msg = typeof body?.error === 'string' ? body.error : undefined;
+    throw new ApiError(serverError(typeof body?.code === 'string' ? body.code : undefined, msg), res.status);
   }
   return data as T;
 };

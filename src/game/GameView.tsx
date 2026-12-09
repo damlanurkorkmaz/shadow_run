@@ -17,6 +17,7 @@ import { golgeOf, isBlackout, playerOf, step, timeLeft } from './engine';
 import { GameCanvas } from './GameCanvas';
 import { dist } from './geom';
 import { EMPTY_INPUT, type GameState, type Input } from './types';
+import { t } from '../i18n';
 
 const STICK = 56;
 
@@ -282,7 +283,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
       )}
       {!st && s.t < 6 && !banner && (
         <View pointerEvents="none" style={[styles.hint, { bottom: insets.bottom + 60 }]}>
-          <Text style={styles.hintTxt}>Ekranın herhangi bir yerine dokunup sürükle</Text>
+          <Text style={styles.hintTxt}>{t.dragHint}</Text>
         </View>
       )}
 
@@ -296,7 +297,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
         <View style={[styles.progress, bare && { opacity: 0 }]}>
           {isGolge ? (
             <>
-              <Text style={styles.progLbl}>Avlanan</Text>
+              <Text style={styles.progLbl}>{t.caughtLabel}</Text>
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 {runners.map((r) => (
                   <View key={r.id} style={[styles.dot, r.role === 'kucuk' && { backgroundColor: C.shadow, borderColor: C.shadow }]} />
@@ -306,7 +307,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
           ) : (
             <>
               <Text style={styles.progLbl}>
-                Işık {s.collected}/{s.goal}
+                {t.lightProgress(s.collected, s.goal)}
               </Text>
               <View style={styles.bar}>
                 <View style={[styles.barFill, { width: `${(s.collected / s.goal) * 100}%` }]} />
@@ -315,7 +316,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
           )}
         </View>
         {hud}
-        <Pressable accessibilityRole="button" accessibilityLabel="Duraklat" onPress={() => setPause(true)} style={styles.pause}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.pause} onPress={() => setPause(true)} style={styles.pause}>
           <View style={styles.pauseBar} />
           <View style={styles.pauseBar} />
         </Pressable>
@@ -324,22 +325,22 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
       <View pointerEvents="none" style={[styles.status, { top: insets.top + 60 }]}>
         {blackout && (
           <Chip tone="danger">
-            <Text style={styles.warn}>Karartma! Fenerler yanmıyor</Text>
+            <Text style={styles.warn}>{t.blackoutWarn}</Text>
           </Chip>
         )}
         {!blackout && near < 170 && (
           <Chip tone="danger">
-            <Text style={styles.warn}>Gölge çok yakın</Text>
+            <Text style={styles.warn}>{t.shadowNear}</Text>
           </Chip>
         )}
         {isGolge && !blackout && (
           <Chip>
-            <Text style={[styles.warn, { color: '#a9c4ff' }]}>{player.revealed ? 'Fener seni görüyor, yavaşladın' : 'Görünmezsin'}</Text>
+            <Text style={[styles.warn, { color: '#a9c4ff' }]}>{player.revealed ? t.lanternSeesYou : t.invisible}</Text>
           </Chip>
         )}
         {isKucuk && (
           <Chip>
-            <Text style={[styles.warn, { color: '#a9c4ff' }]}>Yakalandın. Kaçaklara dokunup onları yavaşlat</Text>
+            <Text style={[styles.warn, { color: '#a9c4ff' }]}>{t.youWereCaught}</Text>
           </Chip>
         )}
       </View>
@@ -356,7 +357,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
         <View pointerEvents="none" style={[styles.zone, zoneBox(zones[0])]}>
           {pulse === 'primary' && <View style={[styles.pulse, { transform: [{ scale: 1 + 0.12 * Math.abs(Math.sin(s.t * 4)) }] }]} />}
           <View style={[styles.lamp, player.lanternOn && styles.lampOn, blackout && { opacity: 0.4 }]}>
-            <Text style={[styles.lampTxt, player.lanternOn && { color: C.goldInk }]}>{player.lanternOn ? 'Söndür' : 'Fener'}</Text>
+            <Text style={[styles.lampTxt, player.lanternOn && { color: C.goldInk }]}>{player.lanternOn ? t.lanternOff : t.lantern}</Text>
           </View>
           <View style={styles.battery}>
             <View style={[styles.batteryFill, { width: `${player.battery}%` }, player.battery < 25 && { backgroundColor: C.danger }]} />
@@ -367,12 +368,12 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
         <>
           <View pointerEvents="none" style={[styles.zone, zoneBox(zones[0])]}>
             <View style={[styles.lamp, styles.dark, s.blackoutUsed && { opacity: 0.35 }]}>
-              <Text style={[styles.lampTxt, { fontSize: 13 }]}>{s.blackoutUsed ? 'Kullanıldı' : 'Karartma'}</Text>
+              <Text style={[styles.lampTxt, { fontSize: 13 }]}>{s.blackoutUsed ? t.used : t.blackout}</Text>
             </View>
           </View>
           <View pointerEvents="none" style={[styles.zone, zoneBox(zones[1])]}>
             <View style={[styles.small, !dashReady && { opacity: 0.4 }]}>
-              <Text style={styles.smallTxt}>Atıl</Text>
+              <Text style={styles.smallTxt}>{t.dash}</Text>
             </View>
           </View>
         </>
@@ -382,8 +383,8 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
         <View style={styles.overlay}>
           <View style={styles.pauseCard}>
             <View style={styles.pauseInfo}>
-              <Text style={styles.pauseTitle}>Mola</Text>
-              <Text style={styles.pauseBody}>{driver ? 'Oyun diğerleri için devam ediyor.' : 'Gölge de bekliyor.'}</Text>
+              <Text style={styles.pauseTitle}>{t.pauseTitle}</Text>
+              <Text style={styles.pauseBody}>{driver ? t.pauseOnline : t.pauseOffline}</Text>
               <Pressable
                 accessibilityRole="switch"
                 accessibilityState={{ checked: soundOn }}
@@ -391,14 +392,14 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
                 style={styles.soundRow}
               >
                 <Ionicons name={soundOn ? 'volume-high' : 'volume-mute'} size={22} color={soundOn ? C.gold : C.muted} />
-                <Text style={styles.soundTxt}>{soundOn ? 'Ses açık' : 'Ses kapalı'}</Text>
+                <Text style={styles.soundTxt}>{soundOn ? t.soundOn : t.soundOff}</Text>
               </Pressable>
             </View>
             <View style={styles.pauseActions}>
-              <Btn kind="gold" icon="play" label="Devam" onPress={() => setPause(false)} />
+              <Btn kind="gold" icon="play" label={t.continue} onPress={() => setPause(false)} />
               <Btn
                 icon="exit-outline"
-                label={onQuit ? 'Odadan çık' : 'Turu bırak'}
+                label={onQuit ? t.leaveRoom : t.quitRound}
                 onPress={() => (onQuit ? onQuit() : router.dismissTo('/'))}
               />
             </View>

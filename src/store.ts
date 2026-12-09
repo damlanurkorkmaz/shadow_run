@@ -6,6 +6,7 @@ import { type MapId, mapById } from './game/map';
 import type { Side } from './game/types';
 import type { Profile } from './net/protocol';
 import { setSoundEnabled } from './sound';
+import { t } from './i18n';
 
 export type Match = { seats: Seat[]; playerSide: Side; golgeName: string; mapId: MapId };
 
@@ -104,7 +105,8 @@ export const loadProfile = async () => {
   }
 };
 
-const BOT_NAMES = ['Deniz', 'Ali', 'Selin', 'Mert', 'Ece', 'Kerem'];
+// names that read naturally in both Turkish and English
+const BOT_NAMES = ['Ada', 'Can', 'Ela', 'Mia', 'Leo', 'Kai'];
 
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -117,7 +119,7 @@ export const drawMatch = (): Match => {
   const seats: Seat[] = [
     {
       id: 'sen',
-      name: 'Sen',
+      name: t.you,
       side: playerSide,
       charId: playerSide === 'golge' ? state.golgeChar : state.kacakChar,
       isPlayer: true,

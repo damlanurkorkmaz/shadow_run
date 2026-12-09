@@ -27,7 +27,8 @@ const MIN_SEATS = 4;
 const EMPTY_ROOM_TTL = 60_000;
 /** Tests shorten rounds with this; production leaves it unset. */
 const ROUND_SECONDS = Number(process.env.ROUND_SECONDS) || undefined;
-const BOT_NAMES = ['Deniz', 'Ali', 'Selin', 'Mert', 'Ece', 'Kerem'];
+// names that read naturally in both Turkish and English
+const BOT_NAMES = ['Ada', 'Can', 'Ela', 'Mia', 'Leo', 'Kai'];
 
 const rand = () => randomInt(0, 1_000_000) / 1_000_000;
 const pick = <T>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];

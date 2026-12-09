@@ -1,0 +1,435 @@
+import { getLocales } from 'expo-localization';
+import type { MapId } from './game/map';
+
+/*
+ * The game speaks Turkish and English. The phone's language picks one when the app starts
+ * (on iOS each app can also have its own language in Settings); anything else gets English.
+ */
+export type Lang = 'tr' | 'en';
+
+const detect = (): Lang => {
+  try {
+    for (const l of getLocales()) {
+      if (l.languageCode === 'tr') return 'tr';
+      if (l.languageCode === 'en') return 'en';
+    }
+  } catch {
+    // no locale info: fall through to English
+  }
+  return 'en';
+};
+
+export const LANG: Lang = detect();
+export const LOCALE = LANG === 'tr' ? 'tr-TR' : 'en-US';
+
+/** Picks the Turkish or English text; handy inside data tables such as the character list. */
+export const L = (tr: string, en: string) => (LANG === 'tr' ? tr : en);
+
+/** Formats a count the way the reader expects (1.250 in Turkish, 1,250 in English). */
+export const num = (n: number) => n.toLocaleString(LOCALE);
+
+type MapText = { name: string; blurb: string; feature: string };
+
+const tr = {
+  brand: 'Gölge Ebe',
+  logo1: 'GÖLGE',
+  logo2: 'EBE',
+  tagline: 'Fenerini yak. Ama dikkat, o da seni görür.',
+
+  back: 'Geri',
+  close: 'Kapat',
+  continue: 'Devam',
+  ok: 'Tamam',
+  backToMenu: 'Menüye dön',
+  leaveRoom: 'Odadan çık',
+  you: 'Sen',
+  youTag: ' (sen)',
+  sound: 'Ses',
+  somethingWrong: 'Bir şeyler ters gitti.',
+  noServer: 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.',
+
+  // home
+  profile: 'Profil',
+  howToPlay: 'Nasıl oynanır',
+  play: 'Oyna',
+  learnToPlay: 'Oynamayı öğren',
+  playWithFriends: 'Arkadaşlarla oyna',
+  characters: 'Karakterler',
+  roundsPlayed: (n: number) => `${n} tur`,
+  lightsCount: (n: string) => `${n} ışık`,
+
+  // help
+  help: [
+    { title: 'Kura', body: 'Her turda biri Gölge, diğerleri Kaçak olur.' },
+    { title: 'Kaçaklar', body: 'Takımca ışık topla. Fener Gölge’yi görünür yapar ve yavaşlatır, ama pili biter.' },
+    { title: 'Gölge', body: 'Görünmezsin, yalnızca izlerin belli. Kaçaklara dokun. Atıl ile hızlan, Karartma ile fenerleri söndür.' },
+    { title: 'Saklanmak', body: 'Kıpırdamadan duranın nefesi duyulur. Kalp atışın hızlanıyorsa Gölge yakında.' },
+  ],
+  playTutorial: 'Eğitimi oyna',
+  gotIt: 'Anladım',
+
+  // roles
+  kacak: 'Kaçak',
+  kacaklar: 'Kaçaklar',
+  golge: 'Gölge',
+
+  // characters screen
+  charactersHint: 'Kurada hangi rol çıkarsa o rolün karakteriyle oynarsın.',
+  selected: 'Seçili',
+  select: 'Seç',
+
+  // map picker
+  pickMap: 'Harita seç',
+  maps: {
+    kosk: { name: 'Eski Köşk', blurb: 'Üç oda, dar kapılar, karanlık köşeler.', feature: 'Dar kapılar' },
+    sera: { name: 'Kış Bahçesi', blurb: 'Ay ışığında açık bir sera. Uzağı görürsün ama saklanmak zor.', feature: 'Geniş görüş' },
+    kutuphane: { name: 'Kütüphane', blurb: 'Raf raf koridorlar. Şamdan ışığına basan Gölge görünür.', feature: 'Işık halkaları' },
+  } satisfies Record<MapId, MapText>,
+
+  // draw
+  drawInfo: (map: string, players: number, online: boolean) => `${map} · ${players} oyuncu${online ? ' · online' : ''}`,
+  drawing: 'Kura çekiliyor',
+  drawn: 'Kura çekildi',
+  thisRoundsShadow: 'Bu turun Gölge’si',
+  itsYou: 'Sensin',
+  youAreShadow: 'Görünmezsin. Fener ışığından uzak dur, Kaçakları yakala.',
+  youAreRunner: (char: string, goal: number) => `Sen ${char} ile Kaçak’sın. Takımınla ${goal} ışık topla.`,
+  whoIsShadow: 'Işık kimde durursa Gölge o…',
+  startsIn: (n: number) => `Başlıyor · ${n}`,
+
+  // tutorial
+  tutorialSteps: [
+    { title: 'Hareket et', body: 'Ekranın herhangi bir yerine dokun ve sürükle. Parlayan ışık küresine git.' },
+    { title: 'Fenerini yak', body: 'Sağ alttaki Fener butonuna bas. Fener önünü aydınlatır ama pil harcar.' },
+    {
+      title: 'Gölge geliyor',
+      body: 'Mavi ayak izlerini ve kalp atışını takip et. Gölge’ye dön ve fenerini ona tut: ışıkta görünür olur ve yavaşlar.',
+    },
+    { title: 'Saklan', body: 'Feneri söndür ve Gölge’den uzaklaş. Fener açıkken Gölge seni uzaktan görür.' },
+    { title: 'Işıkları topla', body: 'Son olarak 2 ışık daha topla. Gerçek turda takımınla birlikte ışık toplayacaksın.' },
+  ],
+  ready: 'Hazırsın',
+  readyBody:
+    'Kurada Gölge çıkarsa görünmez olursun. Kaçaklara dokunarak onları yakalarsın. Atıl ile kısa süre hızlanır, Karartma ile bütün fenerleri 5 saniye söndürürsün.',
+  playFirstRound: 'İlk turu oyna',
+
+  // in game
+  dragHint: 'Ekranın herhangi bir yerine dokunup sürükle',
+  caughtLabel: 'Avlanan',
+  lightProgress: (n: number, goal: number) => `Işık ${n}/${goal}`,
+  pause: 'Duraklat',
+  blackoutWarn: 'Karartma! Fenerler yanmıyor',
+  shadowNear: 'Gölge çok yakın',
+  lanternSeesYou: 'Fener seni görüyor, yavaşladın',
+  invisible: 'Görünmezsin',
+  youWereCaught: 'Yakalandın. Kaçaklara dokunup onları yavaşlat',
+  lantern: 'Fener',
+  lanternOff: 'Söndür',
+  used: 'Kullanıldı',
+  blackout: 'Karartma',
+  dash: 'Atıl',
+  pauseTitle: 'Mola',
+  pauseOnline: 'Oyun diğerleri için devam ediyor.',
+  pauseOffline: 'Gölge de bekliyor.',
+  soundOn: 'Ses açık',
+  soundOff: 'Ses kapalı',
+  quitRound: 'Turu bırak',
+
+  // results
+  kacakWon: 'Kaçaklar kazandı',
+  golgeWon: 'Gölge kazandı',
+  yourTeamWon: 'Senin takımın kazandı.',
+  caughtButOver: 'Yakalandın, ama tur bitti.',
+  notThisTime: 'Bu sefer olmadı.',
+  backToLobby: 'Lobiye dön',
+  nextRound: 'Sonraki tur',
+  scores: 'Skorlar',
+  mostLight: 'En çok ışık: ',
+  timeAndLights: (time: string, n: number, goal: number) => `${time} · ${n}/${goal} ışık`,
+  rowGolge: (n: number) => `Gölge · ${n} av`,
+  rowCaught: (n: number) => `Avlandı · ${n} ışık`,
+  rowKacak: (n: number) => `Kaçak · ${n} ışık`,
+
+  // online
+  connected: 'Bağlı',
+  connecting: 'Bağlanıyor…',
+  offline: 'Bağlantı yok, deneniyor',
+  nickname: 'Takma adın',
+  nicknameBody: 'Arkadaşların seni bu adla görecek. Şifre gerekmez, hesabın bu telefona kaydedilir.',
+  nicknamePlaceholder: 'Örn. Gece Kuşu',
+  nicknameLabel: 'Takma ad',
+  createRoom: 'Oda kur',
+  createRoomBody: 'Bir kod alırsın, arkadaşlarına gönderirsin. Eksik koltukları istersen botlar doldurur.',
+  joinRoom: 'Odaya katıl',
+  codePlaceholder: 'KOD',
+  roomCode: 'Oda kodu',
+  roomCodeSpoken: (code: string) => `Oda kodu ${code}`,
+  join: 'Katıl',
+  codeLength: 'Oda kodu 4 karakter olmalı.',
+  badInvite: 'Bu davet linki geçersiz.',
+
+  // lobby
+  invite: (code: string, link: string) => `Gölge Ebe'de odama gel! Kod: ${code}\n${link}`,
+  inviteFriends: 'Arkadaşlarını çağır',
+  mapSpoken: (map: string, host: boolean) => `Harita: ${map}. ${host ? 'Değiştirmek için dokun.' : 'Haritayı ev sahibi seçer.'}`,
+  change: 'Değiştir',
+  hostPicks: 'Ev sahibi seçer',
+  startRound: 'Turu başlat',
+  roundRunning: 'Tur sürüyor…',
+  waitingHost: 'Ev sahibinin turu başlatması bekleniyor.',
+  players: 'Oyuncular',
+  reconnecting: 'Bağlantı koptu, yeniden bağlanılıyor…',
+  talking: 'Konuşuyor',
+  host: 'Ev sahibi',
+  readyState: 'Hazır',
+  disconnected: 'Bağlantı koptu',
+  hearPlayer: (name: string) => `${name} sesini duy`,
+  friendsAppear: 'Arkadaşların katıldıkça burada görünecek.',
+  fillBots: 'Botlarla tamamla',
+  fillBotsHost: 'Eksik Kaçakları botlar oynar.',
+  fillBotsGuest: 'Bunu ev sahibi seçer.',
+
+  // radio
+  radio: 'Takım telsizi',
+  micOn: 'Mikrofonun açık.',
+  listening: 'Dinliyorsun. Konuşmak için mikrofonu aç.',
+  radioRule: 'Turda yalnızca Kaçaklar konuşur.',
+  mic: 'Mikrofon',
+  leaveRadio: 'Telsizden çık',
+  radioQuiet: 'Telsiz sustu',
+  micDenied: 'Mikrofona izin verilmedi. Ayarlar’dan açabilirsin.',
+  radioFailed: 'Telsize bağlanılamadı. Biraz sonra tekrar dene.',
+
+  // profile
+  saved: 'Kaydedildi.',
+  saveFailed: 'Kaydedilemedi.',
+  deleteTitle: 'Hesabın silinsin mi?',
+  deleteBody: 'Takma adın, ışıkların ve istatistiklerin sunucudan kalıcı olarak silinir. Bu geri alınamaz.',
+  cancel: 'Vazgeç',
+  delete: 'Sil',
+  deleteFailed: 'Silinemedi, tekrar dene.',
+  statLights: 'Işık',
+  statRounds: 'Online tur',
+  statWins: 'Galibiyet',
+  save: 'Kaydet',
+  deleteAccount: 'Hesabı sil',
+  deleteAccountBody: 'Sunucudaki her şey silinir. Bu telefondaki çevrimdışı ilerlemen kalır.',
+  deleteMyAccount: 'Hesabımı sil',
+  noAccount: (rounds: number, lights: string) =>
+    `Henüz online hesabın yok. Bu telefonda ${rounds} tur oynadın, ${lights} ışık topladın.`,
+  pickNickname: 'Takma ad seç',
+  needNickname: 'Önce bir takma ad seçmelisin.',
+
+  // server answers, by their code
+  errors: {
+    version: 'Uygulamayı güncellemen gerekiyor.',
+    auth: 'Hesap bulunamadı.',
+    'no-room': 'Bu kodla bir oda yok.',
+    started: 'Bu odada tur başladı. Bitince tekrar dene.',
+    full: 'Oda dolu.',
+    'no-voice': 'Telsiz şu an kullanılamıyor.',
+    few: 'Başlamak için en az 2 oyuncu ya da botlar gerekiyor.',
+    rate: 'Çok fazla deneme. Biraz sonra tekrar dene.',
+    name: 'Takma ad 2-16 karakter olmalı; harf, rakam, boşluk, _ . - kullanılabilir.',
+    server: 'Sunucu hatası.',
+  } as Record<string, string>,
+};
+
+type Dict = typeof tr;
+
+const en: Dict = {
+  brand: 'Hide & Glow',
+  logo1: 'HIDE &',
+  logo2: 'GLOW',
+  tagline: 'Light your lantern. But careful, it sees you too.',
+
+  back: 'Back',
+  close: 'Close',
+  continue: 'Continue',
+  ok: 'Done',
+  backToMenu: 'Back to menu',
+  leaveRoom: 'Leave room',
+  you: 'You',
+  youTag: ' (you)',
+  sound: 'Sound',
+  somethingWrong: 'Something went wrong.',
+  noServer: 'Can’t reach the server. Check your internet connection.',
+
+  profile: 'Profile',
+  howToPlay: 'How to play',
+  play: 'Play',
+  learnToPlay: 'Learn to play',
+  playWithFriends: 'Play with friends',
+  characters: 'Characters',
+  roundsPlayed: (n) => `${n} ${n === 1 ? 'round' : 'rounds'}`,
+  lightsCount: (n) => `${n} lights`,
+
+  help: [
+    { title: 'The draw', body: 'Each round one player becomes the Shadow, the rest are Runners.' },
+    { title: 'Runners', body: 'Collect lights as a team. Your lantern reveals and slows the Shadow, but its battery runs out.' },
+    { title: 'Shadow', body: 'You’re invisible; only your footprints show. Touch the Runners. Dash to speed up, Blackout to put out every lantern.' },
+    { title: 'Hiding', body: 'Stand still and they hear you breathe. If your heartbeat speeds up, the Shadow is close.' },
+  ],
+  playTutorial: 'Play the tutorial',
+  gotIt: 'Got it',
+
+  kacak: 'Runner',
+  kacaklar: 'Runners',
+  golge: 'Shadow',
+
+  charactersHint: 'You play the character of whichever role the draw gives you.',
+  selected: 'Selected',
+  select: 'Select',
+
+  pickMap: 'Choose a map',
+  maps: {
+    kosk: { name: 'Old Mansion', blurb: 'Three rooms, narrow doors, dark corners.', feature: 'Narrow doors' },
+    sera: { name: 'Winter Garden', blurb: 'An open greenhouse under the moon. You see far, but hiding is hard.', feature: 'Wide view' },
+    kutuphane: { name: 'Library', blurb: 'Row after row of shelves. A Shadow in candlelight shows itself.', feature: 'Pools of light' },
+  },
+
+  drawInfo: (map, players, online) => `${map} · ${players} players${online ? ' · online' : ''}`,
+  drawing: 'Drawing roles',
+  drawn: 'Roles drawn',
+  thisRoundsShadow: 'This round’s Shadow',
+  itsYou: 'It’s you',
+  youAreShadow: 'You’re invisible. Keep out of lantern light and catch the Runners.',
+  youAreRunner: (char, goal) => `You’re a Runner as ${char}. Collect ${goal} lights with your team.`,
+  whoIsShadow: 'Wherever the light stops, that’s the Shadow…',
+  startsIn: (n) => `Starting · ${n}`,
+
+  tutorialSteps: [
+    { title: 'Move', body: 'Touch anywhere on the screen and drag. Go to the glowing orb of light.' },
+    { title: 'Light your lantern', body: 'Tap the Lantern button at the bottom right. It lights the way ahead but uses battery.' },
+    {
+      title: 'The Shadow is coming',
+      body: 'Follow the blue footprints and your heartbeat. Turn to the Shadow and shine your lantern on it: in the light it shows up and slows down.',
+    },
+    { title: 'Hide', body: 'Put out your lantern and get away from the Shadow. With the lantern on, the Shadow sees you from afar.' },
+    { title: 'Collect the lights', body: 'Finally, collect 2 more lights. In a real round you collect lights together with your team.' },
+  ],
+  ready: 'You’re ready',
+  readyBody:
+    'If the draw makes you the Shadow, you’re invisible. Touch the Runners to catch them. Dash gives you a short burst of speed, and Blackout puts out every lantern for 5 seconds.',
+  playFirstRound: 'Play your first round',
+
+  dragHint: 'Touch anywhere on the screen and drag',
+  caughtLabel: 'Caught',
+  lightProgress: (n, goal) => `Lights ${n}/${goal}`,
+  pause: 'Pause',
+  blackoutWarn: 'Blackout! Lanterns are out',
+  shadowNear: 'The Shadow is very close',
+  lanternSeesYou: 'A lantern sees you, you’re slowed',
+  invisible: 'You’re invisible',
+  youWereCaught: 'You were caught. Touch the Runners to slow them down',
+  lantern: 'Lantern',
+  lanternOff: 'Turn off',
+  used: 'Used',
+  blackout: 'Blackout',
+  dash: 'Dash',
+  pauseTitle: 'Paused',
+  pauseOnline: 'The game goes on for everyone else.',
+  pauseOffline: 'The Shadow is waiting too.',
+  soundOn: 'Sound on',
+  soundOff: 'Sound off',
+  quitRound: 'Quit round',
+
+  kacakWon: 'The Runners win',
+  golgeWon: 'The Shadow wins',
+  yourTeamWon: 'Your team won.',
+  caughtButOver: 'You were caught, but the round is over.',
+  notThisTime: 'Not this time.',
+  backToLobby: 'Back to lobby',
+  nextRound: 'Next round',
+  scores: 'Scores',
+  mostLight: 'Most lights: ',
+  timeAndLights: (time, n, goal) => `${time} · ${n}/${goal} lights`,
+  rowGolge: (n) => `Shadow · ${n} caught`,
+  rowCaught: (n) => `Caught · ${n} ${n === 1 ? 'light' : 'lights'}`,
+  rowKacak: (n) => `Runner · ${n} ${n === 1 ? 'light' : 'lights'}`,
+
+  connected: 'Connected',
+  connecting: 'Connecting…',
+  offline: 'No connection, retrying',
+  nickname: 'Your nickname',
+  nicknameBody: 'Your friends will see you by this name. No password needed; your account is saved on this phone.',
+  nicknamePlaceholder: 'e.g. Night Owl',
+  nicknameLabel: 'Nickname',
+  createRoom: 'Create a room',
+  createRoomBody: 'You get a code to send to your friends. Bots can fill any empty seats if you like.',
+  joinRoom: 'Join a room',
+  codePlaceholder: 'CODE',
+  roomCode: 'Room code',
+  roomCodeSpoken: (code) => `Room code ${code}`,
+  join: 'Join',
+  codeLength: 'The room code has 4 characters.',
+  badInvite: 'This invite link isn’t valid.',
+
+  invite: (code, link) => `Come to my room in Hide & Glow! Code: ${code}\n${link}`,
+  inviteFriends: 'Invite your friends',
+  mapSpoken: (map, host) => `Map: ${map}. ${host ? 'Tap to change.' : 'The host picks the map.'}`,
+  change: 'Change',
+  hostPicks: 'Host picks',
+  startRound: 'Start round',
+  roundRunning: 'Round in progress…',
+  waitingHost: 'Waiting for the host to start the round.',
+  players: 'Players',
+  reconnecting: 'Connection lost, reconnecting…',
+  talking: 'Talking',
+  host: 'Host',
+  readyState: 'Ready',
+  disconnected: 'Disconnected',
+  hearPlayer: (name) => `Hear ${name}`,
+  friendsAppear: 'Your friends show up here as they join.',
+  fillBots: 'Fill with bots',
+  fillBotsHost: 'Bots play the missing Runners.',
+  fillBotsGuest: 'The host decides this.',
+
+  radio: 'Team radio',
+  micOn: 'Your mic is on.',
+  listening: 'You’re listening. Turn on the mic to talk.',
+  radioRule: 'During a round only Runners can talk.',
+  mic: 'Microphone',
+  leaveRadio: 'Leave the radio',
+  radioQuiet: 'Radio off',
+  micDenied: 'No microphone permission. You can turn it on in Settings.',
+  radioFailed: 'Couldn’t connect to the radio. Try again in a moment.',
+
+  saved: 'Saved.',
+  saveFailed: 'Couldn’t save.',
+  deleteTitle: 'Delete your account?',
+  deleteBody: 'Your nickname, lights and stats are permanently deleted from the server. This can’t be undone.',
+  cancel: 'Cancel',
+  delete: 'Delete',
+  deleteFailed: 'Couldn’t delete, try again.',
+  statLights: 'Lights',
+  statRounds: 'Online rounds',
+  statWins: 'Wins',
+  save: 'Save',
+  deleteAccount: 'Delete account',
+  deleteAccountBody: 'Everything on the server is deleted. Your offline progress on this phone stays.',
+  deleteMyAccount: 'Delete my account',
+  noAccount: (rounds, lights) =>
+    `You don’t have an online account yet. On this phone you’ve played ${rounds} ${rounds === 1 ? 'round' : 'rounds'} and collected ${lights} lights.`,
+  pickNickname: 'Choose a nickname',
+  needNickname: 'Choose a nickname first.',
+
+  errors: {
+    version: 'Please update the app.',
+    auth: 'Account not found.',
+    'no-room': 'There’s no room with this code.',
+    started: 'A round has started in this room. Try again when it ends.',
+    full: 'The room is full.',
+    'no-voice': 'The radio isn’t available right now.',
+    few: 'You need at least 2 players, or bots, to start.',
+    rate: 'Too many attempts. Try again in a moment.',
+    name: 'Nicknames are 2–16 characters: letters, numbers, spaces, _ . -',
+    server: 'Server error.',
+  },
+};
+
+export const t: Dict = LANG === 'tr' ? tr : en;
+
+/** The message for an error code from the server, or the server's own text for codes we don't know. */
+export const serverError = (code: string | undefined, fallback?: string) =>
+  (code && t.errors[code]) || fallback || t.somethingWrong;

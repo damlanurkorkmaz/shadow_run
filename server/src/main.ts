@@ -61,20 +61,46 @@ export const startServer = (port = PORT, dbFile = DB_FILE) => {
 
   const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-  const invitePage = (code: string) => `<!doctype html><html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Shadow Run · ${escape(code)}</title>
+  /** Turkish for Turkish browsers, English for everyone else; `?lang=` overrides. */
+  const langOf = (req: IncomingMessage, url: URL): 'tr' | 'en' => {
+    const q = url.searchParams.get('lang');
+    if (q === 'tr' || q === 'en') return q;
+    return /^\s*tr\b/i.test(String(req.headers['accept-language'] ?? '')) ? 'tr' : 'en';
+  };
+
+  const invitePage = (code: string, lang: 'tr' | 'en') => {
+    const k = escape(code);
+    const txt =
+      lang === 'tr'
+        ? {
+            brand: 'Gölge Ebe',
+            call: 'Arkadaşın seni bir odaya çağırıyor.',
+            open: 'Uygulamada aç',
+            help: 'Uygulama açılmazsa Gölge Ebe’de “Arkadaşlarla oyna”ya gir ve bu kodu yaz.',
+          }
+        : {
+            brand: 'Hide &amp; Glow',
+            call: 'Your friend is inviting you to a room.',
+            open: 'Open in the app',
+            help: 'If the app doesn’t open, go to “Play with friends” in Hide &amp; Glow and type this code.',
+          };
+    return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${txt.brand} · ${k}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0f1a;color:#eef2fb;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:24px}
 .c{max-width:360px}h1{font-size:30px;margin:0 0 8px}.k{font-size:44px;letter-spacing:8px;color:#ffcf6b;font-weight:800;margin:16px 0}
 a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weight:800;border-radius:16px;padding:16px;margin-top:16px}p{color:#9aa6c2}</style></head>
-<body><div class="c"><h1>Shadow Run</h1><p>Arkadaşın seni bir odaya çağırıyor.</p><div class="k">${escape(code)}</div>
-<a href="${APP_SCHEME}://oda/${escape(code)}">Uygulamada aç</a>
-<p>Uygulama açılmazsa Shadow Run'da "Arkadaşlarla oyna"ya gir ve bu kodu yaz.</p></div></body></html>`;
+<body><div class="c"><h1>${txt.brand}</h1><p>${txt.call}</p><div class="k">${k}</div>
+<a href="${APP_SCHEME}://oda/${k}">${txt.open}</a>
+<p>${txt.help}</p></div></body></html>`;
+  };
 
-  const privacyPage = `<!doctype html><html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Shadow Run · Gizlilik</title>
-<style>body{margin:0;background:#0b0f1a;color:#eef2fb;font:16px/1.6 system-ui,sans-serif;padding:24px}main{max-width:680px;margin:auto}h1{font-size:28px}h2{font-size:18px;margin-top:28px;color:#ffcf6b}p,li{color:#c9d3ea}</style></head>
-<body><main><h1>Shadow Run gizlilik politikası</h1>
-<p>Shadow Run'ı hesap açmadan tek başına oynayabilirsin; bu durumda hiçbir bilgin sunucumuza gönderilmez.</p>
+  const pageHead = (lang: string, title: string) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>body{margin:0;background:#0b0f1a;color:#eef2fb;font:16px/1.6 system-ui,sans-serif;padding:24px}main{max-width:680px;margin:auto}h1{font-size:28px}h2{font-size:18px;margin-top:28px;color:#ffcf6b}p,li{color:#c9d3ea}a{color:#ffcf6b}</style></head>`;
+
+  const privacyTr = `${pageHead('tr', 'Gölge Ebe · Gizlilik')}
+<body><main><h1>Gölge Ebe gizlilik politikası</h1>
+<p>Gölge Ebe’yi (İngilizce adıyla Hide &amp; Glow) hesap açmadan tek başına oynayabilirsin; bu durumda hiçbir bilgin sunucumuza gönderilmez.</p>
 <h2>Online oynarken saklananlar</h2><ul>
 <li>Seçtiğin takma ad</li>
 <li>Seçtiğin karakterler</li>
@@ -86,6 +112,24 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
 <h2>Takım telsizi (sesli konuşma)</h2><p>Telsiz isteğe bağlıdır ve mikrofonun kapalı başlar. Açarsan sesin yalnızca aynı odadaki oyunculara canlı olarak iletilir; kaydedilmez, saklanmaz ve dinlenmez. Ses, kendi sunucumuzda çalışan bir ses sunucusu üzerinden geçer. Tur sırasında yalnızca yakalanmamış Kaçaklar birbirini duyar. İstediğin oyuncuyu sessize alabilirsin.</p>
 <h2>Hesabını silmek</h2><p>Uygulamada Profil → Hesabımı sil adımıyla hesabın ve sunucudaki bütün bilgilerin hemen ve kalıcı olarak silinir.</p>
 <h2>Çocuklar</h2><p>Oyun 13 yaş altındaki çocuklardan bilerek kişisel bilgi toplamaz; takma ad dışında kişisel bilgi istenmez.</p>
+<p><a href="/privacy">English</a></p>
+</main></body></html>`;
+
+  const privacyEn = `${pageHead('en', 'Hide &amp; Glow · Privacy')}
+<body><main><h1>Hide &amp; Glow privacy policy</h1>
+<p>You can play Hide &amp; Glow (called Gölge Ebe in Turkish) on your own without an account; then none of your information is sent to our server.</p>
+<h2>What we keep when you play online</h2><ul>
+<li>The nickname you choose</li>
+<li>The characters you choose</li>
+<li>Your game stats: lights collected, rounds played, wins</li>
+<li>A digest of a random sign-in key that recognises your phone (the key itself stays only on your phone)</li>
+</ul>
+<p>We don’t collect your name, email, phone number, location, contacts or advertising ID. Your information is never shared or sold. During a connection the server uses your IP address briefly for security; it doesn’t store it.</p>
+<h2>What others in a room see</h2><p>Players in the same room see your nickname and character.</p>
+<h2>Team radio (voice chat)</h2><p>The radio is optional and your microphone starts off. If you turn it on, your voice goes live only to players in the same room; it isn’t recorded, stored or listened to. Audio passes through a voice server that runs on our own server. During a round only Runners who haven’t been caught hear each other. You can mute any player.</p>
+<h2>Deleting your account</h2><p>In the app, Profile → Delete my account removes your account and all your information from the server, immediately and permanently.</p>
+<h2>Children</h2><p>The game doesn’t knowingly collect personal information from children under 13; nothing personal is asked for apart from a nickname.</p>
+<p><a href="/gizlilik">Türkçe</a></p>
 </main></body></html>`;
 
   const server = createServer(async (req, res) => {
@@ -96,9 +140,9 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
 
       if (req.method === 'GET' && path === '/v1/saglik') return json(res, 200, { ok: true, rooms: rooms.roomCount(), voice: !!voiceCfg });
 
-      if (req.method === 'GET' && path === '/gizlilik') {
+      if (req.method === 'GET' && (path === '/gizlilik' || path === '/privacy')) {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-        return res.end(privacyPage);
+        return res.end(path === '/gizlilik' ? privacyTr : privacyEn);
       }
 
       const invite = path.match(/^\/oda\/([A-Za-z0-9]{4})$/);
@@ -106,15 +150,15 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
         const code = invite[1].toUpperCase();
         if (!isRoomCode(code)) return json(res, 404, { error: 'not-found' });
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-        return res.end(invitePage(code));
+        return res.end(invitePage(code, langOf(req, url)));
       }
 
       if (req.method === 'POST' && path === '/v1/hesap') {
         const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress ?? '').split(',')[0].trim();
-        if (!allowCreate(ip)) return json(res, 429, { error: 'Çok fazla deneme. Biraz sonra tekrar dene.' });
+        if (!allowCreate(ip)) return json(res, 429, { code: 'rate', error: 'Çok fazla deneme. Biraz sonra tekrar dene.' });
         const body = await readBody(req);
         const name = cleanName(body.name);
-        if (!name) return json(res, 400, { error: 'Takma ad 2-16 karakter olmalı; harf, rakam, boşluk, _ . - kullanılabilir.' });
+        if (!name) return json(res, 400, { code: 'name', error: 'Takma ad 2-16 karakter olmalı; harf, rakam, boşluk, _ . - kullanılabilir.' });
         const out = db.create(
           name,
           charOr(body.kacakChar, KACAK_IDS, 'fener'),
@@ -125,12 +169,12 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
 
       if (path === '/v1/ben') {
         const me = authed(req);
-        if (!me) return json(res, 401, { error: 'Hesap bulunamadı.' });
+        if (!me) return json(res, 401, { code: 'auth', error: 'Hesap bulunamadı.' });
         if (req.method === 'GET') return json(res, 200, { profile: me });
         if (req.method === 'PATCH') {
           const body = await readBody(req);
           const name = body.name === undefined ? me.name : cleanName(body.name);
-          if (!name) return json(res, 400, { error: 'Takma ad 2-16 karakter olmalı.' });
+          if (!name) return json(res, 400, { code: 'name', error: 'Takma ad 2-16 karakter olmalı.' });
           const profile = db.update(
             me.id,
             name,
@@ -148,7 +192,7 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
 
       if (req.method === 'POST' && path === '/v1/ben/isik') {
         const me = authed(req);
-        if (!me) return json(res, 401, { error: 'Hesap bulunamadı.' });
+        if (!me) return json(res, 401, { code: 'auth', error: 'Hesap bulunamadı.' });
         const body = await readBody(req);
         const profile = db.addOffline(me.id, Number(body.points) || 0);
         return json(res, 200, { profile });
@@ -157,7 +201,7 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
       return json(res, 404, { error: 'not-found' });
     } catch (err) {
       console.error(err);
-      return json(res, 500, { error: 'Sunucu hatası.' });
+      return json(res, 500, { code: 'server', error: 'Sunucu hatası.' });
     }
   });
 
@@ -197,7 +241,7 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
   });
 
   server.listen(port);
-  console.log(`Shadow Run sunucusu ${port} portunda`);
+  console.log(`Gölge Ebe / Hide & Glow sunucusu ${port} portunda`);
 
   return {
     server,
