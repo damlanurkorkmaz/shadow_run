@@ -37,6 +37,8 @@ export type Actor = {
   /** Facing angle in radians; the lantern points this way. */
   dir: number;
   lanternOn: boolean;
+  /** Lantern colour id (glow.ts). */
+  glow?: string;
   battery: number;
   stillTime: number;
   slowUntil: number;

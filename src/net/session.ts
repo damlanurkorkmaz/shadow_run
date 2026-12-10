@@ -11,6 +11,7 @@ import {
   type Snapshot,
 } from './protocol';
 import { serverError, t } from '../i18n';
+import { getStore } from '../store';
 
 export type SessionStatus = 'idle' | 'connecting' | 'online' | 'offline';
 
@@ -78,6 +79,7 @@ const open = () => {
     switch (msg.t) {
       case 'hi': {
         set({ status: 'online', error: null });
+        rawSend({ t: 'look', glow: getStore().glow });
         if (rejoinCode) rawSend({ t: 'join', code: rejoinCode });
         while (queue.length) rawSend(queue.shift()!);
         break;

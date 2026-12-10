@@ -12,6 +12,8 @@ export type Seat = {
   isPlayer: boolean;
   /** A person plays this seat. Defaults to isPlayer; online every human seat sets it. */
   human?: boolean;
+  /** Lantern colour (see glow.ts); the warm default when missing. */
+  glow?: string;
 };
 
 const makeActor = (seat: Seat, x: number, y: number): Actor => ({
@@ -21,6 +23,7 @@ const makeActor = (seat: Seat, x: number, y: number): Actor => ({
   charId: seat.charId,
   isPlayer: seat.isPlayer,
   controlled: seat.human ?? seat.isPlayer,
+  ...(seat.glow ? { glow: seat.glow } : null),
   x,
   y,
   vx: 0,

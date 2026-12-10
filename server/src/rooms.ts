@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { createGame, results, type Seat, step } from '../../src/game/engine';
 import { isMapId, type MapId, mapById } from '../../src/game/map';
+import { isGlowId } from '../../src/game/glow';
 import { TUNING } from '../../src/game/tuning';
 import { EMPTY_INPUT, type GameEvent, type GameState, type Input } from '../../src/game/types';
 import {
@@ -62,6 +63,8 @@ export type Conn = {
   roomCode: string | null;
   msgCount: number;
   windowStart: number;
+  /** Lantern colour this player picked; only for looks. */
+  glow?: string;
 };
 
 /** Re-sends the radio bans this often during a round, in case someone joined late with an older token. */
@@ -180,6 +183,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
         charId: side === 'golge' ? m.profile.golgeChar : m.profile.kacakChar,
         isPlayer: false,
         human: true,
+        ...(m.conn?.glow ? { glow: m.conn.glow } : null),
       };
     });
     if (r.fillBots) {
@@ -350,6 +354,9 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
       case 'leave':
         leave(c, false);
         send(c, { t: 'left' });
+        return;
+      case 'look':
+        c.glow = isGlowId(msg.glow) ? msg.glow : undefined;
         return;
     }
 

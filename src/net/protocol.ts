@@ -56,7 +56,9 @@ export type ClientMsg =
   /** Stick vector plus one-shot buttons: l = lantern toggle, d = dash, b = blackout. */
   /** a: the lantern's fixed direction while the lantern button is held (walk backwards with the light on the Shadow) */
   | { t: 'in'; mx: number; my: number; l?: 1; d?: 1; b?: 1; a?: number }
-  | { t: 'ping'; n: number };
+  | { t: 'ping'; n: number }
+  /** Cosmetic choices: the lantern colour others see in this player's rounds. Old servers ignore it. */
+  | { t: 'look'; glow: string };
 
 export type DrawInfo = { seats: Seat[]; golgeId: string; startsIn: number; map: MapId };
 

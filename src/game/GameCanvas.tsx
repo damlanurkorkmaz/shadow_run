@@ -18,6 +18,7 @@ import {
 } from '@shopify/react-native-skia';
 import React from 'react';
 import { CHARACTERS, FX_SPRITES, PROP_SPRITES } from '../characters';
+import { glowRgba } from './glow';
 import { golgeOf, golgeVisibleTo, isBlackout, isBreathing } from './engine';
 import { dist } from './geom';
 import type { MapTheme, Prop } from './map';
@@ -269,7 +270,7 @@ export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
         ))}
         {lit.map((a) => (
           <Path key={`w${a.id}`} path={conePath(a)} blendMode="screen">
-            <RadialGradient c={vec(a.x, a.y)} r={TUNING.lanternRange} colors={['rgba(255,207,107,0.32)', 'rgba(255,207,107,0)']} />
+            <RadialGradient c={vec(a.x, a.y)} r={TUNING.lanternRange} colors={[glowRgba(a.glow, 0.32), glowRgba(a.glow, 0)]} />
           </Path>
         ))}
         {s.orbs.map((o) => {

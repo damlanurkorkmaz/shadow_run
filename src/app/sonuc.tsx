@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '../components/ui';
@@ -7,7 +8,7 @@ import { charById } from '../characters';
 import { session } from '../net/session';
 import { drawMatch, setStore, useStore } from '../store';
 import { C, F } from '../theme';
-import { t } from '../i18n';
+import { num, t } from '../i18n';
 import { rowKind, rowLabel } from '../resultText';
 
 export default function Result() {
@@ -29,6 +30,17 @@ export default function Result() {
   const hero = last.rows.find((r) => (rowKind(r) === 'golge') !== kacakWon);
   const mins = Math.floor(last.seconds / 60);
   const secs = String(last.seconds % 60).padStart(2, '0');
+
+  const rw = last.rewards;
+  const chips: { key: string; icon: keyof typeof Ionicons.glyphMap; label: string; amount: number; hot?: boolean }[] = rw
+    ? [
+        { key: 'round', icon: 'sparkles', label: t.roundLights, amount: rw.points },
+        ...rw.quests.map((q) => ({ key: `q${q.id}`, icon: 'checkmark-circle' as const, label: t.questDone, amount: q.reward, hot: true })),
+        ...(rw.bonus ? [{ key: 'bonus', icon: 'gift' as const, label: t.dailyBonus, amount: rw.bonus, hot: true }] : []),
+        ...rw.badges.map((b) => ({ key: `b${b.id}`, icon: 'ribbon' as const, label: t.badgeText[b.id][0], amount: b.reward, hot: true })),
+      ]
+    : [];
+  const earned = chips.reduce((sum, c) => sum + c.amount, 0);
 
   const again = () => {
     if (online) {
@@ -105,6 +117,31 @@ export default function Result() {
             </View>
           ))}
         </ScrollView>
+        {chips.length > 0 && (
+          <View style={styles.rewards}>
+            <View style={styles.rewardsHead}>
+              <Text style={styles.rewardsTitle}>{t.rewardsTitle}</Text>
+              <Text style={styles.rewardsTotal}>+{num(earned)}</Text>
+              {rw && rw.streak > 0 && (
+                <View style={styles.streak}>
+                  <Ionicons name="flame" size={13} color="#ff9a4d" />
+                  <Text style={styles.streakTxt}>{rw.streak}</Text>
+                </View>
+              )}
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {chips.map((c) => (
+                <View key={c.key} style={[styles.chip, c.hot && styles.chipHot]}>
+                  <Ionicons name={c.icon} size={15} color={c.hot ? C.goldInk : C.gold} />
+                  <Text style={[styles.chipLbl, c.hot && { color: C.goldInk }]} numberOfLines={1}>
+                    {c.label}
+                  </Text>
+                  <Text style={[styles.chipAmt, c.hot && { color: C.goldInk }]}>+{num(c.amount)}</Text>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -132,4 +169,14 @@ const styles = StyleSheet.create({
   name: { color: C.ink, fontFamily: F.medium, fontSize: 15 },
   role: { color: C.muted, fontFamily: F.body, fontSize: 12 },
   pts: { color: C.gold, fontFamily: F.display, fontSize: 16 },
+  rewards: { gap: 6 },
+  rewardsHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  rewardsTitle: { color: C.soft, fontFamily: F.medium, fontSize: 13 },
+  rewardsTotal: { color: C.gold, fontFamily: F.bold, fontSize: 14, fontVariant: ['tabular-nums'] },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 'auto' },
+  streakTxt: { color: '#ffb877', fontFamily: F.bold, fontSize: 13 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.panel2, borderRadius: 14, paddingHorizontal: 12, minHeight: 34 },
+  chipHot: { backgroundColor: C.gold },
+  chipLbl: { color: C.soft, fontFamily: F.medium, fontSize: 12, maxWidth: 130 },
+  chipAmt: { color: C.gold, fontFamily: F.bold, fontSize: 13, fontVariant: ['tabular-nums'] },
 });

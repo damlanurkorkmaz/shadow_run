@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HelpModal } from '../components/HelpModal';
 import { Btn } from '../components/ui';
 import { charById, charsOf } from '../characters';
-import { setStore, useStore } from '../store';
+import { dayKey } from '../progress';
+import { refreshDay, setStore, useStore } from '../store';
 import { C, F } from '../theme';
 import { getLang, type Lang, setLang, t } from '../i18n';
 
@@ -44,7 +45,9 @@ export default function Menu() {
   const iconW = panelW < 340 ? 40 : 46;
   const roomH = width * ROOM_ASPECT;
   const roomTop = Math.min(0, Math.max(height - roomH, height / 2 - roomH * ROOM_FOCUS));
-  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, profile } = useStore();
+  const { kacakChar, golgeChar, rounds, sound, tutorialDone, profile, progress } = useStore();
+  useEffect(refreshDay, []);
+  const questsDone = progress.day === dayKey() ? progress.qdone.filter(Boolean).length : 0;
   const [help, setHelp] = useState(false);
   const [langMenu, setLangMenu] = useState(false);
   const kacak = charById(kacakChar);
@@ -128,7 +131,7 @@ export default function Menu() {
                 {profile ? profile.name : t.roundsPlayed(rounds)}
               </Text>
               <Text style={styles.profileLights} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {t.lightsCount(profile?.lights ?? lights)}
+                {t.lightsCount(progress.wallet)}
               </Text>
             </View>
           </Pressable>
@@ -170,19 +173,35 @@ export default function Menu() {
             style={{ minHeight: 64 }}
           />
           <Btn icon="people" align="left" label={t.playWithFriends} onPress={() => router.push('/cevrimici')} style={styles.glass} />
-          <Btn
-            align="left"
-            label={t.characters}
-            onPress={() => router.push('/karakterler')}
-            style={styles.glass}
-            leading={
-              <View style={styles.trio}>
-                <Image source={extra.sprites.idle} style={[styles.trioImg, styles.trioLeft]} resizeMode="contain" />
-                <Image source={golge.sprites.idle} style={[styles.trioImg, styles.trioRight]} resizeMode="contain" />
-                <Image source={kacak.sprites.idle} style={[styles.trioImg, styles.trioFront]} resizeMode="contain" />
+          <View style={styles.pair}>
+            <Btn
+              align="left"
+              label={t.characters}
+              onPress={() => router.push('/karakterler')}
+              style={{ ...styles.glass, flex: 1, paddingRight: 10 }}
+              leading={
+                <View style={styles.trio}>
+                  <Image source={extra.sprites.idle} style={[styles.trioImg, styles.trioLeft]} resizeMode="contain" />
+                  <Image source={golge.sprites.idle} style={[styles.trioImg, styles.trioRight]} resizeMode="contain" />
+                  <Image source={kacak.sprites.idle} style={[styles.trioImg, styles.trioFront]} resizeMode="contain" />
+                </View>
+              }
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${t.quests} ${t.questsDone(questsDone, 3)}`}
+              onPress={() => router.push('/gorevler')}
+              style={({ pressed }) => [styles.glass, styles.questBtn, pressed && { transform: [{ scale: 0.97 }] }]}
+            >
+              <Ionicons name="ribbon" size={22} color={C.gold} />
+              <Text style={styles.questTxt} numberOfLines={1} adjustsFontSizeToFit>
+                {t.quests}
+              </Text>
+              <View style={[styles.questCount, questsDone === 3 && { backgroundColor: C.gold }]}>
+                <Text style={[styles.questCountTxt, questsDone === 3 && { color: C.goldInk }]}>{t.questsDone(questsDone, 3)}</Text>
               </View>
-            }
-          />
+            </Pressable>
+          </View>
         </View>
       </View>
 
@@ -305,5 +324,10 @@ const styles = StyleSheet.create({
   langRowOn: { backgroundColor: 'rgba(255,207,107,0.1)' },
   langTxt: { color: C.ink, fontFamily: F.bold, fontSize: 16 },
   helpMark: { color: C.gold, fontFamily: F.logo, fontSize: 28, lineHeight: 32, marginTop: 2 },
+  pair: { flexDirection: 'row', gap: 10 },
+  questBtn: { width: 84, minHeight: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 1, paddingTop: 4 },
+  questTxt: { color: C.ink, fontFamily: F.bold, fontSize: 12, maxWidth: 76 },
+  questCount: { position: 'absolute', top: -7, right: -5, minWidth: 30, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: C.panel2, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  questCountTxt: { color: C.soft, fontFamily: F.bold, fontSize: 11, fontVariant: ['tabular-nums'] },
   glass: { backgroundColor: 'rgba(24,33,54,0.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' },
 });

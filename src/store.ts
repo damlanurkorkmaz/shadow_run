@@ -6,6 +6,19 @@ import { type MapId, mapById } from './game/map';
 import type { Side } from './game/types';
 import type { Profile } from './net/protocol';
 import { setSoundEnabled } from './sound';
+import { type GlowId, isGlowId } from './game/glow';
+import {
+  applyRound,
+  dayKey,
+  freshProgress,
+  parseProgress,
+  type Progress,
+  repairDay,
+  type Rewards,
+  type RoundStats,
+  rollDay,
+  unlock as buy,
+} from './progress';
 import { t } from './i18n';
 
 export type Match = { seats: Seat[]; playerSide: Side; golgeName: string; mapId: MapId };
@@ -18,6 +31,8 @@ export type LastResult = {
   collected: number;
   goal: number;
   seconds: number;
+  /** What the round paid out: lights, quests, badges. */
+  rewards?: Rewards;
 };
 
 type State = {
@@ -35,6 +50,10 @@ type State = {
   online: boolean;
   match: Match | null;
   last: LastResult | null;
+  /** Wallet, unlocks, daily quests and badges. */
+  progress: Progress;
+  /** Lantern colour of the player's runners. */
+  glow: GlowId;
 };
 
 const KEY = 'golge-kovalamaca/profil-v1';
@@ -51,16 +70,18 @@ let state: State = {
   online: false,
   match: null,
   last: null,
+  progress: freshProgress(0, []),
+  glow: 'sicak',
 };
 const listeners = new Set<() => void>();
 
 const emit = () => listeners.forEach((l) => l());
 
 const persist = () => {
-  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, profile } = state;
+  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, profile, progress, glow } = state;
   AsyncStorage.setItem(
     KEY,
-    JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, profile }),
+    JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, profile, progress, glow }),
   ).catch(() => {});
 };
 
@@ -97,13 +118,41 @@ export const loadProfile = async () => {
       tutorialDone: typeof saved.tutorialDone === 'boolean' ? saved.tutorialDone : false,
       mapId: mapById(saved.mapId).id,
       profile: saved.profile && typeof saved.profile === 'object' ? (saved.profile as Profile) : null,
+      glow: isGlowId(saved.glow) ? saved.glow : 'sicak',
     };
+    // Profiles from before the wallet: lights earned so far become spendable, and the
+    // characters already in use stay theirs.
+    const kept = parseProgress(saved.progress);
+    state.progress = kept ? repairDay(kept) : freshProgress(state.lights, [state.kacakChar, state.golgeChar]);
     setSoundEnabled(state.sound);
     emit();
   } catch {
     // a broken profile only loses the character choice
   }
 };
+
+/** Today's quests, refreshed when the day has changed since the app opened. */
+export const refreshDay = () => {
+  const today = dayKey();
+  if (state.progress.day !== today) setStore({ progress: rollDay(state.progress, today) });
+};
+
+/** Pays a finished round into the wallet, quests and badges; the results screen shows the rewards. */
+export const finishRound = (stats: RoundStats): Rewards => {
+  const { progress, rewards } = applyRound(state.progress, stats);
+  setStore({ progress, last: state.last ? { ...state.last, rewards } : state.last });
+  return rewards;
+};
+
+/** Buys a character or lantern colour; false when there aren't enough lights. */
+export const unlockItem = (id: string) => {
+  const got = buy(state.progress, id);
+  if (!got) return false;
+  setStore({ progress: got.progress });
+  return true;
+};
+
+export const isUnlocked = (id: string) => state.progress.unlocked.includes(id);
 
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -120,6 +169,7 @@ export const drawMatch = (): Match => {
       side: playerSide,
       charId: playerSide === 'golge' ? state.golgeChar : state.kacakChar,
       isPlayer: true,
+      glow: state.glow,
     },
   ];
   const golgeSeat = playerSide === 'golge' ? -1 : Math.floor(Math.random() * 3);

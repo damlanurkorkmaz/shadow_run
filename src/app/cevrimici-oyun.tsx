@@ -11,7 +11,8 @@ import { localBotNames } from '../net/match';
 import { NetGame } from '../net/netGame';
 import type { EndInfo } from '../net/protocol';
 import { session } from '../net/session';
-import { getStore, setStore } from '../store';
+import { createRoundTracker } from '../game/roundTracker';
+import { finishRound, getStore, setStore } from '../store';
 
 /** Stick updates go out at most this often; button presses go at once. */
 const SEND_EVERY = 50;
@@ -21,6 +22,7 @@ export default function OnlineGame() {
     const { match, profile } = getStore();
     return new NetGame(match?.seats ?? [], profile?.id ?? '', mapById(match?.mapId));
   });
+  const [tracker] = useState(createRoundTracker);
   const endInfo = useRef<EndInfo | null>(null);
   const lastSent = useRef<{ at: number; mx: number; my: number; aim?: number }>({ at: 0, mx: 0, my: 0 });
 
@@ -61,17 +63,21 @@ export default function OnlineGame() {
     const e = endInfo.current;
     const match = getStore().match;
     if (e) {
+      const rows = localBotNames(e.rows).map((r) => ({ ...r, isPlayer: r.id === net.meId }));
       setStore({
         last: {
           winner: e.winner,
           playerSide: match?.playerSide ?? 'kacak',
           playerCaught: net.me.role === 'kucuk',
-          rows: localBotNames(e.rows).map((r) => ({ ...r, isPlayer: r.id === net.meId })),
+          rows,
           collected: e.collected,
           goal: e.goal,
           seconds: e.seconds,
         },
       });
+      const side = match?.playerSide ?? 'kacak';
+      const points = rows.find((r) => r.isPlayer)?.points ?? 0;
+      finishRound(tracker.stats(net.state, { side, points, map: net.state.map.id, online: true }));
     }
     // the server has saved the round: refresh lights and stats
     loadAccount();
@@ -82,6 +88,7 @@ export default function OnlineGame() {
     <GameView
       game={net.state}
       driver={driver}
+      onTick={tracker.tick}
       onEnd={onEnd}
       hud={<RadioHud />}
       onQuit={() => {
