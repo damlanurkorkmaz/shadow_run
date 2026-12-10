@@ -9,7 +9,9 @@ import {
   type ClientMsg,
   GOLGE_IDS,
   isRoomCode,
+  isSayId,
   KACAK_IDS,
+  MAX_FRIENDS,
   makeRoomCode,
   type Profile,
   PROTOCOL_VERSION,
@@ -40,6 +42,8 @@ type Member = {
   joinedAt: number;
   /** Last radio permission sent to the voice server, so unchanged states are not re-sent. */
   radio?: boolean;
+  /** Pressed Rematch after the last round. */
+  again?: boolean;
 };
 
 type Room = {
@@ -66,13 +70,41 @@ export type Conn = {
   windowStart: number;
   /** Lantern colour this player picked; only for looks. */
   glow?: string;
+  /** Last quick message, for rate limiting. */
+  lastSay?: number;
+  /** Last invite by friend id, for rate limiting. */
+  invites?: Map<string, number>;
 };
+
+/** Seconds between two quick messages, and between two invites to the same friend. */
+const SAY_GAP = 1000;
+const INVITE_GAP = 10_000;
 
 /** Re-sends the radio bans this often during a round, in case someone joined late with an older token. */
 const RADIO_REFRESH_TICKS = TICK_HZ * 5;
 
 export const createRooms = (db: Db, voice: Voice | null = null) => {
   const rooms = new Map<string, Room>();
+  let closed = false;
+  /** Who has the app connected right now, for friends' online dots and invites. */
+  const online = new Map<string, Set<Conn>>();
+  const goOnline = (c: Conn) => {
+    const id = c.profile!.id;
+    const set = online.get(id) ?? new Set<Conn>();
+    set.add(c);
+    online.set(id, set);
+  };
+  const goOffline = (c: Conn) => {
+    if (!c.profile) return;
+    const set = online.get(c.profile.id);
+    set?.delete(c);
+    if (set && !set.size) online.delete(c.profile.id);
+  };
+  const isBusy = (id: string) =>
+    [...(online.get(id) ?? [])].some((x) => {
+      const r = x.roomCode ? rooms.get(x.roomCode) : null;
+      return !!r && r.phase !== 'lobby';
+    });
 
   const send = (c: Conn | null, msg: ServerMsg) => {
     if (c && c.ws.readyState === c.ws.OPEN) c.ws.send(JSON.stringify(msg));
@@ -94,6 +126,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
         golgeChar: m.profile.golgeChar,
         host: m.profile.id === r.hostId,
         connected: !!m.conn,
+        ...(m.again ? { again: true } : null),
       })),
   });
 
@@ -161,7 +194,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
       r.inputs[id] = { ...i, toggleLantern: false, dash: false, blackout: false };
     }
     r.pending.push(...s.events);
-    if (s.events.some((e) => e.type === 'caught') || tick % RADIO_REFRESH_TICKS === 0) applyRadio(r, tick % RADIO_REFRESH_TICKS === 0);
+    if (s.events.some((e) => e.type === 'caught' || e.type === 'freed') || tick % RADIO_REFRESH_TICKS === 0) applyRadio(r, tick % RADIO_REFRESH_TICKS === 0);
     if (tick % SNAP_EVERY === 0 || s.phase === 'end') {
       for (const m of r.members.values()) {
         if (!m.conn) continue;
@@ -204,6 +237,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
     }
     r.round += 1;
     r.phase = 'draw';
+    for (const m of r.members.values()) m.again = false;
     r.inputs = Object.fromEntries(humans.map((m) => [m.profile.id, { ...EMPTY_INPUT }]));
     r.pending = [];
     r.game = createGame(seats, { rand, duration: ROUND_SECONDS, map: mapById(r.map), mode: r.mode });
@@ -212,7 +246,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
     for (const m of r.members.values()) send(m.conn, draw);
     broadcastRoom(r);
     setTimeout(() => {
-      if (r.phase !== 'draw' || !r.game) return;
+      if (closed || r.phase !== 'draw' || !r.game) return;
       r.phase = 'play';
       broadcastRoom(r);
       let tick = 0;
@@ -295,7 +329,9 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
         send(c, { t: 'err', code: 'auth', msg: 'Hesap bulunamadı.' });
         return;
       }
+      goOffline(c);
       c.profile = p;
+      goOnline(c);
       send(c, { t: 'hi', profile: p });
       return;
     }
@@ -361,6 +397,32 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
       case 'look':
         c.glow = isGlowId(msg.glow) ? msg.glow : undefined;
         return;
+      case 'friends':
+        sendFriends(c);
+        return;
+      case 'friend': {
+        const id = typeof msg.id === 'string' ? msg.id.slice(0, 64) : '';
+        if (msg.on) {
+          if (!db.addFriend(c.profile.id, id, MAX_FRIENDS)) {
+            send(c, { t: 'err', code: 'friend', msg: 'Arkadaş eklenemedi.' });
+            return;
+          }
+        } else db.removeFriend(c.profile.id, id);
+        sendFriends(c);
+        return;
+      }
+      case 'invite': {
+        const to = typeof msg.to === 'string' ? msg.to : '';
+        const r = c.roomCode ? rooms.get(c.roomCode) : undefined;
+        // only from a room's lobby, and only to someone on your own friends list
+        if (!r || r.phase !== 'lobby' || !db.isFriend(c.profile.id, to) || r.members.has(to)) return;
+        c.invites ??= new Map();
+        if (now - (c.invites.get(to) ?? 0) < INVITE_GAP) return;
+        c.invites.set(to, now);
+        const from = { id: c.profile.id, name: c.profile.name, kacakChar: c.profile.kacakChar };
+        for (const x of online.get(to) ?? []) send(x, { t: 'invited', from, code: r.code });
+        return;
+      }
     }
 
     const r = c.roomCode ? rooms.get(c.roomCode) : undefined;
@@ -395,6 +457,31 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
           broadcastRoom(r);
         }
         return;
+      case 'again': {
+        // rematch: the round starts as soon as everyone still connected has asked for it
+        if (r.phase !== 'lobby' || r.round === 0) return;
+        const me = r.members.get(c.profile.id);
+        if (!me) return;
+        me.again = true;
+        const humans = [...r.members.values()].filter((m) => m.conn);
+        if (humans.every((m) => m.again) && (humans.length >= 2 || r.fillBots)) startRound(r);
+        else broadcastRoom(r);
+        return;
+      }
+      case 'say': {
+        if (r.phase !== 'play' || !r.game || !isSayId(msg.id)) return;
+        if (now - (c.lastSay ?? 0) < SAY_GAP) return;
+        c.lastSay = now;
+        const a = r.game.actors.find((x) => x.id === c.profile!.id);
+        if (!a) return;
+        const team = (x: { role: string }) => (x.role === 'golge' ? 'golge' : 'kacak');
+        const said: ServerMsg = { t: 'said', from: a.id, id: msg.id, x: Math.round(a.x), y: Math.round(a.y) };
+        for (const m of r.members.values()) {
+          const b = r.game.actors.find((x) => x.id === m.profile.id);
+          if (b && team(b) === team(a)) send(m.conn, said);
+        }
+        return;
+      }
       case 'start': {
         if (r.hostId !== c.profile.id || r.phase !== 'lobby') return;
         const humans = [...r.members.values()].filter((m) => m.conn).length;
@@ -436,9 +523,19 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
     }
   }, 10_000);
 
+  const sendFriends = (c: Conn) => {
+    const list = db.friendsOf(c.profile!.id).map((f) => ({ ...f, online: online.has(f.id), busy: isBusy(f.id) }));
+    send(c, { t: 'friends', list });
+  };
+
   return {
     handle,
     leave,
+    /** The connection closed: drop it from the online list too. */
+    drop(c: Conn) {
+      goOffline(c);
+      leave(c, true);
+    },
     roomCount: () => rooms.size,
     /** Removes a deleted account from any room it is in. */
     kick(playerId: string) {
@@ -455,6 +552,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
       }
     },
     close() {
+      closed = true;
       clearInterval(sweeper);
       for (const r of rooms.values()) stopLoop(r);
     },

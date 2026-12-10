@@ -31,6 +31,11 @@ export default function Lobby() {
   const isHost = !!me?.host;
   const map = mapById(room?.map);
   const connected = room?.players.filter((p) => p.connected).length ?? 0;
+  const friendIds = new Set((net.friends ?? []).map((f) => f.id));
+
+  useEffect(() => {
+    session.send({ t: 'friends' });
+  }, []);
 
   useEffect(
     () =>
@@ -38,6 +43,8 @@ export default function Lobby() {
         const id = getStore().profile?.id;
         if (!id) return;
         setStore({ match: matchFromDraw(d, id), online: true });
+        // a rematch starts while the results screen is still on top of the lobby
+        router.dismissTo('/lobi');
         router.push('/kura');
       }),
     [],
@@ -185,6 +192,14 @@ export default function Lobby() {
         <View style={styles.head}>
           <Text style={styles.title}>{t.players}</Text>
           <Text style={styles.sub}>{room.players.length}/6</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/arkadaslar')}
+            style={({ pressed }) => [styles.callBtn, pressed && { transform: [{ scale: 0.96 }] }]}
+          >
+            <Ionicons name="people" size={16} color={C.gold} />
+            <Text style={styles.callTxt}>{t.callFriends}</Text>
+          </Pressable>
         </View>
         {net.status !== 'online' && <Text style={styles.warn}>{t.reconnecting}</Text>}
         {net.error && <Text style={styles.warn}>{net.error}</Text>}
@@ -205,9 +220,28 @@ export default function Lobby() {
                   {p.id === profile?.id ? t.youTag : ''}
                 </Text>
                 <Text style={styles.sub}>
-                  {voice.speaking.includes(p.id) ? t.talking : p.host ? t.host : p.connected ? t.readyState : t.disconnected}
+                  {voice.speaking.includes(p.id)
+                    ? t.talking
+                    : p.again
+                      ? t.wantsAgain
+                      : p.host
+                        ? t.host
+                        : p.connected
+                          ? t.readyState
+                          : t.disconnected}
                 </Text>
               </View>
+              {p.id !== profile?.id && net.friends && !friendIds.has(p.id) && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.addFriendNamed(p.name)}
+                  onPress={() => session.send({ t: 'friend', id: p.id, on: true })}
+                  hitSlop={6}
+                  style={styles.muteBtn}
+                >
+                  <Ionicons name="person-add" size={18} color={C.gold} />
+                </Pressable>
+              )}
               {voice.status === 'on' && p.id !== profile?.id && (
                 <Pressable
                   accessibilityRole="switch"
@@ -255,6 +289,8 @@ export default function Lobby() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night, flexDirection: 'row', gap: 18 },
+  callBtn: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.panel, borderRadius: 14, paddingHorizontal: 12, minHeight: 36 },
+  callTxt: { color: C.ink, fontFamily: F.bold, fontSize: 13 },
   left: { width: 270, gap: 10 },
   right: { flex: 1, gap: 10 },
   codeRow: {
@@ -299,8 +335,8 @@ const styles = StyleSheet.create({
   code: { color: C.gold, fontFamily: F.display, fontSize: 30, letterSpacing: 6 },
   head: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
     paddingHorizontal: 4,
   },
   title: { color: C.ink, fontFamily: F.display, fontSize: 18 },

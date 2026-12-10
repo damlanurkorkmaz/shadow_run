@@ -23,6 +23,10 @@ import { t } from './i18n';
 
 export type Match = { seats: Seat[]; playerSide: Side; golgeName: string; mapId: MapId; mode?: GameMode };
 
+/** Someone this player shared an online round with (for the friends screen). */
+export type RecentPlayer = { id: string; name: string; charId: string; at: number };
+const MAX_RECENT = 20;
+
 export type LastResult = {
   winner: Side;
   playerSide: Side;
@@ -57,6 +61,8 @@ type State = {
   progress: Progress;
   /** Lantern colour of the player's runners. */
   glow: GlowId;
+  /** People from recent online rounds, newest first. */
+  recent: RecentPlayer[];
 };
 
 const KEY = 'golge-kovalamaca/profil-v1';
@@ -78,16 +84,17 @@ let state: State = {
   last: null,
   progress: freshProgress(0, []),
   glow: 'sicak',
+  recent: [],
 };
 const listeners = new Set<() => void>();
 
 const emit = () => listeners.forEach((l) => l());
 
 const persist = () => {
-  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, mode, difficulty, profile, progress, glow } = state;
+  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, mode, difficulty, profile, progress, glow, recent } = state;
   AsyncStorage.setItem(
     KEY,
-    JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, mode, difficulty, profile, progress, glow }),
+    JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, mode, difficulty, profile, progress, glow, recent }),
   ).catch(() => {});
 };
 
@@ -128,6 +135,14 @@ export const loadProfile = async () => {
       difficulty: isDifficulty(saved.difficulty) ? saved.difficulty : 'normal',
       profile: saved.profile && typeof saved.profile === 'object' ? (saved.profile as Profile) : null,
       glow: isGlowId(saved.glow) ? saved.glow : 'sicak',
+      recent: Array.isArray(saved.recent)
+        ? (saved.recent as unknown[])
+            .filter(
+              (r): r is RecentPlayer =>
+                !!r && typeof r === 'object' && typeof (r as RecentPlayer).id === 'string' && typeof (r as RecentPlayer).name === 'string',
+            )
+            .slice(0, MAX_RECENT)
+        : [],
     };
     // Profiles from before the wallet: lights earned so far become spendable, and the
     // characters already in use stay theirs.
@@ -159,6 +174,16 @@ export const unlockItem = (id: string) => {
   if (!got) return false;
   setStore({ progress: got.progress });
   return true;
+};
+
+/** Remembers the people from an online round (bots and this player left out). */
+export const rememberPlayers = (rows: { id: string; name: string; charId: string }[]) => {
+  const me = state.profile?.id;
+  const now = Date.now();
+  const fresh = rows.filter((r) => r.id !== me && !/^bot\d+$/.test(r.id)).map((r) => ({ id: r.id, name: r.name, charId: r.charId, at: now }));
+  if (!fresh.length) return;
+  const ids = new Set(fresh.map((r) => r.id));
+  setStore({ recent: [...fresh, ...state.recent.filter((r) => !ids.has(r.id))].slice(0, MAX_RECENT) });
 };
 
 export const isUnlocked = (id: string) => state.progress.unlocked.includes(id);

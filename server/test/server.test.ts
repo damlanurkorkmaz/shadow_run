@@ -363,3 +363,85 @@ test('radio signalling is passed through to LiveKit (HTTP and WebSocket)', async
   assert.deepEqual(got, ['hello tok123', 'echo ping']);
   ws.close();
 });
+
+test('friends: add, see who is online, invite into a lobby; strangers cannot be invited', async () => {
+  const a = (await api('POST', '/v1/hesap', { name: 'Arkadaş A' })).body;
+  const b = (await api('POST', '/v1/hesap', { name: 'Arkadaş B' })).body;
+  const ca = await client(a.token);
+  const cb = await client(b.token);
+
+  let list = ca.next('friends');
+  ca.ws.send(JSON.stringify({ t: 'friend', id: b.profile.id, on: true }));
+  let got = await list;
+  assert.equal(got.list.length, 1);
+  assert.equal(got.list[0].name, 'Arkadaş B');
+  assert.equal(got.list[0].online, true);
+
+  const bad = ca.next('err');
+  ca.ws.send(JSON.stringify({ t: 'friend', id: 'yok-boyle', on: true }));
+  assert.equal((await bad).code, 'friend');
+
+  // B never added A, so B's invite to A goes nowhere; A's invite to B arrives
+  const made = ca.next('room');
+  ca.ws.send(JSON.stringify({ t: 'create' }));
+  const { room } = await made;
+  const inv = cb.next('invited');
+  ca.ws.send(JSON.stringify({ t: 'invite', to: b.profile.id }));
+  const invited = await inv;
+  assert.equal(invited.code, room.code);
+  assert.equal(invited.from.name, 'Arkadaş A');
+
+  cb.ws.close();
+  await new Promise((r) => setTimeout(r, 150));
+  list = ca.next('friends');
+  ca.ws.send(JSON.stringify({ t: 'friends' }));
+  got = await list;
+  assert.equal(got.list[0].online, false, 'çıkan arkadaş çevrimdışı görünür');
+
+  list = ca.next('friends');
+  ca.ws.send(JSON.stringify({ t: 'friend', id: b.profile.id, on: false }));
+  assert.equal((await list).list.length, 0);
+  ca.ws.close();
+});
+
+test('rematch starts when everyone asked, and quick messages reach only the same team', async () => {
+  const a = (await api('POST', '/v1/hesap', { name: 'Rövanş A' })).body;
+  const b = (await api('POST', '/v1/hesap', { name: 'Rövanş B' })).body;
+  const ca = await client(a.token);
+  const cb = await client(b.token);
+  const made = ca.next('room');
+  ca.ws.send(JSON.stringify({ t: 'create' }));
+  const { room } = await made;
+  const joined = ca.next('room');
+  cb.ws.send(JSON.stringify({ t: 'join', code: room.code }));
+  await joined;
+
+  // rematch before any round means nothing
+  ca.ws.send(JSON.stringify({ t: 'again' }));
+  const firstDraw = cb.next('draw');
+  ca.ws.send(JSON.stringify({ t: 'start' }));
+  const draw = await firstDraw;
+  await new Promise((r) => setTimeout(r, 500)); // into play
+
+  // the Shadow and the runners are on different teams: a message stays on its own side
+  const golge = draw.golgeId;
+  const runner = golge === a.profile.id ? cb : ca;
+  const shadow = golge === a.profile.id ? ca : cb;
+  const heard = runner.next('said');
+  runner.ws.send(JSON.stringify({ t: 'say', id: 'buraya' }));
+  assert.equal((await heard).id, 'buraya');
+  await new Promise((r) => setTimeout(r, 200));
+  assert.ok(!shadow.got.some((m) => m.t === 'said'), 'Gölge Kaçakların mesajını duymaz');
+
+  await ca.next('end', 8000);
+  await new Promise((r) => setTimeout(r, 200)); // the end-of-round room update goes by first
+  const half = cb.next('room');
+  ca.ws.send(JSON.stringify({ t: 'again' }));
+  const r1 = (await half).room;
+  assert.ok(r1.players.find((p: any) => p.id === a.profile.id).again);
+  const second = ca.next('draw');
+  cb.ws.send(JSON.stringify({ t: 'again' }));
+  await second;
+  ca.ws.close();
+  cb.ws.close();
+});

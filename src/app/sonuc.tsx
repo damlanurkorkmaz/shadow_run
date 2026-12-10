@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '../components/ui';
 import { charById } from '../characters';
 import { session } from '../net/session';
+import { useSession } from '../net/useSession';
 import { useStore } from '../store';
 import { C, F } from '../theme';
 import { num, t } from '../i18n';
@@ -51,10 +52,6 @@ export default function Result() {
   const earned = chips.reduce((sum, c) => sum + c.amount, 0);
 
   const again = () => {
-    if (online) {
-      router.replace('/lobi');
-      return;
-    }
     // back to the map picker (it stays under this screen), so each round can be on a new map
     router.dismissTo('/harita');
   };
@@ -87,17 +84,14 @@ export default function Result() {
           </Text>
           <Text style={styles.sub}>{youWon ? t.yourTeamWon : last.playerCaught ? t.caughtButOver : t.notThisTime}</Text>
         </View>
-        <View style={styles.actions}>
-          <Btn kind="gold" icon={online ? 'people' : 'play'} label={online ? t.backToLobby : t.nextRound} onPress={again} />
-          <Btn
-            icon={online ? 'exit-outline' : 'home'}
-            label={online ? t.leaveRoom : t.backToMenu}
-            onPress={() => {
-              if (online) session.leaveRoom();
-              router.dismissTo('/');
-            }}
-          />
-        </View>
+        {online ? (
+          <OnlineActions />
+        ) : (
+          <View style={styles.actions}>
+            <Btn kind="gold" icon="play" label={t.nextRound} onPress={again} />
+            <Btn icon="home" label={t.backToMenu} onPress={() => router.dismissTo('/')} />
+          </View>
+        )}
       </View>
 
       <View style={styles.right}>
@@ -160,6 +154,39 @@ export default function Result() {
     </View>
   );
 }
+
+/** Online: rematch with the same room in one tap, or go back to the lobby, or leave. */
+const OnlineActions = () => {
+  const net = useSession();
+  const { profile } = useStore();
+  const players = (net.room?.players ?? []).filter((p) => p.connected);
+  const ready = players.filter((p) => p.again).length;
+  const asked = !!players.find((p) => p.id === profile?.id)?.again;
+  const count = players.length > 1 ? ` · ${ready}/${players.length}` : '';
+  return (
+    <View style={styles.actions}>
+      <Btn
+        kind="gold"
+        icon={asked ? 'hourglass' : 'refresh'}
+        label={(asked ? t.waitingOthers : t.rematch) + count}
+        disabled={asked || !net.room}
+        onPress={() => session.send({ t: 'again' })}
+      />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Btn icon="people" label={t.backToLobby} onPress={() => router.dismissTo('/lobi')} style={{ flex: 1 }} />
+        <Btn
+          icon="exit-outline"
+          label={t.leave}
+          onPress={() => {
+            session.leaveRoom();
+            router.dismissTo('/');
+          }}
+          style={{ flex: 1 }}
+        />
+      </View>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night },

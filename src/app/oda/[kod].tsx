@@ -35,7 +35,7 @@ export default function JoinFromLink() {
     if (net.room?.code === code) router.replace('/lobi');
   }, [net.room, code]);
 
-  const error = !isRoomCode(code) ? '{t.badInvite}' : net.error;
+  const error = !isRoomCode(code) ? t.badInvite : net.error;
 
   return (
     <View style={styles.root}>

@@ -1,9 +1,12 @@
 'use no memo';
 /* The online round is a mutable object updated from the network every frame. */
 import { router } from 'expo-router';
+import { View } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { loadAccount } from '../account';
+import { QuickChat } from '../components/QuickChat';
 import { RadioHud } from '../components/RadioHud';
+import type { Ping } from '../game/GameCanvas';
 import { GameView } from '../game/GameView';
 import type { Input } from '../game/types';
 import { mapById } from '../game/map';
@@ -12,7 +15,7 @@ import { NetGame } from '../net/netGame';
 import type { EndInfo } from '../net/protocol';
 import { session } from '../net/session';
 import { createRoundTracker } from '../game/roundTracker';
-import { finishRound, getStore, setStore } from '../store';
+import { finishRound, getStore, rememberPlayers, setStore } from '../store';
 
 /** Stick updates go out at most this often; button presses go at once. */
 const SEND_EVERY = 50;
@@ -23,6 +26,8 @@ export default function OnlineGame() {
     return new NetGame(match?.seats ?? [], profile?.id ?? '', mapById(match?.mapId));
   });
   const [tracker] = useState(createRoundTracker);
+  // filled in place by quick messages; the game view reads it every frame
+  const [pings] = useState<Ping[]>(() => []);
   const endInfo = useRef<EndInfo | null>(null);
   const lastSent = useRef<{ at: number; mx: number; my: number; aim?: number }>({ at: 0, mx: 0, my: 0 });
 
@@ -32,11 +37,19 @@ export default function OnlineGame() {
       endInfo.current = e;
       net.finish(e.winner);
     });
+    const offSaid = session.onSaid((m) => {
+      const t0 = net.state.t;
+      const fresh = pings.filter((p) => t0 - p.t < 3);
+      pings.length = 0;
+      pings.push(...fresh, { x: m.x, y: m.y, t: t0, shadow: m.id === 'golge' });
+    });
     return () => {
       offSnap();
       offEnd();
+      offSaid();
     };
-  }, [net]);
+  }, [net, pings]);
+  const [nameOf] = useState(() => (id: string) => net.state.actors.find((a) => a.id === id)?.name ?? '?');
 
   const driver = (input: Input, dt: number) => {
     const now = performance.now();
@@ -64,6 +77,7 @@ export default function OnlineGame() {
     const match = getStore().match;
     if (e) {
       const rows = localBotNames(e.rows).map((r) => ({ ...r, isPlayer: r.id === net.meId }));
+      rememberPlayers(rows);
       setStore({
         last: {
           winner: e.winner,
@@ -90,7 +104,13 @@ export default function OnlineGame() {
       driver={driver}
       onTick={tracker.tick}
       onEnd={onEnd}
-      hud={<RadioHud />}
+      hud={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <RadioHud />
+          <QuickChat nameOf={nameOf} meId={net.meId} />
+        </View>
+      }
+      pings={pings}
       onQuit={() => {
         session.leaveRoom();
         router.dismissTo('/');

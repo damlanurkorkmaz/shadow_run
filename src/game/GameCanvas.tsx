@@ -135,9 +135,13 @@ const ActorSprite = ({ a, s, img, viewer }: { a: Actor; s: GameState; img: Image
   );
 };
 
-type Props = { state: GameState; viewer: Actor; width: number; height: number };
+/** A ring on the map where a teammate sent a quick message; t is the round time it was sent. */
+export type Ping = { x: number; y: number; t: number; shadow?: boolean };
+const PING_LIFE = 2.5;
 
-export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
+type Props = { state: GameState; viewer: Actor; width: number; height: number; pings?: Ping[] };
+
+export const GameCanvas = ({ state: s, viewer, width, height, pings }: Props) => {
   const img = useGameImages();
   const map = s.map;
   // the shorter side shows about 400 world units, whichever way the phone is held
@@ -298,6 +302,19 @@ export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
             <Circle cx={g.x + 7} cy={g.y - 52} r={3.5} color="#e8f0ff" />
           </Group>
         )}
+        {/* quick messages: two rings spreading out from where they were sent */}
+        {(pings ?? [])
+          .filter((p) => s.t - p.t >= 0 && s.t - p.t < PING_LIFE)
+          .map((p, i) => {
+            const k = (s.t - p.t) / PING_LIFE;
+            const color = p.shadow ? '127,211,255' : '255,207,107';
+            return (
+              <Group key={`ping${i}-${p.t}`}>
+                <Circle cx={p.x} cy={p.y - 20} r={18 + k * 70} style="stroke" strokeWidth={4} color={`rgba(${color},${0.9 * (1 - k)})`} />
+                <Circle cx={p.x} cy={p.y - 20} r={10 + ((k * 2) % 1) * 40} style="stroke" strokeWidth={2} color={`rgba(${color},${0.6 * (1 - k)})`} />
+              </Group>
+            );
+          })}
         {/* the shadow hears runners who stand still too long */}
         {viewerIsGolge &&
           s.actors.filter(isBreathing).map((a) => {

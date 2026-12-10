@@ -14,7 +14,7 @@ import { duckMusic, holdMusic, play, setMusic } from '../sound';
 import { setStore, useStore } from '../store';
 import { C, F } from '../theme';
 import { isBlackout, nearestGolge, playerOf, step, timeLeft } from './engine';
-import { GameCanvas } from './GameCanvas';
+import { GameCanvas, type Ping } from './GameCanvas';
 import { dist } from './geom';
 import { EMPTY_INPUT, type GameState, type Input } from './types';
 import { t } from '../i18n';
@@ -52,12 +52,14 @@ type Props = {
   onQuit?: () => void;
   /** Extra controls at the right of the top bar, before the pause button (online: team radio). */
   hud?: ReactNode;
+  /** Online: rings on the map where teammates sent a quick message. */
+  pings?: Ping[];
 };
 
 /** Heartbeat range: the same distance within which the server shares the hidden shadow's position online. */
 const HEART_RANGE = HINT_RANGE;
 
-export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, onQuit, hud }: Props) => {
+export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, onQuit, hud, pings }: Props) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const soundOn = useStore().sound;
@@ -301,7 +303,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
 
   return (
     <View style={styles.root}>
-      <GameCanvas state={s} viewer={player} width={width} height={height} />
+      <GameCanvas state={s} viewer={player} width={width} height={height} pings={pings} />
 
       <View style={StyleSheet.absoluteFill} onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onTouchUp} onTouchCancel={onTouchUp} />
 

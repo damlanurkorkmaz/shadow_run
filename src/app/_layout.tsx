@@ -5,7 +5,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
-import { loadAccount } from '../account';
+import { getToken, loadAccount } from '../account';
+import { InviteBanner } from '../components/InviteBanner';
+import { session } from '../net/session';
 import { loadLang, useLang } from '../i18n';
 import { holdMusic, preloadSounds, setMusic } from '../sound';
 import { loadProfile } from '../store';
@@ -24,7 +26,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     loadLang().finally(() => setLangReady(true));
-    loadProfile().then(loadAccount);
+    // with an account, stay connected so friends see this player online and can send invites
+    loadProfile()
+      .then(loadAccount)
+      .then(() => {
+        if (getToken()) session.connect();
+      });
     preloadSounds();
     setMusic('menu');
     // iOS stops audio in the background; pick the track up again on return
@@ -50,6 +57,7 @@ export default function RootLayout() {
         <Stack.Screen name="egitim" options={{ gestureEnabled: false }} />
         <Stack.Screen name="cevrimici-oyun" options={{ gestureEnabled: false }} />
       </Stack>
+      <InviteBanner />
     </>
   );
 }

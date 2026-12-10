@@ -5,6 +5,7 @@ import {
   type ClientMsg,
   type DrawInfo,
   type EndInfo,
+  type FriendInfo,
   PROTOCOL_VERSION,
   type RoomInfo,
   type ServerMsg,
@@ -15,11 +16,18 @@ import { getStore } from '../store';
 
 export type SessionStatus = 'idle' | 'connecting' | 'online' | 'offline';
 
+export type Invite = { from: { id: string; name: string; kacakChar: string }; code: string };
+export type Said = Extract<ServerMsg, { t: 'said' }>;
+
 type State = {
   status: SessionStatus;
   room: RoomInfo | null;
   draw: DrawInfo | null;
   error: string | null;
+  /** The friends list, once the server sent it. */
+  friends: FriendInfo[] | null;
+  /** A friend calling this player into their room. */
+  invite: Invite | null;
 };
 
 type Listener = () => void;
@@ -29,7 +37,7 @@ type Listener = () => void;
  * reconnect, rejoins the room it was in, so a short drop does not cost a player their seat.
  */
 let ws: WebSocket | null = null;
-let state: State = { status: 'idle', room: null, draw: null, error: null };
+let state: State = { status: 'idle', room: null, draw: null, error: null, friends: null, invite: null };
 let wanted = false;
 let retry = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -41,6 +49,7 @@ const endListeners = new Set<(e: EndInfo) => void>();
 const drawListeners = new Set<(d: DrawInfo) => void>();
 export type VoiceReply = { url: string; token: string } | { error: string };
 const voiceListeners = new Set<(v: VoiceReply) => void>();
+const saidListeners = new Set<(m: Said) => void>();
 
 const emit = () => listeners.forEach((l) => l());
 const set = (patch: Partial<State>) => {
@@ -93,7 +102,7 @@ const open = () => {
         set({ room: null, draw: null });
         break;
       case 'draw': {
-        const d: DrawInfo = { seats: msg.seats, golgeId: msg.golgeId, startsIn: msg.startsIn, map: msg.map };
+        const d: DrawInfo = { seats: msg.seats, golgeId: msg.golgeId, startsIn: msg.startsIn, map: msg.map, mode: msg.mode };
         set({ draw: d });
         drawListeners.forEach((l) => l(d));
         break;
@@ -103,6 +112,17 @@ const open = () => {
         break;
       case 'end':
         endListeners.forEach((l) => l(msg));
+        break;
+      case 'said':
+        saidListeners.forEach((l) => l(msg));
+        break;
+      case 'friends':
+        set({ friends: msg.list });
+        break;
+      case 'invited':
+        // an invite into the room this player is already in, or one during a round, is not shown
+        if (state.room?.code === msg.code) break;
+        set({ invite: { from: msg.from, code: msg.code } });
         break;
       case 'voice':
         voiceListeners.forEach((l) => l({ url: msg.url, token: msg.token }));
@@ -166,6 +186,16 @@ export const session = {
       voiceListeners.delete(l);
     };
   },
+  /** Quick messages from teammates during an online round. */
+  onSaid(l: (m: Said) => void) {
+    saidListeners.add(l);
+    return () => {
+      saidListeners.delete(l);
+    };
+  },
+  dismissInvite() {
+    set({ invite: null });
+  },
   connect() {
     wanted = true;
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
@@ -197,7 +227,7 @@ export const session = {
     queue.length = 0;
     ws?.close();
     ws = null;
-    set({ status: 'idle', room: null, draw: null });
+    set({ status: 'idle', room: null, draw: null, friends: null, invite: null });
   },
 };
 

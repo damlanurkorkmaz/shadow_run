@@ -49,6 +49,13 @@ export const openDb = (file: string) => {
       created_at INTEGER NOT NULL,
       last_seen INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS friends (
+      owner TEXT NOT NULL,
+      friend TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (owner, friend)
+    );
+    CREATE INDEX IF NOT EXISTS friends_by_friend ON friends (friend);
   `);
 
   const qByToken = db.prepare('SELECT * FROM players WHERE token_hash = ?');
@@ -61,6 +68,14 @@ export const openDb = (file: string) => {
   const qResult = db.prepare('UPDATE players SET lights = lights + ?, rounds = rounds + 1, wins = wins + ? WHERE id = ?');
   const qOffline = db.prepare('UPDATE players SET lights = lights + ?, offline_at = ? WHERE id = ?');
   const qDelete = db.prepare('DELETE FROM players WHERE id = ?');
+  const qFriendsOf = db.prepare(
+    'SELECT p.id, p.name, p.kacak_char FROM friends f JOIN players p ON p.id = f.friend WHERE f.owner = ? ORDER BY f.created_at DESC',
+  );
+  const qFriendCount = db.prepare('SELECT COUNT(*) AS n FROM friends WHERE owner = ?');
+  const qIsFriend = db.prepare('SELECT 1 FROM friends WHERE owner = ? AND friend = ?');
+  const qAddFriend = db.prepare('INSERT OR IGNORE INTO friends (owner, friend, created_at) VALUES (?, ?, ?)');
+  const qRemoveFriend = db.prepare('DELETE FROM friends WHERE owner = ? AND friend = ?');
+  const qForgetFriends = db.prepare('DELETE FROM friends WHERE owner = ? OR friend = ?');
 
   return {
     create(name: string, kacakChar: string, golgeChar: string) {
@@ -99,6 +114,27 @@ export const openDb = (file: string) => {
     },
     remove(id: string) {
       qDelete.run(id);
+      qForgetFriends.run(id, id);
+    },
+    friendsOf(id: string) {
+      return (qFriendsOf.all(id) as { id: string; name: string; kacak_char: string }[]).map((r) => ({
+        id: r.id,
+        name: r.name,
+        kacakChar: r.kacak_char,
+      }));
+    },
+    isFriend(owner: string, friend: string) {
+      return !!qIsFriend.get(owner, friend);
+    },
+    /** Adds a friend; false if that player doesn't exist or the list is full. */
+    addFriend(owner: string, friend: string, max: number) {
+      if (owner === friend || !qById.get(friend)) return false;
+      if ((qFriendCount.get(owner) as { n: number }).n >= max) return false;
+      qAddFriend.run(owner, friend, Date.now());
+      return true;
+    },
+    removeFriend(owner: string, friend: string) {
+      qRemoveFriend.run(owner, friend);
     },
     close() {
       db.close();

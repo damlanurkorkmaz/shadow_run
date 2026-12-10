@@ -23,9 +23,12 @@ export default function Online() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const waitingRoom = useRef(false);
+  const onlineFriends = (net.friends ?? []).filter((f) => f.online).length;
 
   useEffect(() => {
-    if (profile) session.connect();
+    if (!profile) return;
+    session.connect();
+    session.send({ t: 'friends' });
   }, [profile]);
 
   // a room arrived after we asked for one: go to the lobby
@@ -102,6 +105,19 @@ export default function Online() {
           <Text style={styles.title}>{t.playWithFriends}</Text>
           <View style={{ flex: 1 }} />
           {busy && <ActivityIndicator color={C.gold} />}
+          {profile && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/arkadaslar')}
+              style={({ pressed }) => [styles.status, pressed && { transform: [{ scale: 0.96 }] }]}
+            >
+              <Ionicons name="people" size={16} color={C.gold} />
+              <Text style={styles.statusTxt}>
+                {t.friends}
+                {onlineFriends ? ` · ${onlineFriends} ${t.online.toLocaleLowerCase()}` : ''}
+              </Text>
+            </Pressable>
+          )}
           {profile && (
             <View style={styles.status}>
               <View style={[styles.dot, { backgroundColor: statusColor }]} />

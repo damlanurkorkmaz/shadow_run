@@ -267,7 +267,7 @@ a{display:block;background:#ffcf6b;color:#2b1d00;text-decoration:none;font-weigh
     ws.on('message', (data) => rooms.handle(c, data.toString()));
     ws.on('close', () => {
       clearInterval(hb);
-      rooms.leave(c, true);
+      rooms.drop(c);
     });
     ws.on('error', () => ws.terminate());
   });
