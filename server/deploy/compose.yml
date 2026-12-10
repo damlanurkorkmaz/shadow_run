@@ -24,8 +24,8 @@ services:
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
       LIVEKIT_PUBLIC_URL: wss://shadowrun.omergocmen.com
       LIVEKIT_API_URL: http://livekit:7880
-      SERVER_COMMIT: "1eac91d8935b6b0672835d11ab106b6b28a61366"
-      SERVER_SHA256: "92bbc479e61553aaeb97bf52f77f6b0d003804ac6dbb6ab100a325c703e5b147"
+      SERVER_COMMIT: "5795a01dc52124e38d306c99c78ab6a905f3813e"
+      SERVER_SHA256: "30eada1b78cfb24b4782f50c64dcd628ee1eabda98fd91daa0c0d7641050716a"
     command:
       - sh
       - -c
