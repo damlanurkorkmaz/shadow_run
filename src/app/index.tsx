@@ -176,7 +176,7 @@ export default function Menu() {
             kind="gold"
             icon="play"
             align="left"
-            label={tutorialDone ? t.play : t.learnToPlay}
+            label={t.play}
             onPress={play}
             style={{ minHeight: 64 }}
           />
