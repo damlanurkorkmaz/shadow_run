@@ -402,6 +402,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
           toggleLantern: prev.toggleLantern || msg.l === 1,
           dash: prev.dash || msg.d === 1,
           blackout: prev.blackout || msg.b === 1,
+          ...(Number.isFinite(msg.a) && Math.abs(Number(msg.a)) <= 7 ? { aim: Number(msg.a) } : null),
         };
         return;
       }

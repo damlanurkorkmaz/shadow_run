@@ -20,6 +20,8 @@ import { EMPTY_INPUT, type GameState, type Input } from './types';
 import { t } from '../i18n';
 
 const STICK = 56;
+/** How long the lantern button must be held before the light stays put. */
+const HOLD_MS = 220;
 
 type Stick = { id: string; ox: number; oy: number; x: number; y: number };
 type Zone = { name: 'primary' | 'secondary'; cx: number; cy: number; r: number };
@@ -69,6 +71,12 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
   const stick = useRef<Stick | null>(null);
+  /**
+   * Lantern button held down: after HOLD_MS the light stays pointed where it was, so the runner
+   * can back away from the Shadow while keeping it in the light. A short tap still switches the
+   * lantern on or off.
+   */
+  const hold = useRef<{ id: string; at: number; turnedOn: boolean; aim?: number } | null>(null);
   const pending = useRef<Input>({ ...EMPTY_INPUT });
   const beat = useRef(0);
   const ended = useRef(false);
@@ -161,6 +169,15 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
             input.my = (dy / d) * k;
           }
         }
+        const h = hold.current;
+        const me = playerOf(s);
+        if (h && me.role === 'kacak' && me.lanternOn && now - h.at >= HOLD_MS) {
+          if (h.aim === undefined) {
+            h.aim = me.dir;
+            Haptics.selectionAsync().catch(() => {});
+          }
+          input.aim = h.aim;
+        }
         pending.current = { ...EMPTY_INPUT };
         if (drive) drive(input, dt);
         else step(s, input, dt);
@@ -183,11 +200,15 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
 
   const hitZone = (x: number, y: number) => zones.find((z) => Math.hypot(x - z.cx, y - z.cy) < z.r);
 
-  const press = (zone: Zone['name']) => {
+  const press = (zone: Zone['name'], id: string) => {
     const me = playerOf(s);
     if (me.role === 'kacak' && zone === 'primary') {
-      pending.current.toggleLantern = true;
-      play(me.lanternOn ? 'fener_kapa' : 'fener_ac', 0.8);
+      // switching on happens at once; switching off waits for the release, a long press locks the light instead
+      if (!me.lanternOn) {
+        pending.current.toggleLantern = true;
+        play('fener_ac', 0.8);
+      }
+      hold.current = { id, at: performance.now(), turnedOn: !me.lanternOn };
     }
     if (me.role === 'golge' && zone === 'primary') pending.current.blackout = true;
     if (me.role === 'golge' && zone === 'secondary') pending.current.dash = true;
@@ -198,7 +219,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
     for (const t of e.nativeEvent.changedTouches) {
       const zone = hitZone(t.pageX, t.pageY);
       if (zone) {
-        press(zone.name);
+        press(zone.name, String(t.identifier));
         continue;
       }
       if (!stick.current) {
@@ -224,16 +245,25 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
     }
   };
   const onTouchUp = (e: GestureResponderEvent) => {
-    const st = stick.current;
-    if (!st) return;
     for (const t of e.nativeEvent.changedTouches) {
-      if (String(t.identifier) === st.id) stick.current = null;
+      const id = String(t.identifier);
+      const h = hold.current;
+      if (h && h.id === id) {
+        const me = playerOf(s);
+        if (h.aim === undefined && !h.turnedOn && me.lanternOn) {
+          pending.current.toggleLantern = true;
+          play('fener_kapa', 0.8);
+        }
+        hold.current = null;
+      }
+      if (stick.current?.id === id) stick.current = null;
     }
   };
 
   const setPause = (p: boolean) => {
     pausedRef.current = p;
     stick.current = null;
+    hold.current = null;
     setPaused(p);
     holdMusic('mola', p);
   };
@@ -267,13 +297,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
     <View style={styles.root}>
       <GameCanvas state={s} viewer={player} width={width} height={height} />
 
-      <View
-        style={StyleSheet.absoluteFill}
-        onTouchStart={onStart}
-        onTouchMove={onMove}
-        onTouchEnd={onTouchUp}
-        onTouchCancel={onTouchUp}
-      />
+      <View style={StyleSheet.absoluteFill} onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onTouchUp} onTouchCancel={onTouchUp} />
 
       {/* joystick */}
       {st && (
@@ -306,9 +330,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
             </>
           ) : (
             <>
-              <Text style={styles.progLbl}>
-                {t.lightProgress(s.collected, s.goal)}
-              </Text>
+              <Text style={styles.progLbl}>{t.lightProgress(s.collected, s.goal)}</Text>
               <View style={styles.bar}>
                 <View style={[styles.barFill, { width: `${(s.collected / s.goal) * 100}%` }]} />
               </View>
@@ -357,7 +379,9 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
         <View pointerEvents="none" style={[styles.zone, zoneBox(zones[0])]}>
           {pulse === 'primary' && <View style={[styles.pulse, { transform: [{ scale: 1 + 0.12 * Math.abs(Math.sin(s.t * 4)) }] }]} />}
           <View style={[styles.lamp, player.lanternOn && styles.lampOn, blackout && { opacity: 0.4 }]}>
-            <Text style={[styles.lampTxt, player.lanternOn && { color: C.goldInk }]}>{player.lanternOn ? t.lanternOff : t.lantern}</Text>
+            <Text style={[styles.lampTxt, player.lanternOn && { color: C.goldInk }]}>
+              {hold.current?.aim !== undefined ? t.lanternLocked : player.lanternOn ? t.lanternOff : t.lantern}
+            </Text>
           </View>
           <View style={styles.battery}>
             <View style={[styles.batteryFill, { width: `${player.battery}%` }, player.battery < 25 && { backgroundColor: C.danger }]} />
@@ -456,7 +480,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stickKnob: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.22)' },
-  hint: { position: 'absolute', alignSelf: 'center', backgroundColor: 'rgba(18,26,43,0.85)', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
+  hint: {
+    position: 'absolute',
+    alignSelf: 'center',
+    backgroundColor: 'rgba(18,26,43,0.85)',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
   hintTxt: { color: C.soft, fontFamily: F.body, fontSize: 13 },
   zone: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   lamp: {
@@ -477,8 +508,27 @@ const styles = StyleSheet.create({
   batteryFill: { height: '100%', backgroundColor: C.gold },
   small: { width: 68, height: 68, borderRadius: 34, backgroundColor: C.shadowDeep, alignItems: 'center', justifyContent: 'center' },
   smallTxt: { color: '#a9c4ff', fontFamily: F.bold, fontSize: 14 },
-  overlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(5,7,13,0.8)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  pauseCard: { width: '100%', maxWidth: 580, flexDirection: 'row', alignItems: 'center', gap: 24, backgroundColor: C.panel, borderRadius: 24, padding: 24 },
+  overlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(5,7,13,0.8)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  pauseCard: {
+    width: '100%',
+    maxWidth: 580,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 24,
+    backgroundColor: C.panel,
+    borderRadius: 24,
+    padding: 24,
+  },
   pauseInfo: { flex: 1, gap: 6 },
   pauseTitle: { color: C.gold, fontFamily: F.logo, fontSize: 40 },
   pauseBody: { color: C.soft, fontFamily: F.body, fontSize: 15 },
@@ -486,4 +536,3 @@ const styles = StyleSheet.create({
   soundTxt: { color: C.soft, fontFamily: F.medium, fontSize: 14 },
   pauseActions: { width: 230, gap: 12 },
 });
-

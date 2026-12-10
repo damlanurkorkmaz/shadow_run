@@ -54,7 +54,8 @@ export type ClientMsg =
   /** Asks for a token to join this room's team radio. */
   | { t: 'voice' }
   /** Stick vector plus one-shot buttons: l = lantern toggle, d = dash, b = blackout. */
-  | { t: 'in'; mx: number; my: number; l?: 1; d?: 1; b?: 1 }
+  /** a: the lantern's fixed direction while the lantern button is held (walk backwards with the light on the Shadow) */
+  | { t: 'in'; mx: number; my: number; l?: 1; d?: 1; b?: 1; a?: number }
   | { t: 'ping'; n: number };
 
 export type DrawInfo = { seats: Seat[]; golgeId: string; startsIn: number; map: MapId };

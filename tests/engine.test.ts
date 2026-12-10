@@ -112,6 +112,25 @@ test('online: every human seat moves by its own input', () => {
   assert.ok(b.x < bx - 20, 'B sola gitmeli');
 });
 
+test('a held lantern keeps pointing at its spot while the runner backs away', () => {
+  const s = createGame(
+    [
+      { id: 'a', name: 'A', side: 'kacak', charId: 'fener', isPlayer: false, human: true },
+      { id: 'g', name: 'G', side: 'golge', charId: 'perde', isPlayer: false, human: true },
+    ],
+    { rand: seeded(5) },
+  );
+  const [a] = s.actors;
+  const ax = a.x;
+  // facing right (0 rad) with the light locked there, walking left
+  for (let i = 0; i < 30; i++) step(s, { a: { ...EMPTY_INPUT, mx: -1, aim: 0 } }, 1 / 60);
+  assert.ok(a.x < ax - 20, 'geri geri sola gitmeli');
+  assert.equal(a.dir, 0, 'fener sağa bakmaya devam etmeli');
+  // without the lock the runner turns to where it walks
+  for (let i = 0; i < 5; i++) step(s, { a: { ...EMPTY_INPUT, mx: -1 } }, 1 / 60);
+  assert.ok(Math.abs(Math.abs(a.dir) - Math.PI) < 0.01, 'kilit yokken yürüdüğü yöne dönmeli');
+});
+
 test('every map: spawns are clear of walls and props, all inside the map', () => {
   for (const m of MAP_LIST) {
     for (const p of [...m.kacakSpawns, m.golgeSpawn]) {

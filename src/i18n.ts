@@ -93,7 +93,7 @@ const tr = {
   // help
   help: [
     { title: 'Kura', body: 'Her turda biri Gölge, diğerleri Kaçak olur.' },
-    { title: 'Kaçaklar', body: 'Takımca ışık topla. Fener Gölge’yi görünür yapar ve yavaşlatır, ama pili biter.' },
+    { title: 'Kaçaklar', body: 'Takımca ışık topla. Fener Gölge’yi görünür yapar ve yavaşlatır, ama pili biter. Fener düğmesini basılı tutarsan ışık sabit kalır, geri geri kaçabilirsin.' },
     { title: 'Gölge', body: 'Görünmezsin, yalnızca izlerin belli. Kaçaklara dokun. Atıl ile hızlan, Karartma ile fenerleri söndür.' },
     { title: 'Saklanmak', body: 'Kıpırdamadan duranın nefesi duyulur. Kalp atışın hızlanıyorsa Gölge yakında.' },
   ],
@@ -135,7 +135,7 @@ const tr = {
     { title: 'Fenerini yak', body: 'Sağ alttaki Fener butonuna bas. Fener önünü aydınlatır ama pil harcar.' },
     {
       title: 'Gölge geliyor',
-      body: 'Mavi ayak izlerini ve kalp atışını takip et. Gölge’ye dön ve fenerini ona tut: ışıkta görünür olur ve yavaşlar.',
+      body: 'Mavi ayak izlerini ve kalp atışını takip et. Gölge’ye dön ve fenerini ona tut: ışıkta görünür olur ve yavaşlar. Fener düğmesini basılı tutarsan ışık sabit kalır, geri geri kaçabilirsin.',
     },
     { title: 'Saklan', body: 'Feneri söndür ve Gölge’den uzaklaş. Fener açıkken Gölge seni uzaktan görür.' },
     { title: 'Işıkları topla', body: 'Son olarak 2 ışık daha topla. Gerçek turda takımınla birlikte ışık toplayacaksın.' },
@@ -157,6 +157,7 @@ const tr = {
   youWereCaught: 'Yakalandın. Kaçaklara dokunup onları yavaşlat',
   lantern: 'Fener',
   lanternOff: 'Söndür',
+  lanternLocked: 'Sabit',
   used: 'Kullanıldı',
   blackout: 'Karartma',
   dash: 'Atıl',
@@ -300,7 +301,7 @@ const en: Dict = {
 
   help: [
     { title: 'The draw', body: 'Each round one player becomes the Shadow, the rest are Runners.' },
-    { title: 'Runners', body: 'Collect lights as a team. Your lantern reveals and slows the Shadow, but its battery runs out.' },
+    { title: 'Runners', body: 'Collect lights as a team. Your lantern reveals and slows the Shadow, but its battery runs out. Hold the lantern button to keep the light where it points and back away.' },
     { title: 'Shadow', body: 'You’re invisible; only your footprints show. Touch the Runners to catch them. Dash for a burst of speed, Blackout to put out every lantern.' },
     { title: 'Hiding', body: 'Stand still too long and your breathing gives you away. If your heartbeat speeds up, the Shadow is close.' },
   ],
@@ -337,7 +338,7 @@ const en: Dict = {
     { title: 'Light your lantern', body: 'Tap the Lantern button at the bottom right. It lights the way ahead but drains its battery.' },
     {
       title: 'The Shadow is coming',
-      body: 'Follow the blue footprints and listen to your heartbeat. Turn toward the Shadow and shine your lantern on it: in the light it shows up and slows down.',
+      body: 'Follow the blue footprints and listen to your heartbeat. Turn toward the Shadow and shine your lantern on it: in the light it shows up and slows down. Hold the lantern button to keep the light on it while you back away.',
     },
     { title: 'Hide', body: 'Turn off your lantern and get away from the Shadow. While your lantern is on, the Shadow can see you from far away.' },
     { title: 'Collect the lights', body: 'Finally, collect 2 more lights. In a real round, you and your team collect lights together.' },
@@ -358,6 +359,7 @@ const en: Dict = {
   youWereCaught: 'You’ve been caught. Touch the Runners to slow them down',
   lantern: 'Lantern',
   lanternOff: 'Turn off',
+  lanternLocked: 'Locked',
   used: 'Used',
   blackout: 'Blackout',
   dash: 'Dash',

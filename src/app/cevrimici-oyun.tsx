@@ -22,7 +22,7 @@ export default function OnlineGame() {
     return new NetGame(match?.seats ?? [], profile?.id ?? '', mapById(match?.mapId));
   });
   const endInfo = useRef<EndInfo | null>(null);
-  const lastSent = useRef({ at: 0, mx: 0, my: 0 });
+  const lastSent = useRef<{ at: number; mx: number; my: number; aim?: number }>({ at: 0, mx: 0, my: 0 });
 
   useEffect(() => {
     const offSnap = session.onSnapshot((snap) => net.apply(snap, performance.now()));
@@ -41,7 +41,8 @@ export default function OnlineGame() {
     const last = lastSent.current;
     const pressed = input.toggleLantern || input.dash || input.blackout;
     const moved = Math.abs(input.mx - last.mx) > 0.15 || Math.abs(input.my - last.my) > 0.15;
-    if (pressed || moved || now - last.at > SEND_EVERY) {
+    const aimed = input.aim !== last.aim;
+    if (pressed || moved || aimed || now - last.at > SEND_EVERY) {
       session.sendInput({
         t: 'in',
         mx: Math.round(input.mx * 100) / 100,
@@ -49,8 +50,9 @@ export default function OnlineGame() {
         ...(input.toggleLantern ? { l: 1 as const } : null),
         ...(input.dash ? { d: 1 as const } : null),
         ...(input.blackout ? { b: 1 as const } : null),
+        ...(input.aim !== undefined ? { a: Math.round(input.aim * 100) / 100 } : null),
       });
-      lastSent.current = { at: now, mx: input.mx, my: input.my };
+      lastSent.current = { at: now, mx: input.mx, my: input.my, aim: input.aim };
     }
     net.frame(now, input, dt);
   };
