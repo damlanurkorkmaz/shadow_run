@@ -39,6 +39,9 @@ const useFloat = (distance: number, ms: number, delay = 0) => {
 export default function Menu() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  // the right panel takes what the logo and the scene leave; on small phones the icon buttons narrow too
+  const panelW = Math.min(368, Math.max(300, width - 360));
+  const iconW = panelW < 340 ? 40 : 46;
   const roomH = width * ROOM_ASPECT;
   const roomTop = Math.min(0, Math.max(height - roomH, height / 2 - roomH * ROOM_FOCUS));
   const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, profile } = useStore();
@@ -100,24 +103,41 @@ export default function Menu() {
         <Animated.Image source={kacak.sprites.move} style={[styles.kacak, { transform: [{ translateY: kacakY }] }]} resizeMode="contain" />
       </View>
 
-      <View style={[styles.logoWrap, { top: insets.top + 18, left: insets.left + 30 }]} pointerEvents="none">
+      <View style={[styles.logoWrap, { top: insets.top + 6, left: insets.left + 30 }]} pointerEvents="none">
         <Text style={styles.logo}>{t.logo1}</Text>
         <Text style={[styles.logo, styles.logo2]}>{t.logo2}</Text>
         <Text style={styles.tag}>{t.tagline}</Text>
       </View>
 
-      <View style={[styles.panel, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingRight: insets.right + 22 }]}>
+      <View
+        style={[
+          styles.panel,
+          { width: panelW + insets.right, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingRight: insets.right + 22 },
+        ]}
+      >
         <View style={styles.topRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t.profile} onPress={() => router.push('/profil')} style={styles.profile}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.profile}
+            onPress={() => router.push('/profil')}
+            style={styles.profile}
+          >
             <Image source={kacak.sprites.idle} style={styles.avatar} resizeMode="contain" />
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.profileName} numberOfLines={1}>
                 {profile ? profile.name : t.roundsPlayed(rounds)}
               </Text>
-              <Text style={styles.profileLights}>{t.lightsCount(profile?.lights ?? lights)}</Text>
+              <Text style={styles.profileLights} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {t.lightsCount(profile?.lights ?? lights)}
+              </Text>
             </View>
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={t.howToPlay} onPress={() => setHelp(true)} style={styles.iconBtn}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.howToPlay}
+            onPress={() => setHelp(true)}
+            style={[styles.iconBtn, { width: iconW }]}
+          >
             <Text style={styles.helpMark}>?</Text>
           </Pressable>
           <Pressable
@@ -125,7 +145,7 @@ export default function Menu() {
             accessibilityLabel={t.sound}
             accessibilityState={{ checked: sound }}
             onPress={() => setStore({ sound: !sound })}
-            style={styles.iconBtn}
+            style={[styles.iconBtn, { width: iconW }]}
           >
             <Ionicons name={sound ? 'volume-high' : 'volume-mute'} size={24} color={sound ? C.gold : C.muted} />
           </Pressable>
@@ -133,7 +153,7 @@ export default function Menu() {
             accessibilityRole="button"
             accessibilityLabel={`${t.language}: ${getLang() === 'tr' ? 'Türkçe' : 'English'}`}
             onPress={() => setLangMenu(true)}
-            style={styles.iconBtn}
+            style={[styles.iconBtn, { width: iconW }]}
           >
             <Ionicons name="globe-outline" size={22} color={C.gold} style={{ marginTop: -8 }} />
             <Text style={styles.langCode}>{getLang().toUpperCase()}</Text>
@@ -141,7 +161,14 @@ export default function Menu() {
         </View>
 
         <View style={styles.buttons}>
-          <Btn kind="gold" icon="play" align="left" label={tutorialDone ? t.play : t.learnToPlay} onPress={play} style={{ minHeight: 64 }} />
+          <Btn
+            kind="gold"
+            icon="play"
+            align="left"
+            label={tutorialDone ? t.play : t.learnToPlay}
+            onPress={play}
+            style={{ minHeight: 64 }}
+          />
           <Btn icon="people" align="left" label={t.playWithFriends} onPress={() => router.push('/cevrimici')} style={styles.glass} />
           <Btn
             align="left"
@@ -159,7 +186,13 @@ export default function Menu() {
         </View>
       </View>
 
-      <Modal visible={langMenu} transparent animationType="fade" supportedOrientations={['landscape']} onRequestClose={() => setLangMenu(false)}>
+      <Modal
+        visible={langMenu}
+        transparent
+        animationType="fade"
+        supportedOrientations={['landscape']}
+        onRequestClose={() => setLangMenu(false)}
+      >
         <Pressable style={styles.langBackdrop} onPress={() => setLangMenu(false)} accessibilityLabel={t.close}>
           <View style={[styles.langCard, { top: insets.top + 76, right: insets.right + 22 }]}>
             {LANGS.map((l) => {
@@ -208,13 +241,14 @@ const styles = StyleSheet.create({
     color: C.gold,
     fontFamily: F.logo,
     fontSize: 60,
-    lineHeight: 62,
+    // the font's own line height (1.38 em); anything less clips the dots of Ö and Ü on iOS
+    lineHeight: 84,
     textShadowColor: 'rgba(255,170,60,0.55)',
     textShadowRadius: 18,
     textShadowOffset: { width: 0, height: 0 },
   },
-  logo2: { color: '#f4f6fc', textShadowColor: 'rgba(127,211,255,0.45)', marginLeft: 6 },
-  tag: { color: C.soft, fontFamily: F.medium, fontSize: 14, marginTop: 8 },
+  logo2: { color: '#f4f6fc', textShadowColor: 'rgba(127,211,255,0.45)', marginLeft: 6, marginTop: -22 },
+  tag: { color: C.soft, fontFamily: F.medium, fontSize: 14, marginTop: -6 },
   scene: { position: 'absolute', bottom: 0, width: 440, height: 270 },
   lanternGlow: {
     position: 'absolute',
@@ -225,8 +259,8 @@ const styles = StyleSheet.create({
   },
   golge: { position: 'absolute', left: 0, bottom: 10, width: 268, height: 244, opacity: 0.94 },
   kacak: { position: 'absolute', left: 236, bottom: 4, width: 168, height: 168 },
-  panel: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 330 },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  panel: { position: 'absolute', right: 0, top: 0, bottom: 0 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   profile: {
     flex: 1,
     minHeight: 48,
@@ -237,11 +271,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 10,
   },
-  avatar: { width: 34, height: 34 },
+  avatar: { width: 32, height: 32 },
   profileName: { color: C.ink, fontFamily: F.medium, fontSize: 14 },
   profileLights: { color: C.gold, fontFamily: F.bold, fontSize: 13 },
   iconBtn: {
-    width: 48,
     height: 48,
     borderRadius: 16,
     backgroundColor: 'rgba(20,28,46,0.85)',
@@ -261,7 +294,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.line,
   },
-  langRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, minHeight: 48, borderRadius: 12 },
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    minHeight: 48,
+    borderRadius: 12,
+  },
   langRowOn: { backgroundColor: 'rgba(255,207,107,0.1)' },
   langTxt: { color: C.ink, fontFamily: F.bold, fontSize: 16 },
   helpMark: { color: C.gold, fontFamily: F.logo, fontSize: 28, lineHeight: 32, marginTop: 2 },

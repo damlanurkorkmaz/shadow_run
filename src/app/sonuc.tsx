@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   hero: { flex: 1, borderRadius: 24, backgroundColor: '#1a1a14', padding: 18, justifyContent: 'flex-end', overflow: 'hidden', gap: 4 },
   heroSprite: { position: 'absolute', top: 10, right: 12, width: 130, height: 130 },
   small: { fontFamily: F.body, fontSize: 13 },
-  title: { fontFamily: F.logo, fontSize: 34, lineHeight: 38 },
+  title: { fontFamily: F.logo, fontSize: 34, lineHeight: 47 },
   sub: { color: C.soft, fontFamily: F.body, fontSize: 14 },
   tableHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 },
   headTxt: { color: C.ink, fontFamily: F.display, fontSize: 18 },
