@@ -48,6 +48,15 @@ export type FriendInfo = {
   busy: boolean;
 };
 
+/** Why a player is reported. */
+export const REPORT_REASONS = ['name', 'voice', 'behavior', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+export const isReportReason = (x: unknown): x is ReportReason =>
+  typeof x === 'string' && (REPORT_REASONS as readonly string[]).includes(x);
+
+/** Someone this player blocked. */
+export type BlockedInfo = { id: string; name: string; kacakChar: string };
+
 /** Friends one can keep; the server refuses more. */
 export const MAX_FRIENDS = 100;
 
@@ -89,7 +98,10 @@ export type ClientMsg =
   | { t: 'friends' }
   | { t: 'friend'; id: string; on: boolean }
   /** Calls a friend into the room this player is in. */
-  | { t: 'invite'; to: string };
+  | { t: 'invite'; to: string }
+  /** Blocked players can't invite you, join your room, or reach you by voice or quick message. */
+  | { t: 'block'; id: string; on: boolean }
+  | { t: 'report'; id: string; reason: ReportReason };
 
 export type DrawInfo = { seats: Seat[]; golgeId: string; startsIn: number; map: MapId; mode?: GameMode };
 
@@ -148,7 +160,9 @@ export type ServerMsg =
   | { t: 'pong'; n: number }
   | { t: 'said'; from: string; id: SayId; x: number; y: number }
   | { t: 'friends'; list: FriendInfo[] }
-  | { t: 'invited'; from: { id: string; name: string; kacakChar: string }; code: string };
+  | { t: 'invited'; from: { id: string; name: string; kacakChar: string }; code: string }
+  | { t: 'blocks'; list: BlockedInfo[] }
+  | { t: 'reported'; id: string };
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const r2 = (v: number) => Math.round(v * 100) / 100;

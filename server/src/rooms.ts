@@ -8,6 +8,7 @@ import { EMPTY_INPUT, type GameEvent, type GameMode, type GameState, type Input,
 import {
   type ClientMsg,
   GOLGE_IDS,
+  isReportReason,
   isRoomCode,
   isSayId,
   KACAK_IDS,
@@ -78,6 +79,8 @@ export type Conn = {
 
 /** Seconds between two quick messages, and between two invites to the same friend. */
 const SAY_GAP = 1000;
+/** Reports one player can file in a day. */
+const REPORTS_PER_DAY = 20;
 const INVITE_GAP = 10_000;
 
 /** Re-sends the radio bans this often during a round, in case someone joined late with an older token. */
@@ -386,6 +389,11 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
           send(c, { t: 'err', code: 'full', msg: 'Oda dolu.' });
           return;
         }
+        // a host who blocked this player (or was blocked by them) keeps them out
+        if (!returning && (db.isBlocked(r.hostId, c.profile.id) || db.isBlocked(c.profile.id, r.hostId))) {
+          send(c, { t: 'err', code: 'blocked', msg: 'Bu odaya giremezsin.' });
+          return;
+        }
         if (c.roomCode && c.roomCode !== code) leave(c, false);
         attach(c, r);
         return;
@@ -403,7 +411,8 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
       case 'friend': {
         const id = typeof msg.id === 'string' ? msg.id.slice(0, 64) : '';
         if (msg.on) {
-          if (!db.addFriend(c.profile.id, id, MAX_FRIENDS)) {
+          const blocked = db.isBlocked(c.profile.id, id) || db.isBlocked(id, c.profile.id);
+          if (blocked || !db.addFriend(c.profile.id, id, MAX_FRIENDS)) {
             send(c, { t: 'err', code: 'friend', msg: 'Arkadaş eklenemedi.' });
             return;
           }
@@ -411,11 +420,43 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
         sendFriends(c);
         return;
       }
+      case 'block': {
+        const id = typeof msg.id === 'string' ? msg.id.slice(0, 64) : '';
+        if (msg.on) {
+          if (!db.block(c.profile.id, id)) return;
+          // a host who blocks someone in the lobby sends them out of the room
+          const r = c.roomCode ? rooms.get(c.roomCode) : undefined;
+          const m = r?.members.get(id);
+          if (r && m && r.hostId === c.profile.id && r.phase === 'lobby') {
+            if (m.conn) {
+              leave(m.conn, false);
+              send(m.conn, { t: 'err', code: 'removed', msg: 'Oda sahibi seni odadan çıkardı.' });
+              send(m.conn, { t: 'left' });
+            } else {
+              r.members.delete(id);
+              broadcastRoom(r);
+            }
+          }
+        } else db.unblock(c.profile.id, id);
+        sendFriends(c);
+        return;
+      }
+      case 'report': {
+        const id = typeof msg.id === 'string' ? msg.id.slice(0, 64) : '';
+        if (!isReportReason(msg.reason)) return;
+        if (db.report(c.profile.id, id, msg.reason, c.roomCode, REPORTS_PER_DAY)) {
+          console.log(`[report] ${c.profile.id} reported ${id} for ${msg.reason} in ${c.roomCode ?? '-'}`);
+        }
+        // the reporter hears back either way, so a daily limit can't be probed
+        send(c, { t: 'reported', id });
+        return;
+      }
       case 'invite': {
         const to = typeof msg.to === 'string' ? msg.to : '';
         const r = c.roomCode ? rooms.get(c.roomCode) : undefined;
         // only from a room's lobby, and only to someone on your own friends list
         if (!r || r.phase !== 'lobby' || !db.isFriend(c.profile.id, to) || r.members.has(to)) return;
+        if (db.isBlocked(to, c.profile.id)) return;
         c.invites ??= new Map();
         if (now - (c.invites.get(to) ?? 0) < INVITE_GAP) return;
         c.invites.set(to, now);
@@ -478,7 +519,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
         const said: ServerMsg = { t: 'said', from: a.id, id: msg.id, x: Math.round(a.x), y: Math.round(a.y) };
         for (const m of r.members.values()) {
           const b = r.game.actors.find((x) => x.id === m.profile.id);
-          if (b && team(b) === team(a)) send(m.conn, said);
+          if (b && team(b) === team(a) && !db.isBlocked(m.profile.id, a.id)) send(m.conn, said);
         }
         return;
       }
@@ -526,6 +567,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
   const sendFriends = (c: Conn) => {
     const list = db.friendsOf(c.profile!.id).map((f) => ({ ...f, online: online.has(f.id), busy: isBusy(f.id) }));
     send(c, { t: 'friends', list });
+    send(c, { t: 'blocks', list: db.blocksOf(c.profile!.id) });
   };
 
   return {

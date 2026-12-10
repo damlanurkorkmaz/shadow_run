@@ -5,6 +5,7 @@ import {
   type ClientMsg,
   type DrawInfo,
   type EndInfo,
+  type BlockedInfo,
   type FriendInfo,
   PROTOCOL_VERSION,
   type RoomInfo,
@@ -28,6 +29,10 @@ type State = {
   friends: FriendInfo[] | null;
   /** A friend calling this player into their room. */
   invite: Invite | null;
+  /** Players this one blocked, once the server sent the list. */
+  blocks: BlockedInfo[] | null;
+  /** Last player this one reported (the server confirmed it). */
+  reported: string | null;
 };
 
 type Listener = () => void;
@@ -37,7 +42,7 @@ type Listener = () => void;
  * reconnect, rejoins the room it was in, so a short drop does not cost a player their seat.
  */
 let ws: WebSocket | null = null;
-let state: State = { status: 'idle', room: null, draw: null, error: null, friends: null, invite: null };
+let state: State = { status: 'idle', room: null, draw: null, error: null, friends: null, invite: null, blocks: null, reported: null };
 let wanted = false;
 let retry = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -118,6 +123,12 @@ const open = () => {
         break;
       case 'friends':
         set({ friends: msg.list });
+        break;
+      case 'blocks':
+        set({ blocks: msg.list });
+        break;
+      case 'reported':
+        set({ reported: msg.id });
         break;
       case 'invited':
         // an invite into the room this player is already in, or one during a round, is not shown
@@ -227,7 +238,7 @@ export const session = {
     queue.length = 0;
     ws?.close();
     ws = null;
-    set({ status: 'idle', room: null, draw: null, friends: null, invite: null });
+    set({ status: 'idle', room: null, draw: null, friends: null, invite: null, blocks: null, reported: null });
   },
 };
 

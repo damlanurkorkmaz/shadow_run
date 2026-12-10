@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { ApiError, createAccount, deleteMe, fetchMe, reportOffline, updateMe } from './net/api';
+import { isOffensive } from './net/nameFilter';
 import type { Profile } from './net/protocol';
 import { getStore, setStore } from './store';
 import { t } from './i18n';
@@ -35,6 +36,7 @@ const applyProfile = (profile: Profile) => {
 };
 
 export const signUp = async (name: string) => {
+  if (isOffensive(name)) throw new ApiError(t.errors['name-bad'], 400);
   const { kacakChar, golgeChar } = getStore();
   const res = await createAccount(name, kacakChar, golgeChar);
   token = res.token;
@@ -45,6 +47,7 @@ export const signUp = async (name: string) => {
 
 export const rename = async (name: string) => {
   if (!token) throw new ApiError(t.errors.auth, 401);
+  if (isOffensive(name)) throw new ApiError(t.errors['name-bad'], 400);
   const { profile } = await updateMe(token, { name });
   applyProfile(profile);
   return profile;

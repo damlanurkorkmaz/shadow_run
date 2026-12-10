@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { charById } from '../characters';
+import { type MenuPlayer, PlayerMenu } from '../components/PlayerMenu';
 import { Btn } from '../components/ui';
 import { t } from '../i18n';
 import type { FriendInfo } from '../net/protocol';
@@ -12,7 +13,7 @@ import { useSession } from '../net/useSession';
 import { type RecentPlayer, useStore } from '../store';
 import { C, F } from '../theme';
 
-type Tab = 'friends' | 'recent';
+type Tab = 'friends' | 'recent' | 'blocked';
 const REFRESH_MS = 10_000;
 
 /** Friends (kept on the server) and people from recent online rounds (kept on the phone). */
@@ -26,6 +27,9 @@ export default function Friends() {
   const [now] = useState(() => Date.now());
   const friends = net.friends ?? [];
   const friendIds = new Set(friends.map((f) => f.id));
+  const blocks = net.blocks ?? [];
+  const blockedIds = new Set(blocks.map((b) => b.id));
+  const [menuFor, setMenuFor] = useState<MenuPlayer | null>(null);
   const room = net.room?.phase === 'lobby' ? net.room : null;
 
   useEffect(() => {
@@ -58,7 +62,7 @@ export default function Friends() {
           </Text>
         </View>
         <View style={styles.tabs}>
-          {(['friends', 'recent'] as const).map((x) => (
+          {(['friends', 'recent', 'blocked'] as const).map((x) => (
             <Pressable
               key={x}
               accessibilityRole="tab"
@@ -66,8 +70,13 @@ export default function Friends() {
               onPress={() => setTab(x)}
               style={[styles.tab, tab === x && styles.tabOn]}
             >
+              <Ionicons
+                name={x === 'friends' ? 'people' : x === 'recent' ? 'time' : 'ban'}
+                size={18}
+                color={tab === x ? C.gold : C.muted}
+              />
               <Text style={[styles.tabTxt, tab === x && styles.tabTxtOn]} numberOfLines={1} adjustsFontSizeToFit>
-                {x === 'friends' ? `${t.friends} ${friends.length}` : t.recentPlayers}
+                {x === 'friends' ? `${t.friends} ${friends.length}` : x === 'recent' ? t.recentPlayers : t.blocked}
               </Text>
             </Pressable>
           ))}
@@ -92,7 +101,37 @@ export default function Friends() {
             </View>
           ) : (
             friends.map((f) => (
-              <FriendRow key={f.id} f={f} canInvite={!!room && !room.players.some((p) => p.id === f.id)} sent={sent.includes(f.id)} onInvite={() => invite(f)} />
+              <FriendRow
+                key={f.id}
+                f={f}
+                canInvite={!!room && !room.players.some((p) => p.id === f.id)}
+                sent={sent.includes(f.id)}
+                onInvite={() => invite(f)}
+                onMenu={() => setMenuFor({ id: f.id, name: f.name, charId: f.kacakChar })}
+              />
+            ))
+          )
+        ) : tab === 'blocked' ? (
+          blocks.length === 0 ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyTxt}>{t.noBlocked}</Text>
+            </View>
+          ) : (
+            blocks.map((b) => (
+              <View key={b.id} style={styles.row}>
+                <Image source={charById(b.kacakChar).sprites.idle} style={[styles.avatar, { opacity: 0.5 }]} resizeMode="contain" />
+                <Text style={[styles.name, { flex: 1 }]} numberOfLines={1}>
+                  {b.name}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => session.send({ t: 'block', id: b.id, on: false })}
+                  style={({ pressed }) => [styles.action, pressed && { transform: [{ scale: 0.96 }] }]}
+                >
+                  <Ionicons name="lock-open" size={15} color={C.soft} />
+                  <Text style={[styles.actionTxt, { color: C.soft }]}>{t.unblock}</Text>
+                </Pressable>
+              </View>
             ))
           )
         ) : recent.length === 0 ? (
@@ -100,14 +139,36 @@ export default function Friends() {
             <Text style={styles.emptyTxt}>{t.noRecent}</Text>
           </View>
         ) : (
-          recent.map((r) => <RecentRow key={r.id} r={r} now={now} isFriend={friendIds.has(r.id)} />)
+          recent.map((r) => (
+            <RecentRow
+              key={r.id}
+              r={r}
+              now={now}
+              isFriend={friendIds.has(r.id)}
+              isBlocked={blockedIds.has(r.id)}
+              onMenu={() => setMenuFor({ id: r.id, name: r.name, charId: r.charId })}
+            />
+          ))
         )}
       </ScrollView>
+      <PlayerMenu player={menuFor} onClose={() => setMenuFor(null)} />
     </View>
   );
 }
 
-const FriendRow = ({ f, canInvite, sent, onInvite }: { f: FriendInfo; canInvite: boolean; sent: boolean; onInvite: () => void }) => {
+const FriendRow = ({
+  f,
+  canInvite,
+  sent,
+  onInvite,
+  onMenu,
+}: {
+  f: FriendInfo;
+  canInvite: boolean;
+  sent: boolean;
+  onInvite: () => void;
+  onMenu: () => void;
+}) => {
   const status = f.busy ? t.inGame : f.online ? t.online : t.offlineState;
   const ready = canInvite && f.online && !f.busy && !sent;
   return (
@@ -134,20 +195,30 @@ const FriendRow = ({ f, canInvite, sent, onInvite }: { f: FriendInfo; canInvite:
           <Text style={[styles.actionTxt, ready && { color: C.goldInk }]}>{sent ? t.invited : t.inviteBtn}</Text>
         </Pressable>
       )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.removeFriend(f.name)}
-        onPress={() => session.send({ t: 'friend', id: f.id, on: false })}
-        hitSlop={8}
-        style={styles.remove}
-      >
-        <Ionicons name="person-remove" size={18} color={C.muted} />
-      </Pressable>
+      <MenuButton name={f.name} onPress={onMenu} />
     </View>
   );
 };
 
-const RecentRow = ({ r, now, isFriend }: { r: RecentPlayer; now: number; isFriend: boolean }) => (
+const MenuButton = ({ name, onPress }: { name: string; onPress: () => void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={t.playerMenu(name)} onPress={onPress} hitSlop={8} style={styles.remove}>
+    <Ionicons name="ellipsis-horizontal" size={20} color={C.soft} />
+  </Pressable>
+);
+
+const RecentRow = ({
+  r,
+  now,
+  isFriend,
+  isBlocked,
+  onMenu,
+}: {
+  r: RecentPlayer;
+  now: number;
+  isFriend: boolean;
+  isBlocked: boolean;
+  onMenu: () => void;
+}) => (
   <View style={styles.row}>
     <Image source={charById(r.charId).sprites.idle} style={styles.avatar} resizeMode="contain" />
     <View style={{ flex: 1 }}>
@@ -156,7 +227,12 @@ const RecentRow = ({ r, now, isFriend }: { r: RecentPlayer; now: number; isFrien
       </Text>
       <Text style={styles.sub}>{t.agoMinutes(Math.floor((now - r.at) / 60_000))}</Text>
     </View>
-    {isFriend ? (
+    {isBlocked ? (
+      <View style={styles.action}>
+        <Ionicons name="ban" size={15} color={C.muted} />
+        <Text style={styles.actionTxt}>{t.blocked}</Text>
+      </View>
+    ) : isFriend ? (
       <View style={styles.action}>
         <Ionicons name="checkmark" size={15} color={C.gold} />
         <Text style={[styles.actionTxt, { color: C.gold }]}>{t.added}</Text>
@@ -172,19 +248,20 @@ const RecentRow = ({ r, now, isFriend }: { r: RecentPlayer; now: number; isFrien
         <Text style={[styles.actionTxt, { color: C.goldInk }]}>{t.add}</Text>
       </Pressable>
     )}
+    <MenuButton name={r.name} onPress={onMenu} />
   </View>
 );
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night, flexDirection: 'row', gap: 18 },
-  left: { width: 250, gap: 10, justifyContent: 'space-between' },
+  left: { width: 270, gap: 10, justifyContent: 'space-between' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   back: { width: 36, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
   title: { flex: 1, color: C.gold, fontFamily: F.logo, fontSize: 30 },
   tabs: { flexDirection: 'row', backgroundColor: C.panel, borderRadius: 16, padding: 4 },
-  tab: { flex: 1, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  tab: { flex: 1, minHeight: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, gap: 2 },
   tabOn: { backgroundColor: C.panel2 },
-  tabTxt: { color: C.muted, fontFamily: F.medium, fontSize: 14 },
+  tabTxt: { color: C.muted, fontFamily: F.medium, fontSize: 11 },
   tabTxtOn: { color: C.ink },
   info: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.panel, borderRadius: 16, padding: 12 },
   infoTxt: { flex: 1, color: C.soft, fontFamily: F.medium, fontSize: 13, lineHeight: 18 },

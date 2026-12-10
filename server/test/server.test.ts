@@ -12,6 +12,7 @@ import { PROTOCOL_VERSION, type ServerMsg } from '../../src/net/protocol';
 process.env.SHADOWRUN_NO_AUTOSTART = '1';
 process.env.ROUND_SECONDS = '3';
 process.env.DRAW_SECONDS = '0.3';
+process.env.ADMIN_TOKEN = 'test-admin-token-0123456789abcdef';
 
 // a stand-in LiveKit API that records what the game server asks of it
 const FAKE_LK_PORT = 26700 + Math.floor(Math.random() * 1000);
@@ -442,6 +443,61 @@ test('rematch starts when everyone asked, and quick messages reach only the same
   const second = ca.next('draw');
   cb.ws.send(JSON.stringify({ t: 'again' }));
   await second;
+  ca.ws.close();
+  cb.ws.close();
+});
+
+test('offensive nicknames are refused', async () => {
+  assert.equal((await api('POST', '/v1/hesap', { name: 'o r o s p u' })).body.code, 'name-bad');
+  assert.equal((await api('POST', '/v1/hesap', { name: 'Fuck you' })).body.code, 'name-bad');
+  const ok = await api('POST', '/v1/hesap', { name: 'Aşık Veysel' });
+  assert.equal(ok.status, 201);
+  assert.equal((await api('PATCH', '/v1/ben', { name: 'siktir' }, ok.body.token)).body.code, 'name-bad');
+});
+
+test('block keeps a player out of your room and your invites; reports reach moderation', async () => {
+  const a = (await api('POST', '/v1/hesap', { name: 'Engel A' })).body;
+  const b = (await api('POST', '/v1/hesap', { name: 'Engel B' })).body;
+  const ca = await client(a.token);
+  const cb = await client(b.token);
+  const made = ca.next('room');
+  ca.ws.send(JSON.stringify({ t: 'create' }));
+  const { room } = await made;
+  const joined = ca.next('room');
+  cb.ws.send(JSON.stringify({ t: 'join', code: room.code }));
+  await joined;
+
+  // the host blocks B: B is sent out of the room and can't come back
+  const out = cb.next('left');
+  const blocks = ca.next('blocks');
+  ca.ws.send(JSON.stringify({ t: 'block', id: b.profile.id, on: true }));
+  await out;
+  assert.equal((await blocks).list[0].id, b.profile.id);
+  const refused = cb.next('err');
+  cb.ws.send(JSON.stringify({ t: 'join', code: room.code }));
+  assert.equal((await refused).code, 'blocked');
+
+  // B can't make A a friend any more
+  const noFriend = cb.next('err');
+  cb.ws.send(JSON.stringify({ t: 'friend', id: a.profile.id, on: true }));
+  assert.equal((await noFriend).code, 'friend');
+
+  const ack = ca.next('reported');
+  ca.ws.send(JSON.stringify({ t: 'report', id: b.profile.id, reason: 'name' }));
+  await ack;
+  const admin = { authorization: 'Bearer test-admin-token-0123456789abcdef' };
+  const list = await (await fetch(base + '/v1/yonetim/sikayetler', { headers: admin })).json();
+  const rep = list.reports.find((r: any) => r.target === b.profile.id);
+  assert.equal(rep.reason, 'name');
+  assert.equal(rep.target_name, 'Engel B');
+  assert.equal((await fetch(base + '/v1/yonetim/sikayetler')).status, 404, 'anahtarsız yönetim yok');
+  await fetch(base + `/v1/yonetim/sikayet/${rep.id}`, { method: 'POST', headers: admin });
+  const after = await (await fetch(base + '/v1/yonetim/sikayetler', { headers: admin })).json();
+  assert.ok(!after.reports.some((r: any) => r.id === rep.id));
+
+  const unblocked = ca.next('blocks');
+  ca.ws.send(JSON.stringify({ t: 'block', id: b.profile.id, on: false }));
+  assert.equal((await unblocked).list.length, 0);
   ca.ws.close();
   cb.ws.close();
 });

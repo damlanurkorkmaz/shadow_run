@@ -9,8 +9,8 @@
 # aktarılır, yani Caddy'de ek bir ayar gerekmez. Dışarıya yalnızca LiveKit'in ses portları
 # açılır: 7881/tcp ve 7882/udp.
 #
-# Gizli bilgiler depoda durmaz: LIVEKIT_API_KEY ve LIVEKIT_API_SECRET (en az 32 karakter)
-# projeyi kurarken ortam değişkeni olarak verilir. Yeniden kurarken yeni bir çift üretmek
+# Gizli bilgiler depoda durmaz: LIVEKIT_API_KEY, LIVEKIT_API_SECRET (en az 32 karakter) ve
+# ADMIN_TOKEN (şikayet yönetimi, en az 24 karakter) projeyi kurarken ortam değişkeni olarak verilir. Yeniden kurarken yeni bir çift üretmek
 # sorun değildir; telsiz jetonları zaten iki dakikalıktır.
 services:
   game:
@@ -22,6 +22,8 @@ services:
       NODE_NO_WARNINGS: "1"
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      # moderation: reading reports and removing accounts (GET /v1/yonetim/sikayetler)
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       LIVEKIT_PUBLIC_URL: wss://shadowrun.omergocmen.com
       LIVEKIT_API_URL: http://livekit:7880
       SERVER_COMMIT: "5795a01dc52124e38d306c99c78ab6a905f3813e"

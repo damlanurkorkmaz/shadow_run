@@ -17,6 +17,7 @@ import { useSession } from '../net/useSession';
 import { getStore, setStore, useStore } from '../store';
 import { C, F } from '../theme';
 import { t } from '../i18n';
+import { type MenuPlayer, PlayerMenu } from '../components/PlayerMenu';
 import { Segmented } from '../components/Segmented';
 import { GAME_MODES } from '../game/types';
 
@@ -32,6 +33,14 @@ export default function Lobby() {
   const map = mapById(room?.map);
   const connected = room?.players.filter((p) => p.connected).length ?? 0;
   const friendIds = new Set((net.friends ?? []).map((f) => f.id));
+  const blockedIds = new Set((net.blocks ?? []).map((b) => b.id));
+  const [menuFor, setMenuFor] = useState<MenuPlayer | null>(null);
+
+  // nobody hears a player they blocked
+  const blockedKey = [...blockedIds].join(',');
+  useEffect(() => {
+    for (const id of blockedKey.split(',')) if (id) radio.setMuted(id, true);
+  }, [blockedKey, voice.status]);
 
   useEffect(() => {
     session.send({ t: 'friends' });
@@ -231,7 +240,7 @@ export default function Lobby() {
                           : t.disconnected}
                 </Text>
               </View>
-              {p.id !== profile?.id && net.friends && !friendIds.has(p.id) && (
+              {p.id !== profile?.id && net.friends && !friendIds.has(p.id) && !blockedIds.has(p.id) && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.addFriendNamed(p.name)}
@@ -240,6 +249,17 @@ export default function Lobby() {
                   style={styles.muteBtn}
                 >
                   <Ionicons name="person-add" size={18} color={C.gold} />
+                </Pressable>
+              )}
+              {p.id !== profile?.id && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.playerMenu(p.name)}
+                  onPress={() => setMenuFor({ id: p.id, name: p.name, charId: p.kacakChar })}
+                  hitSlop={6}
+                  style={styles.muteBtn}
+                >
+                  <Ionicons name="ellipsis-horizontal" size={18} color={C.soft} />
                 </Pressable>
               )}
               {voice.status === 'on' && p.id !== profile?.id && (
@@ -283,6 +303,7 @@ export default function Lobby() {
           </View>
         </View>
       </View>
+      <PlayerMenu player={menuFor} onClose={() => setMenuFor(null)} />
     </View>
   );
 }

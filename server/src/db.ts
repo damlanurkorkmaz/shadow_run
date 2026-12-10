@@ -56,6 +56,22 @@ export const openDb = (file: string) => {
       PRIMARY KEY (owner, friend)
     );
     CREATE INDEX IF NOT EXISTS friends_by_friend ON friends (friend);
+    CREATE TABLE IF NOT EXISTS blocks (
+      owner TEXT NOT NULL,
+      blocked TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (owner, blocked)
+    );
+    CREATE TABLE IF NOT EXISTS reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      reporter TEXT NOT NULL,
+      target TEXT NOT NULL,
+      target_name TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      room TEXT,
+      created_at INTEGER NOT NULL,
+      handled INTEGER NOT NULL DEFAULT 0
+    );
   `);
 
   const qByToken = db.prepare('SELECT * FROM players WHERE token_hash = ?');
@@ -76,6 +92,19 @@ export const openDb = (file: string) => {
   const qAddFriend = db.prepare('INSERT OR IGNORE INTO friends (owner, friend, created_at) VALUES (?, ?, ?)');
   const qRemoveFriend = db.prepare('DELETE FROM friends WHERE owner = ? AND friend = ?');
   const qForgetFriends = db.prepare('DELETE FROM friends WHERE owner = ? OR friend = ?');
+  const qBlocksOf = db.prepare(
+    'SELECT p.id, p.name, p.kacak_char FROM blocks b JOIN players p ON p.id = b.blocked WHERE b.owner = ? ORDER BY b.created_at DESC',
+  );
+  const qIsBlocked = db.prepare('SELECT 1 FROM blocks WHERE owner = ? AND blocked = ?');
+  const qBlock = db.prepare('INSERT OR IGNORE INTO blocks (owner, blocked, created_at) VALUES (?, ?, ?)');
+  const qUnblock = db.prepare('DELETE FROM blocks WHERE owner = ? AND blocked = ?');
+  const qForgetBlocks = db.prepare('DELETE FROM blocks WHERE owner = ? OR blocked = ?');
+  const qReport = db.prepare(
+    'INSERT INTO reports (reporter, target, target_name, reason, room, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+  );
+  const qReportsToday = db.prepare('SELECT COUNT(*) AS n FROM reports WHERE reporter = ? AND created_at > ?');
+  const qOpenReports = db.prepare('SELECT * FROM reports WHERE handled = 0 ORDER BY created_at');
+  const qHandled = db.prepare('UPDATE reports SET handled = 1 WHERE id = ?');
 
   return {
     create(name: string, kacakChar: string, golgeChar: string) {
@@ -115,6 +144,42 @@ export const openDb = (file: string) => {
     remove(id: string) {
       qDelete.run(id);
       qForgetFriends.run(id, id);
+      qForgetBlocks.run(id, id);
+    },
+    blocksOf(id: string) {
+      return (qBlocksOf.all(id) as { id: string; name: string; kacak_char: string }[]).map((r) => ({
+        id: r.id,
+        name: r.name,
+        kacakChar: r.kacak_char,
+      }));
+    },
+    isBlocked(owner: string, blocked: string) {
+      return !!qIsBlocked.get(owner, blocked);
+    },
+    /** Blocking also ends a friendship in both directions. */
+    block(owner: string, blocked: string) {
+      if (owner === blocked || !qById.get(blocked)) return false;
+      qBlock.run(owner, blocked, Date.now());
+      qRemoveFriend.run(owner, blocked);
+      qRemoveFriend.run(blocked, owner);
+      return true;
+    },
+    unblock(owner: string, blocked: string) {
+      qUnblock.run(owner, blocked);
+    },
+    /** Files a report; false once a reporter has sent too many in a day. */
+    report(reporter: string, target: string, reason: string, room: string | null, maxPerDay: number) {
+      const me = qById.get(target) as { name: string } | undefined;
+      if (!me || reporter === target) return false;
+      if ((qReportsToday.get(reporter, Date.now() - 86_400_000) as { n: number }).n >= maxPerDay) return false;
+      qReport.run(reporter, target, me.name, reason, room, Date.now());
+      return true;
+    },
+    openReports() {
+      return qOpenReports.all();
+    },
+    markHandled(id: number) {
+      qHandled.run(id);
     },
     friendsOf(id: string) {
       return (qFriendsOf.all(id) as { id: string; name: string; kacak_char: string }[]).map((r) => ({

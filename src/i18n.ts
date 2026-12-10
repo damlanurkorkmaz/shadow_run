@@ -320,6 +320,26 @@ const tr = {
   newBadge: 'Yeni rozet',
   questsDone: (done: number, total: number) => `${done}/${total}`,
 
+  // reporting and blocking
+  playerMenu: (name: string) => `${name} için seçenekler`,
+  report: 'Şikayet et',
+  block: 'Engelle',
+  unblock: 'Engeli kaldır',
+  blocked: 'Engellenen',
+  noBlocked: 'Engellediğin kimse yok.',
+  reportWhy: 'Neden şikayet ediyorsun?',
+  reasons: {
+    name: 'Uygunsuz takma ad',
+    voice: 'Telsizde taciz ya da küfür',
+    behavior: 'Oyunda kötü davranış',
+    other: 'Başka bir sebep',
+  } as Record<string, string>,
+  reportThanks: 'Teşekkürler, şikayetin bize ulaştı. 24 saat içinde inceleriz.',
+  alsoBlock: 'Bu oyuncuyu da engelle',
+  blockTitle: (name: string) => `${name} engellensin mi?`,
+  blockBody: 'Seni davet edemez, odana giremez; sesini ve hızlı mesajlarını duymazsın. Arkadaşlığınız da biter.',
+  removeFriendShort: 'Arkadaşlıktan çıkar',
+
   // rematch, friends, quick messages
   rematch: 'Rövanş',
   waitingOthers: 'Bekleniyor',
@@ -364,6 +384,10 @@ const tr = {
     few: 'Başlamak için en az 2 oyuncu ya da botlar gerekiyor.',
     rate: 'Çok fazla deneme. Biraz sonra tekrar dene.',
     name: 'Takma ad 2-16 karakter olmalı; harf, rakam, boşluk, _ . - kullanılabilir.',
+    'name-bad': 'Bu takma ad kullanılamaz. Başka bir ad dene.',
+    blocked: 'Bu odaya giremezsin.',
+    removed: 'Oda sahibi seni odadan çıkardı.',
+    friend: 'Arkadaş eklenemedi.',
     server: 'Sunucu hatası.',
   } as Record<string, string>,
 };
@@ -565,6 +589,26 @@ const en: Dict = {
   pickNickname: 'Choose a nickname',
   needNickname: 'Choose a nickname first.',
 
+  // reporting and blocking
+  playerMenu: (name) => `Options for ${name}`,
+  report: 'Report',
+  block: 'Block',
+  unblock: 'Unblock',
+  blocked: 'Blocked',
+  noBlocked: 'You haven’t blocked anyone.',
+  reportWhy: 'Why are you reporting them?',
+  reasons: {
+    name: 'Offensive nickname',
+    voice: 'Harassment or swearing on the radio',
+    behavior: 'Bad behaviour in the game',
+    other: 'Something else',
+  },
+  reportThanks: 'Thanks, we got your report and will look at it within 24 hours.',
+  alsoBlock: 'Block this player too',
+  blockTitle: (name) => `Block ${name}?`,
+  blockBody: 'They can’t invite you or join your room, and you won’t hear their voice or quick messages. Your friendship ends too.',
+  removeFriendShort: 'Remove friend',
+
   // rematch, friends, quick messages
   rematch: 'Rematch',
   waitingOthers: 'Waiting',
@@ -660,6 +704,10 @@ const en: Dict = {
     few: 'You need at least 2 players, or bots, to start.',
     rate: 'Too many attempts. Try again in a moment.',
     name: 'Nicknames are 2–16 characters: letters, numbers, spaces, _ . -',
+    'name-bad': 'That nickname can’t be used. Try another one.',
+    blocked: 'You can’t join this room.',
+    removed: 'The host removed you from the room.',
+    friend: 'Couldn’t add that friend.',
     server: 'Server error.',
   },
 };
