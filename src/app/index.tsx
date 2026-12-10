@@ -103,7 +103,7 @@ export default function Menu() {
         <Animated.Image source={kacak.sprites.move} style={[styles.kacak, { transform: [{ translateY: kacakY }] }]} resizeMode="contain" />
       </View>
 
-      <View style={[styles.logoWrap, { top: insets.top + 18, left: insets.left + 30 }]} pointerEvents="none">
+      <View style={[styles.logoWrap, { top: insets.top + 6, left: insets.left + 30 }]} pointerEvents="none">
         <Text style={styles.logo}>{t.logo1}</Text>
         <Text style={[styles.logo, styles.logo2]}>{t.logo2}</Text>
         <Text style={styles.tag}>{t.tagline}</Text>
@@ -241,13 +241,14 @@ const styles = StyleSheet.create({
     color: C.gold,
     fontFamily: F.logo,
     fontSize: 60,
-    lineHeight: 62,
+    // the font's own line height (1.38 em); anything less clips the dots of Ö and Ü on iOS
+    lineHeight: 84,
     textShadowColor: 'rgba(255,170,60,0.55)',
     textShadowRadius: 18,
     textShadowOffset: { width: 0, height: 0 },
   },
-  logo2: { color: '#f4f6fc', textShadowColor: 'rgba(127,211,255,0.45)', marginLeft: 6 },
-  tag: { color: C.soft, fontFamily: F.medium, fontSize: 14, marginTop: 8 },
+  logo2: { color: '#f4f6fc', textShadowColor: 'rgba(127,211,255,0.45)', marginLeft: 6, marginTop: -22 },
+  tag: { color: C.soft, fontFamily: F.medium, fontSize: 14, marginTop: -6 },
   scene: { position: 'absolute', bottom: 0, width: 440, height: 270 },
   lanternGlow: {
     position: 'absolute',
