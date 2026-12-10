@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Btn } from '../components/ui';
 import { charById } from '../characters';
 import { session } from '../net/session';
-import { drawMatch, setStore, useStore } from '../store';
+import { useStore } from '../store';
 import { C, F } from '../theme';
 import { num, t } from '../i18n';
 import { rowKind, rowLabel } from '../resultText';
@@ -47,8 +47,8 @@ export default function Result() {
       router.replace('/lobi');
       return;
     }
-    setStore({ match: drawMatch(), online: false });
-    router.replace('/kura');
+    // back to the map picker (it stays under this screen), so each round can be on a new map
+    router.dismissTo('/harita');
   };
 
   return (
