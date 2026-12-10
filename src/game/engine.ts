@@ -218,7 +218,8 @@ const resolveContacts = (s: GameState) => {
     for (const k of s.actors) {
       if (k.role !== 'kacak') continue;
       const d = dist(g.x, g.y, k.x, k.y);
-      if (g.role === 'golge' && !s.noCatch && s.t >= g.touchReadyAt && d < g.r + k.r - 4) {
+      const justFreed = k.freedAt !== undefined && s.t - k.freedAt < TUNING.infectedGrace;
+      if (g.role === 'golge' && !s.noCatch && !justFreed && s.t >= g.touchReadyAt && d < g.r + k.r - 4) {
         if (s.mode === 'bulasma') infect(s, k);
         else {
           k.role = 'kucuk';
@@ -226,8 +227,15 @@ const resolveContacts = (s: GameState) => {
         }
         k.lanternOn = false;
         k.survived = false;
+        k.wasCaught = true;
         g.caught += 1;
         s.events.push({ type: 'caught', actorId: k.id, byId: g.id });
+        // a turned Shadow that catches someone is freed: it hands the curse on and runs again
+        if (g.infected) {
+          g.infCatches = (g.infCatches ?? 0) + 1;
+          cure(s, g);
+          s.events.push({ type: 'freed', actorId: g.id });
+        }
       } else if (g.role === 'kucuk' && d < g.r + k.r && s.t >= g.touchReadyAt) {
         k.slowUntil = s.t + TUNING.slowTime;
         g.touchReadyAt = s.t + TUNING.kucukTouchCooldown;
@@ -250,6 +258,19 @@ export const infect = (s: GameState, k: Actor) => {
   k.dashReadyAt = s.t + TUNING.dashCooldown;
   k.touchReadyAt = s.t + TUNING.infectedGrace;
   k.bot.retarget = 0;
+};
+
+/** Infection mode: a turned Shadow becomes a Runner again, looking like itself. */
+export const cure = (s: GameState, a: Actor) => {
+  a.role = 'kacak';
+  a.charId = a.baseChar ?? a.charId;
+  a.infected = false;
+  a.r = TUNING.kacakRadius;
+  a.lanternOn = false;
+  a.dashUntil = 0;
+  a.freedAt = s.t;
+  a.bot.retarget = 0;
+  a.bot.orbId = undefined;
 };
 
 const collectOrbs = (s: GameState) => {
@@ -276,7 +297,8 @@ const checkEnd = (s: GameState) => {
   if (!winner) return;
   s.phase = 'end';
   s.winner = winner;
-  for (const r of runners) r.survived = true;
+  // a runner who was caught and freed got away in the end, but didn't make it through untouched
+  for (const r of runners) r.survived = !r.wasCaught;
   s.events.push({ type: 'end' });
 };
 
@@ -343,10 +365,19 @@ export type ResultRow = {
   /** Catches for the shadow, lights for everyone else. */
   count?: number;
   points: number;
+  /** Infection mode: the turned Shadow who passed the curse on most. */
+  title?: 'salgin';
 };
 
-export const results = (s: GameState): ResultRow[] =>
-  s.actors
+/** Bonus for the Salgın title. */
+export const OUTBREAK_BONUS = 300;
+
+export const results = (s: GameState): ResultRow[] => {
+  // Salgın: whoever caught the most runners while turned (ties: none)
+  const top = Math.max(0, ...s.actors.map((a) => a.infCatches ?? 0));
+  const leaders = s.actors.filter((a) => top > 0 && (a.infCatches ?? 0) === top);
+  const outbreak = leaders.length === 1 ? leaders[0].id : null;
+  return s.actors
     .map((a) => {
       const won = (a.role === 'golge' && s.winner === 'golge') || (a.role !== 'golge' && s.winner === 'kacak');
       let points = 0;
@@ -361,12 +392,16 @@ export const results = (s: GameState): ResultRow[] =>
         points = a.orbs * 100 + 50 + (won ? 100 : 0);
         role = `Avlandı · ${a.orbs} ışık`;
       } else {
-        points = a.orbs * 100 + (a.survived ? 200 : 0) + (won ? 200 : 0);
+        // a freed runner keeps what it caught while it was a Shadow
+        points = a.orbs * 100 + a.caught * 250 + (a.survived ? 200 : 0) + (won ? 200 : 0);
         role = `Kaçak · ${a.orbs} ışık`;
       }
+      const salgin = a.id === outbreak;
+      if (salgin) points += OUTBREAK_BONUS;
       const kind: ResultRow['kind'] = a.infected ? 'donustu' : a.role === 'golge' ? 'golge' : a.role === 'kucuk' ? 'kucuk' : 'kacak';
       const count = a.role === 'golge' ? a.caught : a.orbs;
       const charId = a.baseChar ?? a.charId;
-      return { id: a.id, name: a.name, charId, isPlayer: a.isPlayer, role, kind, count, points };
+      return { id: a.id, name: a.name, charId, isPlayer: a.isPlayer, role, kind, count, points, ...(salgin ? { title: 'salgin' as const } : null) };
     })
     .sort((x, y) => y.points - x.points);
+};

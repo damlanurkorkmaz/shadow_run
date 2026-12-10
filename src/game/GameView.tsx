@@ -110,6 +110,10 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
         // a short scare for every catch; full volume when it is you
         play('dehset', e.actorId === me.id ? 1 : 0.6);
       }
+      if (e.type === 'freed' && e.actorId === me.id) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        play('fener_ac');
+      }
       if (e.type === 'blackout') {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
         play('karartma');
@@ -370,6 +374,11 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
         {player.infected && (
           <Chip>
             <Text style={[styles.warn, { color: '#a9c4ff' }]}>{t.youTurned}</Text>
+          </Chip>
+        )}
+        {player.role === 'kacak' && player.freedAt !== undefined && s.t - player.freedAt < 3 && (
+          <Chip>
+            <Text style={[styles.warn, { color: C.gold }]}>{t.youFreed}</Text>
           </Chip>
         )}
       </View>

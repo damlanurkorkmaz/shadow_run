@@ -9,8 +9,8 @@ export const TUNING = {
    * More runners collect faster, so the goal grows with the team.
    */
   goalByRunners: [6, 6, 11, 15, 22, 26] as readonly number[],
-  /** The same for infection mode, where every catch adds a hunter (bot rounds: 36–58% runner wins). */
-  goalByRunnersInfection: [6, 6, 10, 15, 20, 23] as readonly number[],
+  /** The same for infection mode (turned Shadows free themselves by catching; bot rounds: 36–61% runner wins). */
+  goalByRunnersInfection: [6, 6, 12, 17, 24, 27] as readonly number[],
   activeOrbs: 3,
 
   kacakSpeed: 160,

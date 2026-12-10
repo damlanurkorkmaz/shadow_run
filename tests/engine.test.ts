@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createGame, goalFor, speedOf, step, type Seat } from '../src/game/engine';
+import { createGame, goalFor, results, speedOf, step, type Seat } from '../src/game/engine';
 import { MAP_LIST, type GameMap, KIS_BAHCESI, KUTUPHANE, mapById } from '../src/game/map';
 import { EMPTY_INPUT } from '../src/game/types';
 
@@ -223,6 +223,38 @@ test('in infection mode a caught runner turns into a Shadow that looks like it a
   g.y = 9999;
   step(s, EMPTY_INPUT, 1 / 60);
   assert.equal(b.role, 'kacak');
+});
+
+test('a turned Shadow that catches someone is freed and the curse moves on', () => {
+  const s = createGame(seats('kacak'), { rand: seeded(4), mode: 'bulasma' });
+  const g = s.actors.find((a) => a.role === 'golge')!;
+  const k = s.actors.find((a) => a.id === 'a')!;
+  const b = s.actors.find((a) => a.id === 'b')!;
+  k.x = g.x + 10;
+  k.y = g.y;
+  step(s, EMPTY_INPUT, 1 / 60);
+  assert.ok(k.infected);
+  g.x = 9999;
+  g.y = 9999;
+  s.t += 2; // past the grace time
+  b.x = k.x + 5;
+  b.y = k.y;
+  step(s, EMPTY_INPUT, 1 / 60);
+  assert.equal(b.role, 'golge');
+  assert.ok(b.infected);
+  assert.equal(k.role, 'kacak');
+  assert.equal(k.charId, 'bocu', 'kendi görünümüne döner');
+  assert.equal(k.infCatches, 1);
+  assert.ok(s.events.some((e) => e.type === 'freed' && e.actorId === 'a'));
+  // the one it just passed the curse to can't tag it straight back
+  step(s, EMPTY_INPUT, 1 / 60);
+  assert.equal(k.role, 'kacak');
+  s.phase = 'end';
+  s.winner = 'kacak';
+  const rows = results(s);
+  const row = rows.find((r) => r.id === 'a')!;
+  assert.equal(row.title, 'salgin');
+  assert.ok(row.points >= 250 + 300);
 });
 
 test('infection rounds end, and turned runners score as hunters', () => {

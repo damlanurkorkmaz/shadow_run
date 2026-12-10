@@ -10,6 +10,7 @@ import { useStore } from '../store';
 import { C, F } from '../theme';
 import { num, t } from '../i18n';
 import { rowKind, rowLabel } from '../resultText';
+import { OUTBREAK_BONUS } from '../game/engine';
 
 export default function Result() {
   const insets = useSafeAreaInsets();
@@ -33,9 +34,14 @@ export default function Result() {
   const secs = String(last.seconds % 60).padStart(2, '0');
 
   const rw = last.rewards;
+  const iAmSalgin = last.rows.some((r) => r.isPlayer && r.title === 'salgin');
   const chips: { key: string; icon: keyof typeof Ionicons.glyphMap; label: string; amount: number; hot?: boolean }[] = rw
     ? [
-        { key: 'round', icon: 'sparkles', label: t.roundLights, amount: rw.points },
+        // the Salgın bonus is part of the round's points; show it as its own chip
+        { key: 'round', icon: 'sparkles', label: t.roundLights, amount: rw.points - (iAmSalgin ? OUTBREAK_BONUS : 0) },
+        ...(iAmSalgin
+          ? [{ key: 'salgin', icon: 'git-network' as const, label: t.salgin, amount: OUTBREAK_BONUS, hot: true }]
+          : []),
         ...(rw.hard ? [{ key: 'hard', icon: 'flame' as const, label: t.hardBonus, amount: rw.hard }] : []),
         ...rw.quests.map((q) => ({ key: `q${q.id}`, icon: 'checkmark-circle' as const, label: t.questDone, amount: q.reward, hot: true })),
         ...(rw.bonus ? [{ key: 'bonus', icon: 'gift' as const, label: t.dailyBonus, amount: rw.bonus, hot: true }] : []),
@@ -115,6 +121,12 @@ export default function Result() {
                 </Text>
                 <Text style={styles.role}>{rowLabel(r)}</Text>
               </View>
+              {r.title === 'salgin' && (
+                <View style={styles.title2} accessibilityLabel={`${t.salgin}: ${t.salginHint}`}>
+                  <Ionicons name="git-network" size={12} color={C.goldInk} />
+                  <Text style={styles.title2Txt}>{t.salgin}</Text>
+                </View>
+              )}
               <Text style={styles.pts}>{r.points}</Text>
             </View>
           ))}
@@ -172,6 +184,8 @@ const styles = StyleSheet.create({
   role: { color: C.muted, fontFamily: F.body, fontSize: 12 },
   pts: { color: C.gold, fontFamily: F.display, fontSize: 16 },
   rewards: { gap: 6 },
+  title2: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.gold, borderRadius: 10, paddingHorizontal: 8, height: 22, marginRight: 10 },
+  title2Txt: { color: C.goldInk, fontFamily: F.bold, fontSize: 11 },
   rewardsHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
   rewardsTitle: { color: C.soft, fontFamily: F.medium, fontSize: 13 },
   rewardsTotal: { color: C.gold, fontFamily: F.bold, fontSize: 14, fontVariant: ['tabular-nums'] },

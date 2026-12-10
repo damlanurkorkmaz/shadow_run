@@ -69,6 +69,12 @@ export type Actor = {
   /** Infection mode: a runner who was caught and now hunts. charId then shows the Shadow; baseChar is who they were. */
   infected?: boolean;
   baseChar?: string;
+  /** Caught at least once this round (a freed runner keeps this). */
+  wasCaught?: boolean;
+  /** Infection mode: runners caught while this actor was a turned Shadow. */
+  infCatches?: number;
+  /** Infection mode: when this actor last turned back into a Runner. */
+  freedAt?: number;
   bot: BotMemory;
 };
 
@@ -79,6 +85,8 @@ export type Footprint = { x: number; y: number; angle: number; born: number };
 export type GameEvent =
   | { type: 'orb'; actorId: string }
   | { type: 'caught'; actorId: string; byId: string }
+  /** Infection mode: a turned Shadow caught someone and is a Runner again. */
+  | { type: 'freed'; actorId: string }
   | { type: 'blackout' }
   | { type: 'dash'; actorId: string }
   | { type: 'end' };

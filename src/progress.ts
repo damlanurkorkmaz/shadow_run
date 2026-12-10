@@ -19,6 +19,8 @@ export type RoundStats = {
   orbs: number;
   /** Runners the player caught as the Shadow. */
   catches: number;
+  /** Infection mode: runners the player caught after being turned. */
+  infCatches?: number;
   /** Lights the round pays into the wallet. */
   points: number;
   /** Seconds the Shadow stood in this player's lantern light. */
@@ -53,7 +55,17 @@ export const PRICES: Record<string, number> = {
 export const FREE = ['fener', 'mumkedi', 'bocu', 'kurbaga', 'murekkep', 'sicak'];
 const CHARACTERS_FOR_SALE = ['baykus', 'mantar', 'kivilcim', 'perde', 'dolap'];
 
-export type QuestId = 'play' | 'lights' | 'winRunner' | 'survive' | 'lightTime' | 'catch' | 'online' | 'sera' | 'kutuphane';
+export type QuestId =
+  | 'play'
+  | 'lights'
+  | 'winRunner'
+  | 'survive'
+  | 'lightTime'
+  | 'catch'
+  | 'online'
+  | 'sera'
+  | 'kutuphane'
+  | 'infect';
 
 type QuestDef = {
   id: QuestId;
@@ -61,7 +73,7 @@ type QuestDef = {
   reward: number;
   /** Needs the Shadow role, which the draw decides: at most one such quest a day. */
   shadow?: boolean;
-  /** Needs a particular map: at most one such quest a day. */
+  /** Needs a particular map or mode: at most one such quest a day. */
   map?: boolean;
   count: (r: RoundStats) => number;
 };
@@ -76,6 +88,7 @@ export const QUESTS: QuestDef[] = [
   { id: 'online', target: 1, reward: 400, count: (r) => (r.online ? 1 : 0) },
   { id: 'sera', target: 1, reward: 250, map: true, count: (r) => (r.map === 'sera' ? 1 : 0) },
   { id: 'kutuphane', target: 1, reward: 250, map: true, count: (r) => (r.map === 'kutuphane' ? 1 : 0) },
+  { id: 'infect', target: 1, reward: 400, map: true, count: (r) => r.infCatches ?? 0 },
 ];
 export const questById = (id: QuestId) => QUESTS.find((q) => q.id === id)!;
 export const DAILY_BONUS = 600;
@@ -93,7 +106,8 @@ export type BadgeId =
   | 'explorer'
   | 'social'
   | 'streak7'
-  | 'collector';
+  | 'collector'
+  | 'bulasici';
 
 type BadgeDef = { id: BadgeId; reward: number; check: (p: Progress, r?: RoundStats) => boolean };
 
@@ -109,6 +123,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'blackout', reward: 750, check: (_, r) => !!r && r.team === 'kacak' && r.won && r.blackout && !r.caught },
   { id: 'explorer', reward: 1000, check: (p) => ['kosk', 'sera', 'kutuphane'].every((m) => p.career.mapsWon.includes(m as MapId)) },
   { id: 'social', reward: 750, check: (p) => p.career.online >= 5 },
+  { id: 'bulasici', reward: 750, check: (_, r) => !!r && (r.infCatches ?? 0) >= 2 },
   { id: 'streak7', reward: 1500, check: (p) => p.streak >= 7 },
   { id: 'collector', reward: 2000, check: (p) => CHARACTERS_FOR_SALE.every((c) => p.unlocked.includes(c)) },
 ];
