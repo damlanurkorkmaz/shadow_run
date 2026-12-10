@@ -17,6 +17,8 @@ const LANGS: { id: Lang; label: string }[] = [
   { id: 'en', label: 'English' },
 ];
 
+const SCENE_W = 440;
+
 /** menu_arka.jpg is 752x1344; the rug sits at about 44% of its height. */
 const ROOM_ASPECT = 1344 / 752;
 const ROOM_FOCUS = 0.44;
@@ -43,6 +45,9 @@ export default function Menu() {
   // the right panel takes what the logo and the scene leave; on small phones the icon buttons narrow too
   const panelW = Math.min(368, Math.max(300, width - 360));
   const iconW = panelW < 340 ? 40 : 46;
+  // the chase scene is drawn 440 wide; on narrower phones it shrinks so the runner stays clear of the buttons
+  const sceneLeft = insets.left + 24;
+  const sceneScale = Math.max(0.55, Math.min(1, (width - panelW - insets.right - sceneLeft - 12) / SCENE_W));
   const roomH = width * ROOM_ASPECT;
   const roomTop = Math.min(0, Math.max(height - roomH, height / 2 - roomH * ROOM_FOCUS));
   const { kacakChar, golgeChar, rounds, sound, tutorialDone, profile, progress } = useStore();
@@ -93,7 +98,10 @@ export default function Menu() {
       <LinearGradient colors={['transparent', 'rgba(5,7,13,0.35)']} style={styles.floorShade} />
 
       {/* the scene: the runner flees with its lantern, the shadow lunges after it */}
-      <View style={[styles.scene, { left: insets.left + 24 }]} pointerEvents="none">
+      <View
+        style={[styles.scene, { left: sceneLeft, transformOrigin: 'left bottom', transform: [{ scale: sceneScale }] }]}
+        pointerEvents="none"
+      >
         <Animated.Image
           source={require('../../assets/efekt/hale.png')}
           style={[styles.lanternGlow, { opacity: glow.interpolate({ inputRange: [-1, 0], outputRange: [0.95, 0.6] }) }]}
@@ -268,7 +276,7 @@ const styles = StyleSheet.create({
   },
   logo2: { color: '#f4f6fc', textShadowColor: 'rgba(127,211,255,0.45)', marginLeft: 6, marginTop: -22 },
   tag: { color: C.soft, fontFamily: F.medium, fontSize: 14, marginTop: -6 },
-  scene: { position: 'absolute', bottom: 0, width: 440, height: 270 },
+  scene: { position: 'absolute', bottom: 0, width: SCENE_W, height: 270 },
   lanternGlow: {
     position: 'absolute',
     left: 150,
