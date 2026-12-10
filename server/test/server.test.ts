@@ -251,10 +251,20 @@ test('the host picks the map; others and bad ids cannot change it; the round use
   ca.ws.send(JSON.stringify({ t: 'map', id: 'sera' }));
   assert.equal((await changed).room.map, 'sera', 'misafir de yeni haritayı görmeli');
 
+  // only the host picks the mode, and only a known one
+  cb.ws.send(JSON.stringify({ t: 'mode', id: 'bulasma' }));
+  ca.ws.send(JSON.stringify({ t: 'mode', id: 'nope' }));
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal((ca.got.filter((m) => m.t === 'room').at(-1) as any).room.mode, 'klasik');
+  const moded = cb.next('room');
+  ca.ws.send(JSON.stringify({ t: 'mode', id: 'bulasma' }));
+  assert.equal((await moded).room.mode, 'bulasma');
+
   const drawB = cb.next('draw');
   ca.ws.send(JSON.stringify({ t: 'start' }));
   const draw = await drawB;
   assert.equal(draw.map, 'sera');
+  assert.equal(draw.mode, 'bulasma');
   const net = new NetGame(draw.seats, b.profile.id, mapById(draw.map));
   assert.equal(net.state.map.id, 'sera');
   await ca.next('end', 8000);

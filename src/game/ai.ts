@@ -1,6 +1,33 @@
 import { dist, isBreathing, randFree, randNear } from './geom';
 import { TUNING } from './tuning';
-import type { Actor, GameState, Input } from './types';
+import type { Actor, Difficulty, GameState, Input } from './types';
+
+/**
+ * How a bot's skill changes its play (speed is set in createGame).
+ * sense: how far a Shadow notices runners; react: how early a runner notices danger;
+ * dash: how close a Shadow has to be before it lunges; blackout: how close before it uses Blackout.
+ */
+const SKILL: Record<Difficulty, { sense: number; react: number; dash: number; blackout: number }> = {
+  kolay: { sense: 0.75, react: 0.75, dash: 100, blackout: 160 },
+  normal: { sense: 1, react: 1, dash: 140, blackout: 230 },
+  zor: { sense: 1.2, react: 1.45, dash: 170, blackout: 290 },
+};
+const skillOf = (a: Actor) => SKILL[a.skill ?? 'normal'];
+
+/** The closest Shadow; infection mode can have more than one. */
+const nearestShadow = (s: GameState, a: Actor) => {
+  let best: Actor | undefined;
+  let bd = Infinity;
+  for (const o of s.actors) {
+    if (o.role !== 'golge') continue;
+    const d = dist(a.x, a.y, o.x, o.y);
+    if (d < bd) {
+      bd = d;
+      best = o;
+    }
+  }
+  return best;
+};
 
 const idle = (): Input => ({ mx: 0, my: 0, toggleLantern: false, dash: false, blackout: false });
 
@@ -92,12 +119,13 @@ const pickOrb = (s: GameState, a: Actor) => {
 
 const kacakBot = (s: GameState, a: Actor, dt: number): Input => {
   const input = idle();
-  const g = s.actors.find((o) => o.role === 'golge');
+  const k = skillOf(a).react;
+  const g = nearestShadow(s, a);
   const d = g ? dist(a.x, a.y, g.x, g.y) : Infinity;
   const recentPrint = s.footprints.some(
-    (f) => s.t - f.born < 0.8 && dist(a.x, a.y, f.x, f.y) < 130,
+    (f) => s.t - f.born < 0.8 && dist(a.x, a.y, f.x, f.y) < 130 * k,
   );
-  const threatened = !!g && d < 240 && (g.revealed || d < 150 || recentPrint);
+  const threatened = !!g && d < 240 * k && (g.revealed || d < 150 * k || recentPrint);
 
   if (g && threatened) {
     const away = Math.atan2(a.y - g.y, a.x - g.x);
@@ -105,7 +133,7 @@ const kacakBot = (s: GameState, a: Actor, dt: number): Input => {
     const fy = a.y + Math.sin(away) * 220;
     const flee = seek(s, a, fx, fy, dt);
     Object.assign(input, spreadOut(s, a, flee.mx, flee.my));
-    const wantLight = d < 210 && a.battery > 25;
+    const wantLight = d < 210 * k && a.battery > 25;
     if (wantLight !== a.lanternOn) input.toggleLantern = true;
     input.aim = Math.atan2(g.y - a.y, g.x - a.x);
     return input;
@@ -125,19 +153,20 @@ const kacakBot = (s: GameState, a: Actor, dt: number): Input => {
 
 const golgeBot = (s: GameState, a: Actor, dt: number): Input => {
   const input = idle();
+  const sk = skillOf(a);
   const sensed = s.actors.filter(
     (k) =>
       k.role === 'kacak' &&
       (k.lanternOn ||
-        dist(a.x, a.y, k.x, k.y) < TUNING.visionGolge * s.map.vision.golge ||
-        (isBreathing(k) && dist(a.x, a.y, k.x, k.y) < 480)),
+        dist(a.x, a.y, k.x, k.y) < TUNING.visionGolge * s.map.vision.golge * sk.sense ||
+        (isBreathing(k) && dist(a.x, a.y, k.x, k.y) < 480 * sk.sense)),
   );
   const target = nearest(a, sensed);
 
   if (target) {
     Object.assign(input, seek(s, a, target.item.x, target.item.y, dt));
-    if (target.d < 140 && s.t >= a.dashReadyAt) input.dash = true;
-    if (!s.blackoutUsed && a.revealed && target.d < 230) input.blackout = true;
+    if (target.d < sk.dash && s.t >= a.dashReadyAt) input.dash = true;
+    if (!s.blackoutUsed && !a.infected && a.revealed && target.d < sk.blackout) input.blackout = true;
     return input;
   }
 

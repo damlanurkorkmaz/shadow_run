@@ -27,7 +27,8 @@ export default function Result() {
   const youWon = (last.playerSide === 'kacak') === kacakWon;
   const best = last.rows.find((r) => rowKind(r) !== 'golge');
   // the winning side's top scorer stands in the hero card
-  const hero = last.rows.find((r) => (rowKind(r) === 'golge') !== kacakWon);
+  const shadowSide = (r: (typeof last.rows)[number]) => rowKind(r) === 'golge' || rowKind(r) === 'donustu';
+  const hero = last.rows.find((r) => shadowSide(r) !== kacakWon);
   const mins = Math.floor(last.seconds / 60);
   const secs = String(last.seconds % 60).padStart(2, '0');
 
@@ -35,6 +36,7 @@ export default function Result() {
   const chips: { key: string; icon: keyof typeof Ionicons.glyphMap; label: string; amount: number; hot?: boolean }[] = rw
     ? [
         { key: 'round', icon: 'sparkles', label: t.roundLights, amount: rw.points },
+        ...(rw.hard ? [{ key: 'hard', icon: 'flame' as const, label: t.hardBonus, amount: rw.hard }] : []),
         ...rw.quests.map((q) => ({ key: `q${q.id}`, icon: 'checkmark-circle' as const, label: t.questDone, amount: q.reward, hot: true })),
         ...(rw.bonus ? [{ key: 'bonus', icon: 'gift' as const, label: t.dailyBonus, amount: rw.bonus, hot: true }] : []),
         ...rw.badges.map((b) => ({ key: `b${b.id}`, icon: 'ribbon' as const, label: t.badgeText[b.id][0], amount: b.reward, hot: true })),

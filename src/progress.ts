@@ -3,11 +3,15 @@
  * Pure functions on plain data (the store keeps it on the phone), so it is easy to test.
  */
 import type { MapId } from './game/map';
+import type { Difficulty, Side } from './game/types';
 
 /** What one finished round looked like for this player. */
 export type RoundStats = {
   /** The side the draw gave the player. */
   role: 'kacak' | 'golge';
+  /** The side the player ended on: in infection mode a caught runner ends on the Shadow's side. */
+  team: Side;
+  /** The player's final side won. */
   won: boolean;
   /** The player ended the round caught (a little shadow). */
   caught: boolean;
@@ -27,7 +31,12 @@ export type RoundStats = {
   allCaught: boolean;
   /** The Shadow used Blackout this round. */
   blackout: boolean;
+  /** Offline rounds: how well the bots played. Hard pays a bonus. */
+  difficulty?: Difficulty;
 };
+
+/** Extra share of the round's lights for beating hard bots. */
+export const HARD_BONUS = 0.25;
 
 /** Prices in lights (a round pays roughly 300–1000). Anything not listed (and not here) is free from the start. */
 export const PRICES: Record<string, number> = {
@@ -60,10 +69,10 @@ type QuestDef = {
 export const QUESTS: QuestDef[] = [
   { id: 'play', target: 2, reward: 300, count: () => 1 },
   { id: 'lights', target: 15, reward: 400, count: (r) => r.orbs },
-  { id: 'winRunner', target: 1, reward: 400, count: (r) => (r.role === 'kacak' && r.won ? 1 : 0) },
+  { id: 'winRunner', target: 1, reward: 400, count: (r) => (r.team === 'kacak' && r.won ? 1 : 0) },
   { id: 'survive', target: 1, reward: 300, count: (r) => (r.role === 'kacak' && !r.caught ? 1 : 0) },
   { id: 'lightTime', target: 10, reward: 400, count: (r) => r.lightTime },
-  { id: 'catch', target: 3, reward: 500, shadow: true, count: (r) => (r.role === 'golge' ? r.catches : 0) },
+  { id: 'catch', target: 3, reward: 500, shadow: true, count: (r) => r.catches },
   { id: 'online', target: 1, reward: 400, count: (r) => (r.online ? 1 : 0) },
   { id: 'sera', target: 1, reward: 250, map: true, count: (r) => (r.map === 'sera' ? 1 : 0) },
   { id: 'kutuphane', target: 1, reward: 250, map: true, count: (r) => (r.map === 'kutuphane' ? 1 : 0) },
@@ -92,12 +101,12 @@ export const BADGES: BadgeDef[] = [
   { id: 'first', reward: 200, check: (p) => p.career.rounds >= 1 },
   { id: 'lights100', reward: 500, check: (p) => p.career.lights >= 100 },
   { id: 'lights1000', reward: 2000, check: (p) => p.career.lights >= 1000 },
-  { id: 'untouched', reward: 500, check: (_, r) => !!r && r.role === 'kacak' && r.won && !r.caught },
-  { id: 'lastSecond', reward: 750, check: (_, r) => !!r && r.role === 'kacak' && r.won && r.timeLeft <= 10 },
+  { id: 'untouched', reward: 500, check: (_, r) => !!r && r.team === 'kacak' && r.won && !r.caught },
+  { id: 'lastSecond', reward: 750, check: (_, r) => !!r && r.team === 'kacak' && r.won && r.timeLeft <= 10 },
   { id: 'hunter', reward: 750, check: (_, r) => !!r && r.role === 'golge' && r.catches >= 3 },
   { id: 'allCaught', reward: 1000, check: (_, r) => !!r && r.role === 'golge' && r.allCaught },
   { id: 'lantern20', reward: 750, check: (_, r) => !!r && r.lightTime >= 20 },
-  { id: 'blackout', reward: 750, check: (_, r) => !!r && r.role === 'kacak' && r.won && r.blackout && !r.caught },
+  { id: 'blackout', reward: 750, check: (_, r) => !!r && r.team === 'kacak' && r.won && r.blackout && !r.caught },
   { id: 'explorer', reward: 1000, check: (p) => ['kosk', 'sera', 'kutuphane'].every((m) => p.career.mapsWon.includes(m as MapId)) },
   { id: 'social', reward: 750, check: (p) => p.career.online >= 5 },
   { id: 'streak7', reward: 1500, check: (p) => p.streak >= 7 },
@@ -124,6 +133,8 @@ export type Progress = {
 
 export type Rewards = {
   points: number;
+  /** Extra lights for a round against hard bots. */
+  hard?: number;
   quests: { id: QuestId; reward: number }[];
   bonus: number;
   badges: { id: BadgeId; reward: number }[];
@@ -199,8 +210,9 @@ export const applyRound = (prev: Progress, r: RoundStats, today = dayKey()): { p
   const p: Progress = { ...rollDay(prev, today), career: { ...prev.career } };
   p.qp = [...p.qp];
   p.qdone = [...p.qdone];
-  const rewards: Rewards = { points: r.points, quests: [], bonus: 0, badges: [], streak: liveStreak(p, today) };
-  p.wallet += r.points;
+  const hard = r.difficulty === 'zor' ? Math.round(r.points * HARD_BONUS) : 0;
+  const rewards: Rewards = { points: r.points, ...(hard ? { hard } : null), quests: [], bonus: 0, badges: [], streak: liveStreak(p, today) };
+  p.wallet += r.points + hard;
   p.career.rounds += 1;
   p.career.lights += r.orbs;
   if (r.online) p.career.online += 1;

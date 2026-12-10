@@ -4,10 +4,10 @@
  */
 import type { MapId } from '../game/map';
 import type { ResultRow, Seat } from '../game/engine';
-import type { ActorRole, GameEvent, GameState, Side } from '../game/types';
+import type { ActorRole, GameEvent, GameMode, GameState, Side } from '../game/types';
 
 /** Bump when the map or the messages change: older apps are asked to update. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 export const KACAK_IDS = ['fener', 'mumkedi', 'bocu', 'kurbaga', 'baykus', 'mantar', 'kivilcim'] as const;
 export const GOLGE_IDS = ['murekkep', 'perde', 'dolap'] as const;
@@ -40,6 +40,8 @@ export type RoomInfo = {
   fillBots: boolean;
   /** Map the host picked for the next round. */
   map: MapId;
+  /** Game mode the host picked; missing from older servers means klasik. */
+  mode?: GameMode;
   round: number;
 };
 
@@ -50,6 +52,7 @@ export type ClientMsg =
   | { t: 'leave' }
   | { t: 'bots'; on: boolean }
   | { t: 'map'; id: MapId }
+  | { t: 'mode'; id: GameMode }
   | { t: 'start' }
   /** Asks for a token to join this room's team radio. */
   | { t: 'voice' }
@@ -60,7 +63,7 @@ export type ClientMsg =
   /** Cosmetic choices: the lantern colour others see in this player's rounds. Old servers ignore it. */
   | { t: 'look'; glow: string };
 
-export type DrawInfo = { seats: Seat[]; golgeId: string; startsIn: number; map: MapId };
+export type DrawInfo = { seats: Seat[]; golgeId: string; startsIn: number; map: MapId; mode?: GameMode };
 
 export type EndInfo = {
   winner: Side;

@@ -14,6 +14,7 @@ import {
 
 const round = (o: Partial<RoundStats> = {}): RoundStats => ({
   role: 'kacak',
+  team: 'kacak',
   won: false,
   caught: true,
   orbs: 3,
@@ -92,4 +93,12 @@ test('old profiles keep their chosen characters and saved progress survives a ro
   assert.equal(parseProgress({ nope: 1 }), null);
   const broken = repairDay({ ...p, quests: [] }, '2026-03-01');
   assert.equal(broken.quests.length, 3);
+});
+
+test('hard bots pay a quarter more lights, and a turned runner does not count as a runner win', () => {
+  const p = { ...freshProgress(0, [], '2026-03-01'), quests: ['winRunner', 'lights', 'play'] } as ReturnType<typeof freshProgress>;
+  const hard = applyRound(p, round({ points: 400, difficulty: 'zor' }), '2026-03-01');
+  assert.equal(hard.rewards.hard, 100);
+  const turned = applyRound(p, round({ team: 'golge', won: true }), '2026-03-01');
+  assert.equal(turned.progress.qdone[0], false);
 });

@@ -4,7 +4,7 @@ import { createGame, results, type Seat, step } from '../../src/game/engine';
 import { isMapId, type MapId, mapById } from '../../src/game/map';
 import { isGlowId } from '../../src/game/glow';
 import { TUNING } from '../../src/game/tuning';
-import { EMPTY_INPUT, type GameEvent, type GameState, type Input } from '../../src/game/types';
+import { EMPTY_INPUT, type GameEvent, type GameMode, type GameState, type Input, isGameMode } from '../../src/game/types';
 import {
   type ClientMsg,
   GOLGE_IDS,
@@ -49,6 +49,7 @@ type Room = {
   phase: 'lobby' | 'draw' | 'play';
   fillBots: boolean;
   map: MapId;
+  mode: GameMode;
   round: number;
   game: GameState | null;
   inputs: Record<string, Input>;
@@ -82,6 +83,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
     phase: r.phase,
     fillBots: r.fillBots,
     map: r.map,
+    mode: r.mode,
     round: r.round,
     players: [...r.members.values()]
       .sort((a, b) => a.joinedAt - b.joinedAt)
@@ -204,9 +206,9 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
     r.phase = 'draw';
     r.inputs = Object.fromEntries(humans.map((m) => [m.profile.id, { ...EMPTY_INPUT }]));
     r.pending = [];
-    r.game = createGame(seats, { rand, duration: ROUND_SECONDS, map: mapById(r.map) });
+    r.game = createGame(seats, { rand, duration: ROUND_SECONDS, map: mapById(r.map), mode: r.mode });
     applyRadio(r);
-    const draw: ServerMsg = { t: 'draw', seats, golgeId: golge.profile.id, startsIn: DRAW_SECONDS, map: r.map };
+    const draw: ServerMsg = { t: 'draw', seats, golgeId: golge.profile.id, startsIn: DRAW_SECONDS, map: r.map, mode: r.mode };
     for (const m of r.members.values()) send(m.conn, draw);
     broadcastRoom(r);
     setTimeout(() => {
@@ -320,6 +322,7 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
           phase: 'lobby',
           fillBots: true,
           map: 'kosk',
+          mode: 'klasik',
           round: 0,
           game: null,
           inputs: {},
@@ -383,6 +386,12 @@ export const createRooms = (db: Db, voice: Voice | null = null) => {
       case 'map':
         if (r.hostId === c.profile.id && r.phase === 'lobby' && isMapId(msg.id)) {
           r.map = msg.id;
+          broadcastRoom(r);
+        }
+        return;
+      case 'mode':
+        if (r.hostId === c.profile.id && r.phase === 'lobby' && isGameMode(msg.id)) {
+          r.mode = msg.id;
           broadcastRoom(r);
         }
         return;

@@ -3,10 +3,10 @@ import { useSyncExternalStore } from 'react';
 import { charsOf } from './characters';
 import type { ResultRow, Seat } from './game/engine';
 import { type MapId, mapById } from './game/map';
-import type { Side } from './game/types';
 import type { Profile } from './net/protocol';
 import { setSoundEnabled } from './sound';
 import { type GlowId, isGlowId } from './game/glow';
+import { type Difficulty, type GameMode, isDifficulty, isGameMode, type Side } from './game/types';
 import {
   applyRound,
   dayKey,
@@ -21,7 +21,7 @@ import {
 } from './progress';
 import { t } from './i18n';
 
-export type Match = { seats: Seat[]; playerSide: Side; golgeName: string; mapId: MapId };
+export type Match = { seats: Seat[]; playerSide: Side; golgeName: string; mapId: MapId; mode?: GameMode };
 
 export type LastResult = {
   winner: Side;
@@ -44,6 +44,9 @@ type State = {
   tutorialDone: boolean;
   /** Map for single-player rounds, picked on the map screen. */
   mapId: MapId;
+  /** Offline rounds: game mode and how well the opposing bots play. */
+  mode: GameMode;
+  difficulty: Difficulty;
   /** Online account, when there is one. The token itself is kept in the keychain (account.ts). */
   profile: Profile | null;
   /** The current round is an online one. */
@@ -66,6 +69,9 @@ let state: State = {
   sound: true,
   tutorialDone: false,
   mapId: 'kosk',
+  mode: 'klasik',
+  // a brand-new player starts against easy bots; they can change it on the map screen
+  difficulty: 'kolay',
   profile: null,
   online: false,
   match: null,
@@ -78,10 +84,10 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 const persist = () => {
-  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, profile, progress, glow } = state;
+  const { kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, mode, difficulty, profile, progress, glow } = state;
   AsyncStorage.setItem(
     KEY,
-    JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, profile, progress, glow }),
+    JSON.stringify({ kacakChar, golgeChar, lights, rounds, sound, tutorialDone, mapId, mode, difficulty, profile, progress, glow }),
   ).catch(() => {});
 };
 
@@ -117,6 +123,9 @@ export const loadProfile = async () => {
       sound: typeof saved.sound === 'boolean' ? saved.sound : true,
       tutorialDone: typeof saved.tutorialDone === 'boolean' ? saved.tutorialDone : false,
       mapId: mapById(saved.mapId).id,
+      mode: isGameMode(saved.mode) ? saved.mode : 'klasik',
+      // players from before difficulty levels already know the game: they keep normal bots
+      difficulty: isDifficulty(saved.difficulty) ? saved.difficulty : 'normal',
       profile: saved.profile && typeof saved.profile === 'object' ? (saved.profile as Profile) : null,
       glow: isGlowId(saved.glow) ? saved.glow : 'sicak',
     };
@@ -179,5 +188,5 @@ export const drawMatch = (): Match => {
     seats.push({ id: `bot${i}`, name, side, charId: pick(others.length ? others : kacakPool), isPlayer: false });
   });
   const golge = seats.find((s) => s.side === 'golge')!;
-  return { seats, playerSide, golgeName: golge.name, mapId: state.mapId };
+  return { seats, playerSide, golgeName: golge.name, mapId: state.mapId, mode: state.mode };
 };

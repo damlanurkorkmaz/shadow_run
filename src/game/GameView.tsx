@@ -13,7 +13,7 @@ import { HINT_RANGE } from '../net/protocol';
 import { duckMusic, holdMusic, play, setMusic } from '../sound';
 import { setStore, useStore } from '../store';
 import { C, F } from '../theme';
-import { golgeOf, isBlackout, playerOf, step, timeLeft } from './engine';
+import { isBlackout, nearestGolge, playerOf, step, timeLeft } from './engine';
 import { GameCanvas } from './GameCanvas';
 import { dist } from './geom';
 import { EMPTY_INPUT, type GameState, type Input } from './types';
@@ -97,7 +97,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
   /** Haptics, heartbeat and the end of the round. */
   const react = (dt: number) => {
     const me = playerOf(s);
-    const g = golgeOf(s);
+    const g = nearestGolge(s, me);
     for (const e of s.events) {
       if (e.type === 'orb') {
         if (e.actorId === me.id) Haptics.selectionAsync().catch(() => {});
@@ -210,7 +210,9 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
       }
       hold.current = { id, at: performance.now(), turnedOn: !me.lanternOn };
     }
-    if (me.role === 'golge' && zone === 'primary') pending.current.blackout = true;
+    // a runner turned Shadow has no Blackout: its big button lunges instead
+    if (me.role === 'golge' && me.infected && zone === 'primary') pending.current.dash = true;
+    else if (me.role === 'golge' && zone === 'primary') pending.current.blackout = true;
     if (me.role === 'golge' && zone === 'secondary') pending.current.dash = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   };
@@ -276,10 +278,10 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const g = golgeOf(s);
+  const g = nearestGolge(s, player);
   const near = g && player.role === 'kacak' ? dist(player.x, player.y, g.x, g.y) : Infinity;
   const blackout = isBlackout(s);
-  const runners = s.actors.filter((a) => a.role !== 'golge');
+  const runners = s.actors.filter((a) => a.role !== 'golge' || a.infected);
   const st = stick.current;
   let knobX = 0;
   let knobY = 0;
@@ -324,7 +326,7 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
               <Text style={styles.progLbl}>{t.caughtLabel}</Text>
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 {runners.map((r) => (
-                  <View key={r.id} style={[styles.dot, r.role === 'kucuk' && { backgroundColor: C.shadow, borderColor: C.shadow }]} />
+                  <View key={r.id} style={[styles.dot, r.role !== 'kacak' && { backgroundColor: C.shadow, borderColor: C.shadow }]} />
                 ))}
               </View>
             </>
@@ -365,6 +367,11 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
             <Text style={[styles.warn, { color: '#a9c4ff' }]}>{t.youWereCaught}</Text>
           </Chip>
         )}
+        {player.infected && (
+          <Chip>
+            <Text style={[styles.warn, { color: '#a9c4ff' }]}>{t.youTurned}</Text>
+          </Chip>
+        )}
       </View>
 
       {/* instructions sit in the top-left corner so the middle of the screen stays clear */}
@@ -388,7 +395,14 @@ export const GameView = ({ game: s, onTick, onEnd, banner, pulse, bare, driver, 
           </View>
         </View>
       )}
-      {isGolge && (
+      {isGolge && player.infected && (
+        <View pointerEvents="none" style={[styles.zone, zoneBox(zones[0])]}>
+          <View style={[styles.lamp, styles.dark, !dashReady && { opacity: 0.4 }]}>
+            <Text style={[styles.lampTxt, { fontSize: 15 }]}>{t.dash}</Text>
+          </View>
+        </View>
+      )}
+      {isGolge && !player.infected && (
         <>
           <View pointerEvents="none" style={[styles.zone, zoneBox(zones[0])]}>
             <View style={[styles.lamp, styles.dark, s.blackoutUsed && { opacity: 0.35 }]}>

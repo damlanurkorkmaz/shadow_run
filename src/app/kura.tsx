@@ -105,6 +105,7 @@ export default function Draw() {
 
       <View style={styles.side}>
       <Text style={styles.small}>
+        {match.mode === 'bulasma' ? `${t.modes.bulasma.name} · ` : ''}
         {t.drawInfo(t.maps[mapById(match.mapId).id].name, match.seats.length, online)}
       </Text>
       <Text style={styles.title}>{done ? t.drawn : t.drawing}</Text>
@@ -116,7 +117,7 @@ export default function Draw() {
             <Text style={styles.cardBody}>
               {youGolge
                 ? t.youAreShadow
-                : t.youAreRunner(charById(you.charId).name, goalFor(n - 1))}
+                : t.youAreRunner(charById(you.charId).name, goalFor(n - 1, match.mode))}
             </Text>
           </>
         ) : (

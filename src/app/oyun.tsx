@@ -11,7 +11,8 @@ import { drawMatch, finishRound, getStore, setStore } from '../store';
 export default function Game() {
   const [game] = useState(() => {
     const m = getStore().match ?? drawMatch();
-    return createGame(m.seats, { map: mapById(m.mapId) });
+    const { difficulty } = getStore();
+    return createGame(m.seats, { map: mapById(m.mapId), mode: m.mode ?? 'klasik', difficulty });
   });
   const [tracker] = useState(createRoundTracker);
 
@@ -33,7 +34,7 @@ export default function Game() {
       },
     });
     const side = store.match?.playerSide ?? 'kacak';
-    finishRound(tracker.stats(s, { side, points: mine, map: s.map.id, online: false }));
+    finishRound(tracker.stats(s, { side, points: mine, map: s.map.id, online: false, difficulty: store.difficulty }));
     syncOfflineRound(mine);
     setTimeout(() => router.replace('/sonuc'), 1400);
   };

@@ -19,7 +19,7 @@ import {
 import React from 'react';
 import { CHARACTERS, FX_SPRITES, PROP_SPRITES } from '../characters';
 import { glowRgba } from './glow';
-import { golgeOf, golgeVisibleTo, isBlackout, isBreathing } from './engine';
+import { golgeVisibleTo, isBlackout, isBreathing, nearestGolge } from './engine';
 import { dist } from './geom';
 import type { MapTheme, Prop } from './map';
 import { TUNING } from './tuning';
@@ -112,7 +112,7 @@ const ActorSprite = ({ a, s, img, viewer }: { a: Actor; s: GameState; img: Image
   } else if (a.role === 'golge') {
     if (s.t < a.dashUntil || speed > 150) image = set?.move ?? image;
   } else {
-    const g = golgeOf(s);
+    const g = nearestGolge(s, a);
     const scared = g && dist(a.x, a.y, g.x, g.y) < 150 && (g.revealed || a.id !== viewer.id);
     if (scared) image = set?.scared ?? image;
     else if (moving) image = set?.move ?? image;
@@ -149,7 +149,8 @@ export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
   const camX = clampCam(viewer.x, viewW, map.w);
   const camY = clampCam(viewer.y, viewH, map.h);
 
-  const g = golgeOf(s);
+  // the nearest Shadow is the one whose eyes glow in the dark; each Shadow is shown or hidden on its own
+  const g = nearestGolge(s, viewer);
   const blackout = isBlackout(s);
   const viewerIsGolge = viewer.role === 'golge';
   const showGolge = !!g && golgeVisibleTo(s, viewer, g);
@@ -181,7 +182,7 @@ export const GameCanvas = ({ state: s, viewer, width, height }: Props) => {
     });
   }
   for (const a of s.actors) {
-    if (a.role === 'golge' && !showGolge) continue;
+    if (a.role === 'golge' && !golgeVisibleTo(s, viewer, a)) continue;
     drawables.push({
       y: a.y,
       key: a.id,

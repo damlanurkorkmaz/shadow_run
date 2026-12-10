@@ -1,4 +1,4 @@
-import { createGame, type Seat, speedOf } from '../game/engine';
+import { createGame, infect, type Seat, speedOf } from '../game/engine';
 import { collide } from '../game/geom';
 import type { GameMap } from '../game/map';
 import type { GameEvent, GameState, Input } from '../game/types';
@@ -51,6 +51,8 @@ export class NetGame {
     for (const as of snap.a) {
       const a = s.actors.find((x) => x.id === as.id);
       if (!a) continue;
+      // infection mode: a runner the server turned into a Shadow takes on its look here too
+      if (as.r === 'golge' && a.role === 'kacak') infect(s, a);
       a.role = as.r;
       a.lanternOn = as.l === 1;
       a.revealed = as.rv === 1;

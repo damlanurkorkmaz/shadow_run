@@ -2,7 +2,7 @@ import { botInput } from './ai';
 import { collide, dist, inCone, isBreathing, randFree } from './geom';
 import { ESKI_KOSK, type GameMap, inLightPool } from './map';
 import { TUNING } from './tuning';
-import { type Actor, EMPTY_INPUT, type GameState, type Input, type Side } from './types';
+import { type Actor, type Difficulty, EMPTY_INPUT, type GameMode, type GameState, type Input, type Side } from './types';
 
 export type Seat = {
   id: string;
@@ -54,11 +54,17 @@ export type GameOptions = {
   goal?: number;
   activeOrbs?: number;
   noCatch?: boolean;
+  mode?: GameMode;
+  /** How well the bots on the other side from the player play (offline only). */
+  difficulty?: Difficulty;
 };
 
+/** Bot speed by skill; the rest of the skill lives in ai.ts. */
+const SKILL_SPEED: Record<Difficulty, number> = { kolay: 0.9, normal: 1, zor: 1.05 };
+
 /** How many lights a runner team of this size has to collect (see TUNING.goalByRunners). */
-export const goalFor = (runners: number) => {
-  const table = TUNING.goalByRunners;
+export const goalFor = (runners: number, mode: GameMode = 'klasik') => {
+  const table = mode === 'bulasma' ? TUNING.goalByRunnersInfection : TUNING.goalByRunners;
   return table[Math.max(0, Math.min(table.length - 1, runners))] ?? TUNING.goal;
 };
 
@@ -66,17 +72,26 @@ export const createGame = (seats: Seat[], opts: GameOptions = {}): GameState => 
   const map = opts.map ?? ESKI_KOSK;
   const rand = opts.rand ?? Math.random;
   let k = 0;
+  const playerSide = seats.find((x) => x.isPlayer)?.side;
   const actors = seats.map((seat) => {
     const p = seat.side === 'golge' ? map.golgeSpawn : map.kacakSpawns[k++ % map.kacakSpawns.length];
-    return makeActor(seat, p.x, p.y);
+    const a = makeActor(seat, p.x, p.y);
+    // difficulty only touches the bots the player plays against; teammates stay normal
+    if (opts.difficulty && opts.difficulty !== 'normal' && !a.controlled && seat.side !== playerSide) {
+      a.skill = opts.difficulty;
+      a.speedScale = SKILL_SPEED[opts.difficulty];
+    }
+    return a;
   });
+  const mode = opts.mode ?? 'klasik';
   const s: GameState = {
     t: 0,
     duration: opts.duration ?? TUNING.duration,
-    goal: opts.goal ?? goalFor(seats.filter((x) => x.side === 'kacak').length),
+    goal: opts.goal ?? goalFor(seats.filter((x) => x.side === 'kacak').length, mode),
     collected: 0,
     activeOrbs: opts.activeOrbs ?? TUNING.activeOrbs,
     noCatch: opts.noCatch ?? false,
+    mode,
     actors,
     orbs: [],
     nextOrbId: 1,
@@ -110,8 +125,9 @@ export const speedOf = (s: GameState, a: Actor) => baseSpeed(s, a) * a.speedScal
 const baseSpeed = (s: GameState, a: Actor) => {
   if (a.role === 'kucuk') return TUNING.kucukSpeed;
   if (a.role === 'golge') {
-    if (s.t < a.dashUntil) return TUNING.dashSpeed;
-    return TUNING.golgeSpeed * (a.revealed ? TUNING.revealedSlow : 1);
+    const k = a.infected ? TUNING.infectedSpeed : 1;
+    if (s.t < a.dashUntil) return TUNING.dashSpeed * k;
+    return TUNING.golgeSpeed * k * (a.revealed ? TUNING.revealedSlow : 1);
   }
   return TUNING.kacakSpeed * (s.t < a.slowUntil ? TUNING.slowFactor : 1);
 };
@@ -127,7 +143,8 @@ const applyActions = (s: GameState, a: Actor, input: Input) => {
       a.dashReadyAt = s.t + TUNING.dashCooldown;
       s.events.push({ type: 'dash', actorId: a.id });
     }
-    if (input.blackout && !s.blackoutUsed) {
+    // Blackout belongs to the Shadow the draw picked, not to runners it turned
+    if (input.blackout && !s.blackoutUsed && !a.infected) {
       s.blackoutUsed = true;
       s.blackoutUntil = s.t + TUNING.blackoutTime;
       for (const o of s.actors) o.lanternOn = false;
@@ -201,11 +218,14 @@ const resolveContacts = (s: GameState) => {
     for (const k of s.actors) {
       if (k.role !== 'kacak') continue;
       const d = dist(g.x, g.y, k.x, k.y);
-      if (g.role === 'golge' && !s.noCatch && d < g.r + k.r - 4) {
-        k.role = 'kucuk';
+      if (g.role === 'golge' && !s.noCatch && s.t >= g.touchReadyAt && d < g.r + k.r - 4) {
+        if (s.mode === 'bulasma') infect(s, k);
+        else {
+          k.role = 'kucuk';
+          k.touchReadyAt = s.t + TUNING.kucukTouchCooldown;
+        }
         k.lanternOn = false;
         k.survived = false;
-        k.touchReadyAt = s.t + TUNING.kucukTouchCooldown;
         g.caught += 1;
         s.events.push({ type: 'caught', actorId: k.id, byId: g.id });
       } else if (g.role === 'kucuk' && d < g.r + k.r && s.t >= g.touchReadyAt) {
@@ -214,6 +234,22 @@ const resolveContacts = (s: GameState) => {
       }
     }
   }
+};
+
+/** The Shadow everyone copies when they are infected: the one the draw picked. */
+const firstGolgeChar = (s: GameState) => s.actors.find((a) => a.role === 'golge' && !a.infected)?.charId;
+
+/** Infection mode: the caught runner turns into a Shadow and hunts the rest. */
+export const infect = (s: GameState, k: Actor) => {
+  k.baseChar = k.baseChar ?? k.charId;
+  k.charId = firstGolgeChar(s) ?? k.charId;
+  k.role = 'golge';
+  k.infected = true;
+  k.r = TUNING.golgeRadius;
+  // a moment to get going, so it can't tag the runner it was standing next to
+  k.dashReadyAt = s.t + TUNING.dashCooldown;
+  k.touchReadyAt = s.t + TUNING.infectedGrace;
+  k.bot.retarget = 0;
 };
 
 const collectOrbs = (s: GameState) => {
@@ -273,6 +309,21 @@ export const step = (s: GameState, inputs: Input | Record<string, Input>, dt: nu
 export const playerOf = (s: GameState) => s.actors.find((a) => a.isPlayer) ?? s.actors[0];
 export const golgeOf = (s: GameState) => s.actors.find((a) => a.role === 'golge');
 
+/** The Shadow closest to this actor (infection mode can have several). */
+export const nearestGolge = (s: GameState, from: { x: number; y: number }) => {
+  let best: Actor | undefined;
+  let bd = Infinity;
+  for (const a of s.actors) {
+    if (a.role !== 'golge') continue;
+    const d = dist(from.x, from.y, a.x, a.y);
+    if (d < bd) {
+      bd = d;
+      best = a;
+    }
+  }
+  return best;
+};
+
 /** Can this viewer see the shadow right now? */
 export const golgeVisibleTo = (s: GameState, viewer: Actor, g: Actor) => {
   if (viewer.role !== 'kacak') return true;
@@ -288,7 +339,7 @@ export type ResultRow = {
   isPlayer: boolean;
   /** Turkish summary kept for older apps; newer ones build their own text from kind and count. */
   role: string;
-  kind?: 'golge' | 'kucuk' | 'kacak';
+  kind?: 'golge' | 'kucuk' | 'kacak' | 'donustu';
   /** Catches for the shadow, lights for everyone else. */
   count?: number;
   points: number;
@@ -300,7 +351,10 @@ export const results = (s: GameState): ResultRow[] =>
       const won = (a.role === 'golge' && s.winner === 'golge') || (a.role !== 'golge' && s.winner === 'kacak');
       let points = 0;
       let role = '';
-      if (a.role === 'golge') {
+      if (a.infected) {
+        points = a.orbs * 100 + a.caught * 250 + (won ? 150 : 0);
+        role = `Gölgeye döndü · ${a.caught} av`;
+      } else if (a.role === 'golge') {
         points = a.caught * 250 + (won ? 300 : 0);
         role = `Gölge · ${a.caught} av`;
       } else if (a.role === 'kucuk') {
@@ -310,8 +364,9 @@ export const results = (s: GameState): ResultRow[] =>
         points = a.orbs * 100 + (a.survived ? 200 : 0) + (won ? 200 : 0);
         role = `Kaçak · ${a.orbs} ışık`;
       }
-      const kind: ResultRow['kind'] = a.role === 'golge' ? 'golge' : a.role === 'kucuk' ? 'kucuk' : 'kacak';
+      const kind: ResultRow['kind'] = a.infected ? 'donustu' : a.role === 'golge' ? 'golge' : a.role === 'kucuk' ? 'kucuk' : 'kacak';
       const count = a.role === 'golge' ? a.caught : a.orbs;
-      return { id: a.id, name: a.name, charId: a.charId, isPlayer: a.isPlayer, role, kind, count, points };
+      const charId = a.baseChar ?? a.charId;
+      return { id: a.id, name: a.name, charId, isPlayer: a.isPlayer, role, kind, count, points };
     })
     .sort((x, y) => y.points - x.points);

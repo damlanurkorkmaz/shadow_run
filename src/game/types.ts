@@ -4,6 +4,16 @@ export type Side = 'kacak' | 'golge';
 /** `kucuk` is a caught runner that now helps the shadow. */
 export type ActorRole = Side | 'kucuk';
 
+/** klasik: a caught runner becomes a little shadow. bulasma: a caught runner becomes a Shadow too. */
+export type GameMode = 'klasik' | 'bulasma';
+export const GAME_MODES: readonly GameMode[] = ['klasik', 'bulasma'];
+export const isGameMode = (x: unknown): x is GameMode => x === 'klasik' || x === 'bulasma';
+
+/** How well the bots on the other side play. */
+export type Difficulty = 'kolay' | 'normal' | 'zor';
+export const DIFFICULTIES: readonly Difficulty[] = ['kolay', 'normal', 'zor'];
+export const isDifficulty = (x: unknown): x is Difficulty => x === 'kolay' || x === 'normal' || x === 'zor';
+
 export type Rect = { x: number; y: number; w: number; h: number };
 
 export type BotMemory = {
@@ -52,8 +62,13 @@ export type Actor = {
   orbs: number;
   caught: number;
   survived: boolean;
-  /** 1 = normal speed. The tutorial slows or freezes its shadow with this. */
+  /** 1 = normal speed. The tutorial slows or freezes its shadow with this; easy and hard bots too. */
   speedScale: number;
+  /** Bots only: how well this bot plays. */
+  skill?: Difficulty;
+  /** Infection mode: a runner who was caught and now hunts. charId then shows the Shadow; baseChar is who they were. */
+  infected?: boolean;
+  baseChar?: string;
   bot: BotMemory;
 };
 
@@ -79,6 +94,7 @@ export type GameState = {
   activeOrbs: number;
   /** Tutorial: the shadow cannot catch anyone. */
   noCatch: boolean;
+  mode: GameMode;
   actors: Actor[];
   orbs: Orb[];
   nextOrbId: number;

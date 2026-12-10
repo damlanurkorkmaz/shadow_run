@@ -17,6 +17,8 @@ import { useSession } from '../net/useSession';
 import { getStore, setStore, useStore } from '../store';
 import { C, F } from '../theme';
 import { t } from '../i18n';
+import { Segmented } from '../components/Segmented';
+import { GAME_MODES } from '../game/types';
 
 export default function Lobby() {
   const voice = useRadio();
@@ -102,6 +104,17 @@ export default function Lobby() {
             ) : (
               <Text style={styles.mapHint}>{t.hostPicks}</Text>
             )}
+          </View>
+          {/* the mode sits on the map card so the column keeps its height on short phones */}
+          <View style={styles.modeOnMap}>
+            <Segmented
+              label={t.modeLabel}
+              compact
+              options={GAME_MODES.map((id) => ({ id, label: t.modes[id].name }))}
+              value={room.mode ?? 'klasik'}
+              disabled={!isHost || room.phase !== 'lobby'}
+              onChange={(id) => session.send({ t: 'mode', id })}
+            />
           </View>
         </Pressable>
         {isHost ? (
@@ -256,6 +269,7 @@ const styles = StyleSheet.create({
   },
   shareBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' },
   mapCard: { flex: 1, minHeight: 110, borderRadius: 20, overflow: 'hidden', backgroundColor: C.panel, justifyContent: 'flex-end' },
+  modeOnMap: { position: 'absolute', top: 8, left: 8 },
   mapFoot: {
     flexDirection: 'row',
     alignItems: 'center',

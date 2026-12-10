@@ -192,7 +192,7 @@ test('Kütüphane: a candlelight pool shows and slows the shadow; outside it sta
 });
 
 test('the light goal grows with the runner team', () => {
-  assert.deepEqual([1, 2, 3, 4, 5].map(goalFor), [6, 11, 15, 22, 26]);
+  assert.deepEqual([1, 2, 3, 4, 5].map((n) => goalFor(n)), [6, 11, 15, 22, 26]);
   assert.equal(goalFor(9), 26, 'tablonun dışı son değere sabitlenir');
   const five: Seat[] = [
     ...['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id, side: 'kacak' as const, charId: 'fener', isPlayer: false })),
@@ -201,4 +201,46 @@ test('the light goal grows with the runner team', () => {
   assert.equal(createGame(five, { rand: seeded(1) }).goal, 26);
   assert.equal(createGame(seats('kacak'), { rand: seeded(1) }).goal, 15, '3 kaçaklı tur eskisi gibi 15');
   assert.equal(createGame(five, { rand: seeded(1), goal: 99 }).goal, 99, 'açık hedef (eğitim) korunur');
+});
+
+test('in infection mode a caught runner turns into a Shadow that looks like it and hunts', () => {
+  const s = createGame(seats('kacak'), { rand: seeded(3), mode: 'bulasma' });
+  const g = s.actors.find((a) => a.role === 'golge')!;
+  const k = s.actors.find((a) => a.id === 'a')!;
+  k.x = g.x + 10;
+  k.y = g.y;
+  step(s, EMPTY_INPUT, 1 / 60);
+  assert.equal(k.role, 'golge');
+  assert.ok(k.infected);
+  assert.equal(k.charId, g.charId);
+  assert.equal(k.baseChar, 'bocu');
+  assert.equal(g.caught, 1);
+  // a fresh Shadow can't tag the runner it was standing next to straight away
+  const b = s.actors.find((a) => a.id === 'b')!;
+  b.x = k.x + 5;
+  b.y = k.y;
+  g.x = 9999;
+  g.y = 9999;
+  step(s, EMPTY_INPUT, 1 / 60);
+  assert.equal(b.role, 'kacak');
+});
+
+test('infection rounds end, and turned runners score as hunters', () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const s = createGame(seats('kacak'), { rand: seeded(seed), mode: 'bulasma' });
+    let n = 60 * 200;
+    while (s.phase === 'play' && n-- > 0) step(s, EMPTY_INPUT, 1 / 60);
+    assert.equal(s.phase, 'end');
+    assert.ok(s.actors.every((a) => a.role !== 'kucuk'), 'bulaşmada küçük gölge olmaz');
+  }
+});
+
+test('difficulty changes only the bots on the other side', () => {
+  const mine: Seat[] = seats('kacak').map((x) => (x.id === 'p' ? { ...x, isPlayer: true } : x));
+  const easy = createGame(mine, { difficulty: 'kolay' });
+  assert.equal(easy.actors.find((a) => a.id === 'c')!.skill, 'kolay');
+  assert.ok(easy.actors.find((a) => a.id === 'c')!.speedScale < 1);
+  assert.equal(easy.actors.find((a) => a.id === 'a')!.skill, undefined, 'takım arkadaşı normal kalır');
+  const normal = createGame(mine, { difficulty: 'normal' });
+  assert.ok(normal.actors.every((a) => a.speedScale === 1 && !a.skill));
 });

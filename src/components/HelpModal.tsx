@@ -4,7 +4,7 @@ import { C, F } from '../theme';
 import { Btn } from './ui';
 import { t } from '../i18n';
 
-const ICONS = ['shuffle', 'flashlight', 'eye-off', 'pulse'] as const;
+const ICONS = ['shuffle', 'flashlight', 'eye-off', 'pulse', 'git-network'] as const;
 
 type Props = { visible: boolean; onClose: () => void; onTutorial: () => void };
 
