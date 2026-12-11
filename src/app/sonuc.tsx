@@ -173,7 +173,7 @@ const OnlineActions = () => {
         onPress={() => session.send({ t: 'again' })}
       />
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Btn icon="people" label={t.backToLobby} onPress={() => router.dismissTo('/lobi')} style={{ flex: 1 }} />
+        <Btn icon="people" label={t.lobbyShort} onPress={() => router.dismissTo('/lobi')} style={{ flex: 1, paddingHorizontal: 12 }} />
         <Btn
           icon="exit-outline"
           label={t.leave}
@@ -181,7 +181,7 @@ const OnlineActions = () => {
             session.leaveRoom();
             router.dismissTo('/');
           }}
-          style={{ flex: 1 }}
+          style={{ flex: 1, paddingHorizontal: 12 }}
         />
       </View>
     </View>

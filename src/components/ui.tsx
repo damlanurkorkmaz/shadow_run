@@ -48,7 +48,16 @@ export const Btn = ({ label, onPress, kind = 'dark', disabled, style, icon, lead
         {icon && <Ionicons name={icon} size={kind === 'gold' ? 24 : 20} color={kind === 'gold' ? C.goldInk : C.gold} />}
       </>
     )}
-    <Text style={[styles.label, kind === 'gold' && styles.goldLabel]}>{label}</Text>
+    {/* one line always: a long label (or a large system text size) shrinks instead of spilling out */}
+    <Text
+      style={[styles.label, kind === 'gold' && styles.goldLabel]}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.7}
+      maxFontSizeMultiplier={1.2}
+    >
+      {label}
+    </Text>
   </Pressable>
 );
 
@@ -78,7 +87,7 @@ const styles = StyleSheet.create({
   },
   dark: { backgroundColor: C.panel2 },
   ghost: { borderWidth: 1.5, borderColor: C.line, borderStyle: 'dashed' },
-  label: { color: C.ink, fontFamily: F.display, fontSize: 17 },
+  label: { flexShrink: 1, color: C.ink, fontFamily: F.display, fontSize: 17 },
   goldLabel: { color: C.goldInk, fontSize: 20 },
   chip: {
     height: 40,

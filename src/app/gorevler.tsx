@@ -106,16 +106,18 @@ export default function Quests() {
                   {done && <Ionicons name="checkmark" size={18} color={C.goldInk} />}
                 </View>
                 <View style={{ flex: 1, gap: 6 }}>
-                  <Text style={[styles.questTitle, done && { color: C.soft }]} numberOfLines={1} adjustsFontSizeToFit>
+                  <Text style={[styles.questTitle, done && { color: C.soft }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
                     {t.questText[id](q.target)}
                   </Text>
-                  <View style={styles.bar}>
-                    <View style={[styles.barFill, { width: `${(have / q.target) * 100}%` }]} />
+                  <View style={styles.barRow}>
+                    <View style={styles.bar}>
+                      <View style={[styles.barFill, { width: `${(have / q.target) * 100}%` }]} />
+                    </View>
+                    <Text style={styles.count}>
+                      {have}/{q.target}
+                    </Text>
                   </View>
                 </View>
-                <Text style={styles.count}>
-                  {have}/{q.target}
-                </Text>
                 <View style={[styles.reward, done && { opacity: 0.5 }]}>
                   <View style={styles.coinSmall} />
                   <Text style={styles.rewardTxt}>+{num(reward)}</Text>
@@ -157,7 +159,7 @@ export default function Quests() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.night, flexDirection: 'row', gap: 18 },
-  left: { width: 250, gap: 10, justifyContent: 'space-between' },
+  left: { width: 230, gap: 10, justifyContent: 'space-between' },
   right: { flex: 1, gap: 8, justifyContent: 'center' },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   back: { width: 36, height: 44, alignItems: 'flex-start', justifyContent: 'center' },
@@ -180,11 +182,12 @@ const styles = StyleSheet.create({
   quest: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 14, minHeight: 62 },
   questDone: { backgroundColor: 'rgba(255,207,107,0.08)' },
   check: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
-  questTitle: { color: C.ink, fontFamily: F.bold, fontSize: 15 },
-  bar: { height: 6, borderRadius: 3, backgroundColor: C.panel2, overflow: 'hidden' },
+  questTitle: { color: C.ink, fontFamily: F.bold, fontSize: 14, lineHeight: 18 },
+  barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  bar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: C.panel2, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 3, backgroundColor: C.gold },
-  count: { color: C.soft, fontFamily: F.medium, fontSize: 13, fontVariant: ['tabular-nums'], minWidth: 40, textAlign: 'right' },
-  reward: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.panel2, borderRadius: 12, paddingHorizontal: 10, minHeight: 30, minWidth: 74 },
+  count: { color: C.soft, fontFamily: F.medium, fontSize: 12, fontVariant: ['tabular-nums'] },
+  reward: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: C.panel2, borderRadius: 12, paddingHorizontal: 10, minHeight: 30 },
   coinSmall: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#ffcf6b' },
   rewardTxt: { color: C.gold, fontFamily: F.bold, fontSize: 13, fontVariant: ['tabular-nums'] },
   bonus: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.line, paddingHorizontal: 14, minHeight: 40 },

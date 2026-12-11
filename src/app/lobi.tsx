@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapCards } from '../components/MapCards';
 import { MapPreview } from '../components/MapPreview';
@@ -32,8 +32,9 @@ export default function Lobby() {
   const isHost = !!me?.host;
   const map = mapById(room?.map);
   const connected = room?.players.filter((p) => p.connected).length ?? 0;
-  const friendIds = new Set((net.friends ?? []).map((f) => f.id));
   const blockedIds = new Set((net.blocks ?? []).map((b) => b.id));
+  // on small phones the radio and bots cards sit one above the other so their texts fit
+  const narrow = useWindowDimensions().width < 760;
   const [menuFor, setMenuFor] = useState<MenuPlayer | null>(null);
 
   // nobody hears a player they blocked
@@ -216,19 +217,23 @@ export default function Lobby() {
           {room.players.map((p) => (
             <View
               key={p.id}
-              style={[styles.tile, p.id === profile?.id && styles.tileMe, voice.speaking.includes(p.id) && styles.tileTalking]}
+              style={[
+                styles.tile,
+                p.id === profile?.id ? styles.tileMe : { paddingRight: 34 },
+                voice.speaking.includes(p.id) && styles.tileTalking,
+              ]}
             >
               <Image
                 source={charById(p.kacakChar).sprites.idle}
                 style={[styles.avatar, !p.connected && { opacity: 0.4 }]}
                 resizeMode="contain"
               />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.name, !p.connected && { color: C.muted }]} numberOfLines={1}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={[styles.name, !p.connected && { color: C.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                   {p.name}
                   {p.id === profile?.id ? t.youTag : ''}
                 </Text>
-                <Text style={styles.sub}>
+                <Text style={styles.sub} numberOfLines={1}>
                   {voice.speaking.includes(p.id)
                     ? t.talking
                     : p.again
@@ -240,26 +245,16 @@ export default function Lobby() {
                           : t.disconnected}
                 </Text>
               </View>
-              {p.id !== profile?.id && net.friends && !friendIds.has(p.id) && !blockedIds.has(p.id) && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t.addFriendNamed(p.name)}
-                  onPress={() => session.send({ t: 'friend', id: p.id, on: true })}
-                  hitSlop={6}
-                  style={styles.muteBtn}
-                >
-                  <Ionicons name="person-add" size={18} color={C.gold} />
-                </Pressable>
-              )}
+              {/* add friend, report, block: a small corner button so the name keeps its room */}
               {p.id !== profile?.id && (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t.playerMenu(p.name)}
                   onPress={() => setMenuFor({ id: p.id, name: p.name, charId: p.kacakChar })}
-                  hitSlop={6}
-                  style={styles.muteBtn}
+                  hitSlop={10}
+                  style={styles.moreBtn}
                 >
-                  <Ionicons name="ellipsis-horizontal" size={18} color={C.soft} />
+                  <Ionicons name="ellipsis-horizontal" size={16} color={C.soft} />
                 </Pressable>
               )}
               {voice.status === 'on' && p.id !== profile?.id && (
@@ -286,7 +281,7 @@ export default function Lobby() {
             </View>
           )}
         </ScrollView>
-        <View style={styles.bottom}>
+        <View style={[styles.bottom, narrow && { flexDirection: 'column' }]}>
           <RadioCard />
           <View style={styles.botRow}>
             <View style={{ flex: 1 }}>
@@ -386,6 +381,17 @@ const styles = StyleSheet.create({
   sub: { color: C.muted, fontFamily: F.body, fontSize: 12 },
   bottom: { flexDirection: 'row', gap: 10 },
   tileTalking: { borderWidth: 2, borderColor: C.gold },
+  moreBtn: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: C.panel2,
+  },
   muteBtn: {
     width: 40,
     height: 40,

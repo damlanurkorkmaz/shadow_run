@@ -145,7 +145,7 @@ export default function Characters() {
                   </View>
                 )}
               </View>
-              <Text style={styles.name} numberOfLines={1}>
+              <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
                 {c.name}
               </Text>
               <View

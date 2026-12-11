@@ -342,6 +342,7 @@ const tr = {
 
   // rematch, friends, quick messages
   rematch: 'Rövanş',
+  lobbyShort: 'Lobi',
   waitingOthers: 'Bekleniyor',
   wantsAgain: 'Rövanş istiyor',
   leave: 'Çık',
@@ -611,6 +612,7 @@ const en: Dict = {
 
   // rematch, friends, quick messages
   rematch: 'Rematch',
+  lobbyShort: 'Lobby',
   waitingOthers: 'Waiting',
   wantsAgain: 'Wants a rematch',
   leave: 'Leave',

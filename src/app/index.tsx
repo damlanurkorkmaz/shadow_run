@@ -50,7 +50,7 @@ export default function Menu() {
   // on the narrowest phones the scene shrinks a little instead
   const sceneLeft = insets.left + 24;
   const panelW = Math.min(PANEL_MAX, Math.max(PANEL_MIN, width - insets.right - sceneLeft - SCENE_W - SCENE_GAP));
-  const iconW = panelW < 340 ? 40 : 46;
+  const iconW = panelW < 300 ? 38 : panelW < 340 ? 40 : 46;
   const sceneScale = Math.max(0.6, Math.min(1, (width - panelW - insets.right - sceneLeft - SCENE_GAP) / SCENE_W));
   const roomH = width * ROOM_ASPECT;
   const roomTop = Math.min(0, Math.max(height - roomH, height / 2 - roomH * ROOM_FOCUS));
@@ -139,10 +139,10 @@ export default function Menu() {
           >
             <Image source={kacak.sprites.idle} style={styles.avatar} resizeMode="contain" />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.profileName} numberOfLines={1}>
+              <Text style={styles.profileName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2}>
                 {profile ? profile.name : t.roundsPlayed(rounds)}
               </Text>
-              <Text style={styles.profileLights} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              <Text style={styles.profileLights} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2}>
                 {t.lightsCount(progress.wallet)}
               </Text>
             </View>
@@ -211,7 +211,7 @@ export default function Menu() {
               ]}
             >
               <Ionicons name="ribbon" size={22} color={C.gold} />
-              <Text style={styles.questTxt} numberOfLines={1} adjustsFontSizeToFit>
+              <Text style={styles.questTxt} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.2}>
                 {t.quests}
               </Text>
               <View style={[styles.questCount, questsDone === 3 && { backgroundColor: C.gold }]}>
