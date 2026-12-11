@@ -18,6 +18,10 @@ const LANGS: { id: Lang; label: string }[] = [
 ];
 
 const SCENE_W = 440;
+/** Right panel width (including its 22pt right padding) and the gap kept between it and the scene. */
+const PANEL_MIN = 284;
+const PANEL_MAX = 368;
+const SCENE_GAP = 12;
 
 /** menu_arka.jpg is 752x1344; the rug sits at about 44% of its height. */
 const ROOM_ASPECT = 1344 / 752;
@@ -42,12 +46,12 @@ const useFloat = (distance: number, ms: number, delay = 0) => {
 export default function Menu() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  // the right panel takes what the logo and the scene leave; on small phones the icon buttons narrow too
-  const panelW = Math.min(368, Math.max(300, width - 360));
-  const iconW = panelW < 340 ? 40 : 46;
-  // the chase scene is drawn 440 wide; on narrower phones it shrinks so the runner stays clear of the buttons
+  // the buttons take only the room the chase scene leaves them (never under PANEL_MIN wide);
+  // on the narrowest phones the scene shrinks a little instead
   const sceneLeft = insets.left + 24;
-  const sceneScale = Math.max(0.55, Math.min(1, (width - panelW - insets.right - sceneLeft - 12) / SCENE_W));
+  const panelW = Math.min(PANEL_MAX, Math.max(PANEL_MIN, width - insets.right - sceneLeft - SCENE_W - SCENE_GAP));
+  const iconW = panelW < 340 ? 40 : 46;
+  const sceneScale = Math.max(0.6, Math.min(1, (width - panelW - insets.right - sceneLeft - SCENE_GAP) / SCENE_W));
   const roomH = width * ROOM_ASPECT;
   const roomTop = Math.min(0, Math.max(height - roomH, height / 2 - roomH * ROOM_FOCUS));
   const { kacakChar, golgeChar, rounds, sound, tutorialDone, profile, progress } = useStore();
@@ -199,7 +203,12 @@ export default function Menu() {
               accessibilityRole="button"
               accessibilityLabel={`${t.quests} ${t.questsDone(questsDone, 3)}`}
               onPress={() => router.push('/gorevler')}
-              style={({ pressed }) => [styles.glass, styles.questBtn, pressed && { transform: [{ scale: 0.97 }] }]}
+              style={({ pressed }) => [
+                styles.glass,
+                styles.questBtn,
+                panelW < 330 && { width: 72 },
+                pressed && { transform: [{ scale: 0.97 }] },
+              ]}
             >
               <Ionicons name="ribbon" size={22} color={C.gold} />
               <Text style={styles.questTxt} numberOfLines={1} adjustsFontSizeToFit>
