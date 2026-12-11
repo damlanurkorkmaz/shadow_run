@@ -76,7 +76,7 @@ export default function Quests() {
           <Ionicons name="flame" size={30} color={streak ? '#ff9a4d' : C.muted} />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[styles.streakTitle, !streak && { color: C.soft }]}>{t.streakDays(streak)}</Text>
-            <Text style={styles.streakHint} numberOfLines={3}>
+            <Text style={styles.streakHint} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7}>
               {streak ? t.streakHint(boost) : t.noStreak}
             </Text>
           </View>
@@ -106,7 +106,7 @@ export default function Quests() {
                   {done && <Ionicons name="checkmark" size={18} color={C.goldInk} />}
                 </View>
                 <View style={{ flex: 1, gap: 6 }}>
-                  <Text style={[styles.questTitle, done && { color: C.soft }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
+                  <Text style={[styles.questTitle, done && { color: C.soft }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
                     {t.questText[id](q.target)}
                   </Text>
                   <View style={styles.barRow}>
@@ -144,7 +144,7 @@ export default function Quests() {
                 <Text style={[styles.badgeName, !got && { color: C.soft }]} numberOfLines={1} adjustsFontSizeToFit>
                   {name}
                 </Text>
-                <Text style={styles.badgeHow} numberOfLines={2}>
+                <Text style={styles.badgeHow} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
                   {how}
                 </Text>
                 <Text style={[styles.badgeReward, got && { color: C.muted }]}>+{num(b.reward)}</Text>

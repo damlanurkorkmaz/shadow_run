@@ -53,7 +53,7 @@ export const Btn = ({ label, onPress, kind = 'dark', disabled, style, icon, lead
       style={[styles.label, kind === 'gold' && styles.goldLabel]}
       numberOfLines={1}
       adjustsFontSizeToFit
-      minimumFontScale={0.7}
+      minimumFontScale={0.6}
       maxFontSizeMultiplier={1.2}
     >
       {label}

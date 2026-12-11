@@ -106,7 +106,7 @@ export default function Characters() {
             <Text style={[styles.previewName, { color: tab === 'fener' ? glowRgba(glow, 1) : accent }]}>
               {tab === 'fener' ? t.glows[glow] : current.name}
             </Text>
-            <Text style={styles.previewBlurb} numberOfLines={3}>
+            <Text style={styles.previewBlurb} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7}>
               {tab === 'fener' ? t.lanternHint : current.blurb}
             </Text>
           </View>
@@ -145,7 +145,7 @@ export default function Characters() {
                   </View>
                 )}
               </View>
-              <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                 {c.name}
               </Text>
               <View
@@ -160,7 +160,7 @@ export default function Characters() {
                 {!mine && <Ionicons name={short ? 'lock-closed' : 'lock-open'} size={13} color={short ? C.muted : C.goldInk} />}
                 <Text
                   style={[styles.pickTxt, (on || (!mine && !short)) && { color: C.goldInk }, short && { color: C.muted }]}
-                  numberOfLines={1}
+                  numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
                 >
                   {mine || short ? (mine ? label : num(price)) : label}
                 </Text>

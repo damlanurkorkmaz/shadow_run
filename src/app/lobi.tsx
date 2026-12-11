@@ -110,7 +110,7 @@ export default function Lobby() {
         >
           <MapPreview id={map.id} style={StyleSheet.absoluteFill} />
           <View style={styles.mapFoot}>
-            <Text style={styles.mapName} numberOfLines={1}>
+            <Text style={styles.mapName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {t.maps[map.id].name}
             </Text>
             {isHost ? (
@@ -229,11 +229,11 @@ export default function Lobby() {
                 resizeMode="contain"
               />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[styles.name, !p.connected && { color: C.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                <Text style={[styles.name, !p.connected && { color: C.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                   {p.name}
                   {p.id === profile?.id ? t.youTag : ''}
                 </Text>
-                <Text style={styles.sub} numberOfLines={1}>
+                <Text style={styles.sub} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                   {voice.speaking.includes(p.id)
                     ? t.talking
                     : p.again

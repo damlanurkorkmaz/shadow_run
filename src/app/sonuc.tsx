@@ -98,7 +98,7 @@ export default function Result() {
         <View style={styles.tableHead}>
           <Text style={styles.headTxt}>{t.scores}</Text>
           {best && (
-            <Text style={styles.best} numberOfLines={1}>
+            <Text style={styles.best} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {t.mostLight}<Text style={{ color: C.gold }}>{best.name}</Text>
             </Text>
           )}
@@ -109,7 +109,7 @@ export default function Result() {
               <Text style={styles.rank}>{i + 1}</Text>
               <Image source={charById(r.charId).sprites.idle} style={styles.avatar} resizeMode="contain" />
               <View style={{ flex: 1 }}>
-                <Text style={styles.name} numberOfLines={1}>
+                <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                   {r.name}
                   {r.isPlayer ? t.youTag : ''}
                 </Text>
@@ -141,7 +141,7 @@ export default function Result() {
               {chips.map((c) => (
                 <View key={c.key} style={[styles.chip, c.hot && styles.chipHot]}>
                   <Ionicons name={c.icon} size={15} color={c.hot ? C.goldInk : C.gold} />
-                  <Text style={[styles.chipLbl, c.hot && { color: C.goldInk }]} numberOfLines={1}>
+                  <Text style={[styles.chipLbl, c.hot && { color: C.goldInk }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                     {c.label}
                   </Text>
                   <Text style={[styles.chipAmt, c.hot && { color: C.goldInk }]}>+{num(c.amount)}</Text>

@@ -23,7 +23,7 @@ export const Segmented = <T extends string>({
 }) => (
   <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={label}>
     {!compact && (
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {label}
       </Text>
     )}
@@ -44,7 +44,7 @@ export const Segmented = <T extends string>({
             hitSlop={{ top: 6, bottom: 6 }}
             style={[styles.opt, on && styles.optOn]}
           >
-            <Text style={[styles.txt, on && styles.txtOn]} numberOfLines={1}>
+            <Text style={[styles.txt, on && styles.txtOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {o.label}
             </Text>
           </Pressable>

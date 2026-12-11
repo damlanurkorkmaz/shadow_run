@@ -139,7 +139,7 @@ export default function Menu() {
           >
             <Image source={kacak.sprites.idle} style={styles.avatar} resizeMode="contain" />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.profileName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2}>
+              <Text style={styles.profileName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
                 {profile ? profile.name : t.roundsPlayed(rounds)}
               </Text>
               <Text style={styles.profileLights} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2}>
@@ -308,7 +308,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   avatar: { width: 32, height: 32 },
-  profileName: { color: C.ink, fontFamily: F.medium, fontSize: 14 },
+  profileName: { color: C.ink, fontFamily: F.medium, fontSize: 14, lineHeight: 16 },
   profileLights: { color: C.gold, fontFamily: F.bold, fontSize: 13 },
   iconBtn: {
     height: 48,

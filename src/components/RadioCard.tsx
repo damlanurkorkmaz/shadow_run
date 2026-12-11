@@ -11,10 +11,10 @@ export const RadioCard = () => {
     <View style={styles.card}>
       <Ionicons name="radio" size={22} color={r.status === 'on' ? C.gold : C.muted} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+        <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {t.radio}
         </Text>
-        <Text style={styles.sub} numberOfLines={2}>
+        <Text style={styles.sub} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
           {r.error ??
             (r.status === 'on'
               ? r.micOn

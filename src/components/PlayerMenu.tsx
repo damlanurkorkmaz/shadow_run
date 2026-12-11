@@ -41,7 +41,7 @@ export const PlayerMenu = ({ player, onClose }: { player: MenuPlayer | null; onC
         <Pressable style={styles.sheet} onPress={() => {}} accessibilityViewIsModal>
           <View style={styles.head}>
             <Image source={charById(player.charId).sprites.idle} style={styles.avatar} resizeMode="contain" />
-            <Text style={styles.name} numberOfLines={1}>
+            <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
               {player.name}
             </Text>
             <Pressable accessibilityRole="button" accessibilityLabel={t.close} onPress={close} hitSlop={10} style={styles.x}>
@@ -129,7 +129,7 @@ const Item = ({
     style={({ pressed }) => [styles.item, danger && styles.itemDanger, pressed && { transform: [{ scale: 0.98 }] }, style]}
   >
     <Ionicons name={icon} size={18} color={danger ? '#ff8a8a' : C.gold} />
-    <Text style={[styles.itemTxt, danger && { color: '#ffb0b0' }]} numberOfLines={1}>
+    <Text style={[styles.itemTxt, danger && { color: '#ffb0b0' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
       {label}
     </Text>
   </Pressable>

@@ -63,7 +63,7 @@ export const QuickChat = ({ nameOf, meId }: { nameOf: (id: string) => string; me
               onPress={() => say(id)}
               style={({ pressed }) => [styles.chip, id === 'golge' && styles.chipShadow, pressed && { transform: [{ scale: 0.95 }] }]}
             >
-              <Text style={styles.chipTxt} numberOfLines={1}>
+              <Text style={styles.chipTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                 {t.says[id]}
               </Text>
             </Pressable>
@@ -73,7 +73,7 @@ export const QuickChat = ({ nameOf, meId }: { nameOf: (id: string) => string; me
         <View style={styles.feed} pointerEvents="none">
           {lines.map((l) => (
             <View key={l.key} style={styles.line}>
-              <Text style={styles.lineTxt} numberOfLines={1}>
+              <Text style={styles.lineTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                 <Text style={styles.who}>{l.who}: </Text>
                 {t.says[l.id]}
               </Text>

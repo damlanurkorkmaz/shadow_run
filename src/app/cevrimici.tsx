@@ -121,7 +121,7 @@ export default function Online() {
           {profile && (
             <View style={styles.status}>
               <View style={[styles.dot, { backgroundColor: statusColor }]} />
-              <Text style={styles.statusTxt} numberOfLines={1}>
+              <Text style={styles.statusTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                 <Text style={{ color: C.gold, fontFamily: F.bold }}>{profile.name}</Text> · {statusText}
               </Text>
             </View>

@@ -40,7 +40,7 @@ export const InviteBanner = () => {
     <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + 10 }]}>
       <View style={styles.card} accessibilityLiveRegion="polite">
         <Image source={charById(invite.from.kacakChar).sprites.idle} style={styles.avatar} resizeMode="contain" />
-        <Text style={styles.txt} numberOfLines={2}>
+        <Text style={styles.txt} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>
           {t.invitedBy(invite.from.name)}
         </Text>
         <Pressable accessibilityRole="button" onPress={join} style={({ pressed }) => [styles.join, pressed && { transform: [{ scale: 0.96 }] }]}>

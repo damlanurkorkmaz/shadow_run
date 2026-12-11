@@ -120,7 +120,7 @@ export default function Friends() {
             blocks.map((b) => (
               <View key={b.id} style={styles.row}>
                 <Image source={charById(b.kacakChar).sprites.idle} style={[styles.avatar, { opacity: 0.5 }]} resizeMode="contain" />
-                <Text style={[styles.name, { flex: 1 }]} numberOfLines={1}>
+                <Text style={[styles.name, { flex: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                   {b.name}
                 </Text>
                 <Pressable
@@ -178,7 +178,7 @@ const FriendRow = ({
         <View style={[styles.dot, { backgroundColor: f.busy ? C.gold : f.online ? '#5ee39a' : C.panel2 }]} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {f.name}
         </Text>
         <Text style={styles.sub}>{status}</Text>
@@ -222,7 +222,7 @@ const RecentRow = ({
   <View style={styles.row}>
     <Image source={charById(r.charId).sprites.idle} style={styles.avatar} resizeMode="contain" />
     <View style={{ flex: 1 }}>
-      <Text style={styles.name} numberOfLines={1}>
+      <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {r.name}
       </Text>
       <Text style={styles.sub}>{t.agoMinutes(Math.floor((now - r.at) / 60_000))}</Text>

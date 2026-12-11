@@ -24,7 +24,7 @@ export const RadioHud = () => {
       {talking.length > 0 && (
         <View style={styles.pill}>
           <Ionicons name="radio" size={14} color={C.gold} />
-          <Text style={styles.talkTxt} numberOfLines={1}>
+          <Text style={styles.talkTxt} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {talking.join(', ')}
           </Text>
         </View>

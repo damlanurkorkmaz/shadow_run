@@ -32,7 +32,7 @@ export const MapCards = ({ selected, onPick, action }: { selected: MapId; onPick
             <View style={styles.info}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.name}>{t.maps[m.id].name}</Text>
-                <Text style={styles.blurb} numberOfLines={3}>
+                <Text style={styles.blurb} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.7}>
                   {t.maps[m.id].blurb}
                 </Text>
               </View>
