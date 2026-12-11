@@ -158,12 +158,13 @@ def age_rating(info):
                  'sexualContentOrNudity', 'violenceRealistic', 'violenceRealisticProlongedGraphicOrSadistic',
                  'gunsOrOtherWeapons']
     bool_false = ['gambling', 'unrestrictedWebAccess', 'lootBox', 'advertising', 'ageAssurance',
-                  'healthOrWellnessTopics', 'parentalControls', 'userGeneratedContent', 'sharedLocation',
+                  'healthOrWellnessTopics', 'parentalControls', 'sharedLocation',
                   'datingAndRelationships']
     want = {k: 'NONE' for k in enum_none}
     want.update({k: False for k in bool_false})
     want.update({'horrorOrFearThemes': 'INFREQUENT_OR_MILD', 'violenceCartoonOrFantasy': 'INFREQUENT_OR_MILD',
-                 'messagingAndChat': True})
+                 # nicknames and voice chat between players count as user-generated content
+                 'messagingAndChat': True, 'userGeneratedContent': True})
     want = {k: v for k, v in want.items() if k in current}
     unknown = [k for k, v in current.items() if v is None and k not in want
                and k not in ('kidsAgeBand', 'ageRatingOverride', 'ageRatingOverrideV2', 'koreaAgeRatingOverride',
